@@ -3,13 +3,13 @@
 Provides the funder/consortium lead view of aggregated data across
 partner agencies. Permission tiers:
 - is_consortium_lead on ConsortiumMembership: full network view
-- Regular staff: agency-only view (their own published data)
+- Other member agencies: their own published data only
+- Agencies that are not members: 404
 """
 import csv
-import json
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 
 from apps.consortia.models import ConsortiumMembership, PublishedReport
@@ -17,16 +17,39 @@ from apps.reports.csv_utils import sanitise_csv_row, sanitise_filename
 from apps.tenants.models import Consortium, ConsortiumRollup
 
 
+def _get_access(request, consortium_id):
+    """Return (consortium, membership, is_lead) or raise Http404.
+
+    Only agencies with an active membership in the consortium may see
+    anything about it. Answering 404 (not 403) avoids revealing which
+    consortium IDs exist.
+    """
+    consortium = get_object_or_404(Consortium, pk=consortium_id)
+    membership = _get_membership(request, consortium_id)
+    if membership is None:
+        raise Http404("Consortium not found.")
+    return consortium, membership, bool(membership.is_consortium_lead)
+
+
+def _visible_data(rollup, membership, is_lead):
+    """Return the data this agency may see.
+
+    Leads see the network-wide rollup. Regular members see only their
+    own agency's most recent published report (never the rollup).
+    """
+    if is_lead:
+        return rollup.data_json if rollup else {}
+    return _get_own_agency_data(membership) or {}
+
+
 @login_required
 def dashboard(request, consortium_id):
     """Main consortium dashboard page.
 
-    Shows aggregated data from the most recent rollup, with charts
-    and demographic breakdowns.
+    Leads see aggregated data from the most recent rollup. Regular
+    members see their own agency's published data.
     """
-    consortium = get_object_or_404(Consortium, pk=consortium_id)
-    membership = _get_membership(request, consortium_id)
-    is_lead = membership and getattr(membership, "is_consortium_lead", False)
+    consortium, membership, is_lead = _get_access(request, consortium_id)
 
     # Get most recent rollup
     rollup = ConsortiumRollup.objects.filter(
@@ -34,16 +57,14 @@ def dashboard(request, consortium_id):
     ).first()
 
     # Get this agency's own published reports
-    own_reports = []
-    if membership:
-        own_reports = PublishedReport.objects.filter(
-            membership=membership,
-        ).order_by("-period_start")[:5]
+    own_reports = PublishedReport.objects.filter(
+        membership=membership,
+    ).order_by("-period_start")[:5]
 
     context = {
         "consortium": consortium,
         "rollup": rollup,
-        "rollup_data_json": json.dumps(rollup.data_json) if rollup else "{}",
+        "rollup_data": _visible_data(rollup, membership, is_lead),
         "is_consortium_lead": is_lead,
         "own_reports": own_reports,
         "membership": membership,
@@ -54,9 +75,7 @@ def dashboard(request, consortium_id):
 @login_required
 def dashboard_data(request, consortium_id):
     """API endpoint returning rollup data as JSON (for Chart.js)."""
-    consortium = get_object_or_404(Consortium, pk=consortium_id)
-    membership = _get_membership(request, consortium_id)
-    is_lead = membership and getattr(membership, "is_consortium_lead", False)
+    consortium, membership, is_lead = _get_access(request, consortium_id)
 
     rollup = ConsortiumRollup.objects.filter(
         consortium=consortium,
@@ -65,23 +84,13 @@ def dashboard_data(request, consortium_id):
     if not rollup:
         return JsonResponse({"error": "No rollup data available."}, status=404)
 
-    data = rollup.data_json
-
-    # Non-leads only see their own agency's published data
-    if not is_lead:
-        own_data = _get_own_agency_data(membership)
-        if own_data:
-            data = own_data
-
-    return JsonResponse(data)
+    return JsonResponse(_visible_data(rollup, membership, is_lead))
 
 
 @login_required
 def export_csv(request, consortium_id):
-    """Export rollup data as CSV."""
-    consortium = get_object_or_404(Consortium, pk=consortium_id)
-    membership = _get_membership(request, consortium_id)
-    is_lead = membership and getattr(membership, "is_consortium_lead", False)
+    """Export the data this agency may see as CSV."""
+    consortium, membership, is_lead = _get_access(request, consortium_id)
 
     rollup = ConsortiumRollup.objects.filter(
         consortium=consortium,
@@ -89,6 +98,8 @@ def export_csv(request, consortium_id):
 
     if not rollup:
         return HttpResponse("No data available.", status=404)
+
+    data = _visible_data(rollup, membership, is_lead)
 
     filename = sanitise_filename(
         f"{consortium.name} - {rollup.period_start} to {rollup.period_end}"
@@ -102,7 +113,7 @@ def export_csv(request, consortium_id):
     # Service stats
     writer.writerow(sanitise_csv_row(["Service Statistics"]))
     writer.writerow(sanitise_csv_row(["Metric", "Value"]))
-    stats = rollup.data_json.get("service_stats", {})
+    stats = data.get("service_stats", {})
     for key, value in stats.items():
         writer.writerow(sanitise_csv_row([key.replace("_", " ").title(), value]))
 
@@ -110,7 +121,7 @@ def export_csv(request, consortium_id):
 
     # Demographics
     writer.writerow(sanitise_csv_row(["Demographics"]))
-    demographics = rollup.data_json.get("demographics", {})
+    demographics = data.get("demographics", {})
     for category, rows in demographics.items():
         writer.writerow(sanitise_csv_row([category.replace("_", " ").title()]))
         writer.writerow(sanitise_csv_row(["Category", "Count"]))
@@ -122,13 +133,13 @@ def export_csv(request, consortium_id):
     # Outcomes
     writer.writerow(sanitise_csv_row(["Outcomes"]))
     writer.writerow(sanitise_csv_row(["Metric", "Average", "N"]))
-    outcomes = rollup.data_json.get("outcomes", {})
-    for key, data in outcomes.items():
-        if isinstance(data, dict):
+    outcomes = data.get("outcomes", {})
+    for key, value in outcomes.items():
+        if isinstance(value, dict):
             writer.writerow(sanitise_csv_row([
                 key.replace("_", " ").title(),
-                data.get("average", ""),
-                data.get("n", ""),
+                value.get("average", ""),
+                value.get("n", ""),
             ]))
 
     return response

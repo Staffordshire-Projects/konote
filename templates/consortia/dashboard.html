@@ -59,6 +59,7 @@
 {% if rollup %}
 {# Stat cards #}
 <div class="stat-grid" id="stat-cards">
+    {% if is_consortium_lead %}
     <article class="stat-card">
         <div class="stat-value" id="stat-participants">{{ rollup.participant_count }}</div>
         <div class="stat-label">{% trans "Total Participants" %}</div>
@@ -67,6 +68,7 @@
         <div class="stat-value">{{ rollup.agency_count }}</div>
         <div class="stat-label">{% trans "Partner Agencies" %}</div>
     </article>
+    {% endif %}
     <article class="stat-card">
         <div class="stat-value" id="stat-sessions">—</div>
         <div class="stat-label">{% trans "Total Sessions" %}</div>
@@ -178,11 +180,12 @@
 
 {% block extra_scripts %}
 {% if rollup %}
+{{ rollup_data|json_script:"rollup-data" }}
 <script nonce="{{ request.csp_nonce }}">
 // Colourblind-safe palette — expert panel item #6
 const PALETTE = ['#0077BB','#33BBEE','#009988','#EE7733','#CC3311','#EE3377','#BBBBBB','#AA4499'];
 
-const rollupData = {{ rollup_data_json|safe }};
+const rollupData = JSON.parse(document.getElementById('rollup-data').textContent);
 
 // Populate stat cards
 const stats = rollupData.service_stats || {};
