@@ -553,6 +553,24 @@ class AccountLockoutTest(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Too many failed login attempts")
 
+    def test_lockout_not_bypassed_by_spoofed_forwarded_for(self):
+        """Changing X-Forwarded-For on each try must not reset the lockout."""
+        for i in range(5):
+            self.http.post(
+                "/auth/login/",
+                {"username": "locktest", "password": "wrongpass"},
+                HTTP_X_FORWARDED_FOR=f"1.2.3.{i}, 203.0.113.10",
+                REMOTE_ADDR="10.0.0.2",
+            )
+        resp = self.http.post(
+            "/auth/login/",
+            {"username": "locktest", "password": "goodpass123"},
+            HTTP_X_FORWARDED_FOR="9.9.9.9, 203.0.113.10",
+            REMOTE_ADDR="10.0.0.2",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Too many failed login attempts")
+
     def test_correct_credentials_blocked_during_lockout(self):
         """Even correct credentials should be rejected while the IP is locked out."""
         # Trigger lockout with 5 failed attempts
