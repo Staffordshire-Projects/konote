@@ -213,6 +213,16 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# Client IP detection behind reverse proxies (Caddy, Railway, Azure).
+# konote.utils.get_client_ip skips private/internal proxy addresses in
+# X-Forwarded-For. Add public proxy ranges here (comma-separated CIDRs),
+# for example a CDN such as Cloudflare placed in front of the app.
+TRUSTED_PROXY_CIDRS = [
+    c.strip() for c in os.environ.get("TRUSTED_PROXY_CIDRS", "").split(",") if c.strip()
+]
+# Make django-ratelimit count per visitor, not per proxy.
+RATELIMIT_IP_META_KEY = "konote.utils.get_client_ip"
+
 # Sessions — server-side in database
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_AGE = 1800  # 30 minutes
