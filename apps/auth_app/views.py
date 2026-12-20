@@ -194,6 +194,10 @@ def _local_login(request):
             password = form.cleaned_data["password"]
             try:
                 user = User.objects.get(username=username, is_active=True)
+                # Demo accounts share a published password. They may only
+                # sign in while demo mode is on.
+                if user.is_demo and not settings.DEMO_MODE:
+                    raise User.DoesNotExist
                 if user.check_password(password):
                     # Successful login — clear lockout counter
                     _clear_failed_attempts(client_ip)
@@ -592,6 +596,8 @@ def mfa_verify(request):
 
     try:
         user = User.objects.get(pk=user_id, is_active=True)
+        if user.is_demo and not settings.DEMO_MODE:
+            raise User.DoesNotExist
     except User.DoesNotExist:
         request.session.pop("_mfa_pending_user_id", None)
         request.session.pop("_mfa_pending_at", None)

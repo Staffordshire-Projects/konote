@@ -13,7 +13,7 @@ from django_ratelimit.decorators import ratelimit
 from apps.programs.models import UserProgramRole
 
 from apps.auth_app.constants import ROLE_ADMIN
-from .decorators import admin_required
+from .decorators import admin_required, demo_read_only
 from .forms import InviteAcceptForm, InviteCreateForm
 from .models import Invite
 
@@ -28,6 +28,7 @@ def invite_list(request):
 
 @login_required
 @admin_required
+@demo_read_only
 def invite_create(request):
     """Create a new invite link."""
     if request.method == "POST":
