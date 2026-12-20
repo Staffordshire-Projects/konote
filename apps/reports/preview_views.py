@@ -297,6 +297,9 @@ def adhoc_report_preview(request):
             return HttpResponseForbidden(
                 "You do not have permission to export data for this program."
             )
+        # Individual rows only for programs this person manages.
+        if is_aggregate_only_user(request.user, program=program):
+            is_aggregate = True
 
     program_display_name = (
         _("All Programs \u2014 Organisation Summary") if all_programs_mode

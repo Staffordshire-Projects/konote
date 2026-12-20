@@ -11,12 +11,14 @@
 -- INSERT + SELECT only.
 
 -- ---------------------------------------------------------------
--- 1. audit_reader — read-only role for admin dashboard / reports
+-- 1. audit_reader — read-only group role (no login, no password)
 -- ---------------------------------------------------------------
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'audit_reader') THEN
-        CREATE ROLE audit_reader WITH LOGIN PASSWORD 'audit_read_pass';
+        -- NOLOGIN: a group role only. Operators who need a read-only login
+        -- can create one with their own strong password and grant it this role.
+        CREATE ROLE audit_reader NOLOGIN;
     END IF;
 END
 $$;

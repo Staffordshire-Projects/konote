@@ -8,7 +8,7 @@
     <title>{% block title %}{% trans "Registration" %}{% endblock %}</title>
 
     <!-- Pico CSS — classless, accessible defaults -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="{% static 'vendor/pico-2.1.1.min.css' %}">
 
     <!-- Theme (brand identity — swappable per agency) -->
     <link rel="stylesheet" href="{% static 'css/theme.css' %}">
@@ -104,7 +104,7 @@
     </div>
 
     <!-- HTMX — for any dynamic interactions -->
-    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="{% static 'vendor/htmx-2.0.4.min.js' %}"></script>
     <!-- App JS — CSRF handling -->
     <script src="{% static 'js/app.js' %}"></script>
 

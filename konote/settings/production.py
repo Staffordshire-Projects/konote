@@ -126,6 +126,12 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "True").lower() != "false"
 CSRF_COOKIE_SECURE = os.environ.get("CSRF_COOKIE_SECURE", "True").lower() != "false"
 
+# Email — on a live site, never print emails (reset codes, invite links)
+# into the server log. If no real email server is configured, emails are
+# dropped with a warning instead.
+if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":  # noqa: F405
+    EMAIL_BACKEND = "konote.email_backends.RedactedConsoleBackend"
+
 # CSRF_TRUSTED_ORIGINS — required by Django 4.0+ for HTTPS POST requests.
 # Django verifies the Origin header against this list. Without it, form
 # submissions (login, logout, etc.) fail with 403 "CSRF verification failed".

@@ -299,6 +299,11 @@ class SuggestTargetViewTest(AIEndpointBaseTest):
     def setUp(self):
         super().setUp()
         self.url = "/ai/suggest-target/"
+        # Suggest-target sends the participant's own words, so it needs the
+        # participant data switch as well.
+        FeatureToggle.objects.update_or_create(
+            feature_key="ai_assist_participant_data", defaults={"is_enabled": True},
+        )
 
         self.client_file = ClientFile()
         self.client_file.first_name = "Jayden"

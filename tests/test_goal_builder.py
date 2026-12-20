@@ -83,6 +83,9 @@ class GoalBuilderBaseTest(TestCase):
 
         # Enable AI
         FeatureToggle.objects.create(feature_key="ai_assist_tools_only", is_enabled=True)
+        # The Goal Builder sends text about a participant, so it needs the
+        # participant data switch as well.
+        FeatureToggle.objects.create(feature_key="ai_assist_participant_data", is_enabled=True)
 
     def tearDown(self):
         enc_module._fernet = None

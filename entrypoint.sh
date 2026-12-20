@@ -42,15 +42,19 @@ if ! python manage.py setup_public_tenant 2>&1; then
 fi
 echo "Tenant domain registration complete."
 
+echo "Creating shared cache table (login lockouts and rate limits)..."
+python manage.py createcachetable
+echo "Cache table ready."
+
 echo "Running audit migrations..."
 # migrate_audit is a custom command that bypasses the django-tenants migrate_schemas
 # override; the audit DB uses the standard PostgreSQL backend which does not have
 # the set_schema() method that migrate_schemas requires.
-python manage.py migrate_audit --noinput
+KONOTE_AUDIT_OWNER_MODE=1 python manage.py migrate_audit --noinput
 echo "Audit migrations complete."
 
 echo "Locking down audit database permissions..."
-python manage.py lockdown_audit_db 2>&1 || echo "WARNING: Audit lockdown failed (see error above). Audit logs may not be write-protected."
+KONOTE_AUDIT_OWNER_MODE=1 python manage.py lockdown_audit_db 2>&1 || echo "WARNING: Audit lockdown failed (see error above). Audit logs may not be write-protected."
 
 # Seed runs all sub-commands in the right order:
 # metrics, features, settings, event types, note templates, intake fields,

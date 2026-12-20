@@ -43,7 +43,9 @@ class ConfigGeneratorViewTest(TestCase):
         self.assertIn(b'<script nonce="', response.content)
         self.assertIn("Content-Security-Policy", response.headers)
         csp = response.headers["Content-Security-Policy"]
-        self.assertIn("script-src 'self' https://unpkg.com https://cdn.jsdelivr.net", csp)
+        self.assertIn("script-src 'self'", csp)
+        self.assertNotIn("unpkg.com", csp)
+        self.assertNotIn("cdn.jsdelivr.net", csp)
         self.assertNotIn("script-src-attr", csp)
 
     def test_non_admin_cannot_access_generator(self):

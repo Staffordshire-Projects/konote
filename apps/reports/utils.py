@@ -9,7 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.auth_app.constants import MANAGEMENT_ROLES, ROLE_PROGRAM_MANAGER
 
 
-def is_aggregate_only_user(user):
+def is_aggregate_only_user(user, program=None):
     """Check if this user should only receive aggregate (non-individual) export data.
 
     Only program managers can access individual client data in report
@@ -26,31 +26,37 @@ def is_aggregate_only_user(user):
     because files leave the system. Individual data access for clinical
     purposes is handled separately by per-client views with RBAC.
 
+    Args:
+        program: When given, individual data is only allowed if the user
+            is a program manager of this specific program.
+
     Returns:
         True if user should only see aggregate data in exports.
     """
     from apps.programs.models import UserProgramRole
 
-    has_pm_role = UserProgramRole.objects.filter(
+    roles = UserProgramRole.objects.filter(
         user=user, role=ROLE_PROGRAM_MANAGER, status="active"
-    ).exists()
-    return not has_pm_role
+    )
+    # When a specific program is being exported, the person must manage
+    # THAT program. Managing some other program is not enough.
+    if program is not None:
+        roles = roles.filter(program=program)
+    return not roles.exists()
 
 
 def can_download_pii_export(user):
     """Check if this user can download exports containing individual client data.
 
-    Used as defense-in-depth at download time. Admins retain download
-    ability for oversight (they manage/revoke export links and may need
-    to verify contents). Program managers can download their own PII
-    exports.
+    Used as defense-in-depth at download time, together with the rule that
+    only the creator may download a PII export. Only program managers may
+    download individual client data; being an administrator is not enough.
 
     Returns:
         True if the user can download PII-containing exports.
     """
-    if user.is_admin:
-        return True
-
+    # Being an administrator is not enough: admins manage and revoke export
+    # links but do not see client data unless they also manage a program.
     from apps.programs.models import UserProgramRole
 
     return UserProgramRole.objects.filter(

@@ -42,3 +42,6 @@ SECURE_SSL_REDIRECT = False
 # Allow any origin to embed registration forms in dev so the embed preview
 # works without configuring real allowed origins.
 EMBED_ALLOWED_ORIGINS = ["*"]
+
+# Local development runs one process, so an in-memory cache is enough.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
