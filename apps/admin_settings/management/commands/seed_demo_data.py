@@ -2474,12 +2474,18 @@ class Command(BaseCommand):
 
         # Find the specific alert by content prefix (defensive — DEMO-005
         # could have multiple alerts in future)
-        alert = Alert.objects.filter(
-            client_file=client,
-            author_program=program,
-            status="default",
-            content__startswith=alert_content[:50],
-        ).order_by("-created_at").first()
+        # Alert content is encrypted, so match the prefix in Python.
+        alert = next(
+            (
+                a for a in Alert.objects.filter(
+                    client_file=client,
+                    author_program=program,
+                    status="default",
+                ).order_by("-created_at")
+                if a.content.startswith(alert_content[:50])
+            ),
+            None,
+        )
 
         if not alert:
             alert = Alert.objects.create(

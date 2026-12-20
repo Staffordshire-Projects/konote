@@ -371,7 +371,7 @@ def _purge_narrative_content(client):
 
     Keeps the records themselves (dates, structure, numeric metrics survive).
     """
-    from apps.events.models import Alert, Event
+    from apps.events.models import Alert, AlertCancellationRecommendation, Event
     from apps.notes.models import ProgressNote, ProgressNoteTarget
 
     # Blank progress note text
@@ -387,11 +387,18 @@ def _purge_narrative_content(client):
         progress_note__client_file=client,
     ).update(_notes_encrypted=b"", _client_words_encrypted=b"")
 
-    # Blank alert content
-    Alert.objects.filter(client_file=client).update(content="")
+    # Blank alert content and cancellation reasons
+    Alert.objects.filter(client_file=client).update(
+        _content_encrypted=b"", _status_reason_encrypted=b"",
+    )
+    AlertCancellationRecommendation.objects.filter(
+        alert__client_file=client,
+    ).update(_assessment_encrypted=b"", _review_note_encrypted=b"")
 
     # Blank event text (titles and descriptions may contain identifying info)
-    Event.objects.filter(client_file=client).update(title="", description="")
+    Event.objects.filter(client_file=client).update(
+        _title_encrypted=b"", _description_encrypted=b"",
+    )
 
     # Blank portal content (journal entries, messages, correction descriptions)
     try:

@@ -15,6 +15,10 @@ All personally identifiable information (PII) is encrypted at rest using **Ferne
 - `ProgressNote`: notes_text, summary, participant_reflection
 - `ProgressNoteTarget`: notes
 - `RegistrationSubmission`: first_name, last_name, email, phone
+- `Event`: title, description
+- `Alert`: content, status_reason
+- `AlertCancellationRecommendation`: assessment, review_note
+- Plus plan targets, group session notes, portal messages, communications, survey answers and other `_*_encrypted` fields
 
 **How it works:**
 - Raw storage uses `_field_name_encrypted` BinaryField
@@ -316,6 +320,8 @@ python manage.py rotate_encryption_key --old-key <OLD> --new-key <NEW>
 
 # 5. Restart application
 ```
+
+The rotation command finds every `_*_encrypted` field automatically, so newly encrypted fields are always included. (Before this change it used a hand-written list that missed plan targets, alerts, events, portal messages and others.)
 
 ---
 
