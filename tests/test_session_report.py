@@ -441,11 +441,11 @@ class SessionReportPermissionTest(TestCase):
         resp = self.http.get("/reports/sessions/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_executive_blocked(self):
-        """Executives (aggregate-only, non-admin) should be blocked from this report."""
+    def test_executive_can_access_form(self):
+        """Executives can open the form; they receive the counts-only version."""
         self.http.login(username="exec", password="pass")
         resp = self.http.get("/reports/sessions/")
-        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.status_code, 200)
 
     def test_staff_blocked(self):
         """Staff without report.program_report permission should be blocked."""
@@ -584,3 +584,174 @@ class SessionReportAuditLogTest(TestCase):
             resource_type="session_report",
         ).count()
         self.assertEqual(new_count, initial_count + 1)
+
+
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+class SessionReportNamesAccessTest(TestCase):
+    """Participant names go only to the manager of the selected program.
+
+    Administrators, executives and managers of other programs get a
+    counts-only version with no names, dates or providers.
+    """
+    databases = {"default", "audit"}
+
+    def setUp(self):
+        import tempfile
+        enc_module._fernet = None
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self._settings = override_settings(SECURE_EXPORT_DIR=self._tmpdir.name)
+        self._settings.enable()
+
+        self.http = HttpClient()
+        self.program = Program.objects.create(name="Outreach", colour_hex="#10B981")
+        self.other_program = Program.objects.create(name="Other", colour_hex="#EF4444")
+
+        self.pm = User.objects.create_user(username="pm", password="pass")
+        UserProgramRole.objects.create(user=self.pm, program=self.program, role=ROLE_PROGRAM_MANAGER)
+
+        self.admin = User.objects.create_user(username="admin", password="pass", is_admin=True)
+
+        self.admin_pm_other = User.objects.create_user(
+            username="admin_pm_other", password="pass", is_admin=True,
+        )
+        UserProgramRole.objects.create(
+            user=self.admin_pm_other, program=self.other_program, role=ROLE_PROGRAM_MANAGER,
+        )
+
+        self.exec_user = User.objects.create_user(username="exec", password="pass")
+        UserProgramRole.objects.create(user=self.exec_user, program=self.program, role=ROLE_EXECUTIVE)
+
+        # Manages another program and is executive of this one.
+        self.mixed = User.objects.create_user(username="mixed", password="pass")
+        UserProgramRole.objects.create(user=self.mixed, program=self.other_program, role=ROLE_PROGRAM_MANAGER)
+        UserProgramRole.objects.create(user=self.mixed, program=self.program, role=ROLE_EXECUTIVE)
+
+        self.client_file = ClientFile()
+        self.client_file.first_name = "Jane"
+        self.client_file.last_name = "Doe"
+        self.client_file.status = "active"
+        self.client_file.save()
+        ClientProgramEnrolment.objects.create(
+            client_file=self.client_file, program=self.program, status="active",
+        )
+        ProgressNote.objects.create(
+            client_file=self.client_file, note_type="quick",
+            interaction_type="session", author=self.pm,
+            duration_minutes=30, modality="in_person",
+            backdate=timezone.make_aware(timezone.datetime(2026, 1, 15, 10, 0, 0)),
+        )
+
+    def tearDown(self):
+        self._settings.disable()
+        self._tmpdir.cleanup()
+        enc_module._fernet = None
+
+    def _generate(self, username, program=None):
+        from apps.reports.models import SecureExportLink
+
+        self.http.login(username=username, password="pass")
+        before = set(SecureExportLink.objects.values_list("pk", flat=True))
+        resp = self.http.post("/reports/sessions/", {
+            "program": str((program or self.program).pk),
+            "date_from": "2026-01-01",
+            "date_to": "2026-01-31",
+            "recipient": "Board chair, Test Org",
+            "recipient_reason": "Quarterly reporting",
+        })
+        self.assertEqual(resp.status_code, 302, getattr(resp, "content", b"")[:500])
+        link = SecureExportLink.objects.exclude(pk__in=before).get()
+        with open(link.file_path, encoding="utf-8-sig") as f:
+            content = f.read()
+        return link, content
+
+    def test_program_manager_gets_names(self):
+        link, content = self._generate("pm")
+        self.assertTrue(link.contains_pii)
+        self.assertIn("Doe", content)
+        self.assertIn("2026-01-15", content)
+
+    def test_names_export_is_elevated(self):
+        """Named version has the same wait and admin alert as other named exports."""
+        link, _content = self._generate("pm")
+        self.assertTrue(link.is_elevated)
+
+    def _assert_counts_only(self, link, content):
+        self.assertFalse(link.contains_pii)
+        self.assertNotIn("Doe", content)
+        self.assertNotIn("Jane", content)
+        self.assertNotIn("2026-01-15", content)
+        self.assertIn("totals only", content)
+
+    def test_admin_gets_counts_only(self):
+        self._assert_counts_only(*self._generate("admin"))
+
+    def test_admin_managing_other_program_gets_counts_only(self):
+        self._assert_counts_only(*self._generate("admin_pm_other"))
+
+    def test_executive_gets_counts_only(self):
+        self._assert_counts_only(*self._generate("exec"))
+
+    def test_manager_of_other_program_who_is_executive_here_gets_counts_only(self):
+        self._assert_counts_only(*self._generate("mixed"))
+
+    def test_counts_only_hides_small_numbers(self):
+        _link, content = self._generate("admin")
+        self.assertIn("< 5", content)
+
+    def test_download_blocked_after_manager_role_removed(self):
+        link, _content = self._generate("pm")
+        UserProgramRole.objects.filter(user=self.pm, program=self.program).update(
+            status="removed",
+        )
+        # Keep a manager role elsewhere so only the per-program check applies.
+        UserProgramRole.objects.create(
+            user=self.pm, program=self.other_program, role=ROLE_PROGRAM_MANAGER,
+        )
+        link.is_elevated = False
+        link.save(update_fields=["is_elevated"])
+        resp = self.http.get(f"/reports/download/{link.pk}/")
+        self.assertEqual(resp.status_code, 403)
+
+    def test_manager_can_download_own_named_report(self):
+        link, _content = self._generate("pm")
+        link.is_elevated = False
+        link.save(update_fields=["is_elevated"])
+        resp = self.http.get(f"/reports/download/{link.pk}/")
+        self.assertEqual(resp.status_code, 200)
+
+
+class SessionReportSummaryCsvTest(TestCase):
+    """The counts-only CSV never contains names, dates or providers."""
+
+    def test_summary_csv_has_no_participant_rows(self):
+        from apps.reports.session_csv import generate_session_report_summary_csv
+
+        report_data = {
+            "metadata": {
+                "program_name": "Outreach",
+                "date_from": date(2026, 1, 1),
+                "date_to": date(2026, 3, 31),
+                "generated_at": timezone.now(),
+                "generated_by": "Admin",
+            },
+            "summary": {
+                "total_unique_participants": 12,
+                "total_sessions": 40,
+                "average_sessions_per_participant": 3.3,
+                "average_contact_hours_per_participant": 2.0,
+                "total_contact_hours": 24.0,
+                "modality_distribution": {"In person": 37, "Phone": 3},
+                "session_type_distribution": {"Safety planning": 2, "Session": 38},
+            },
+            "participants": [{"client_display_name": "Jane", "client_last_name": "Doe"}],
+            "sessions": [{"client_display_name": "Jane", "client_last_name": "Doe",
+                          "provider": "Worker Name"}],
+        }
+        content, filename = generate_session_report_summary_csv(report_data)
+        self.assertNotIn("Jane", content)
+        self.assertNotIn("Doe", content)
+        self.assertNotIn("Worker Name", content)
+        self.assertIn("Total Unique Participants,12", content)
+        self.assertIn("Phone,< 5", content)
+        self.assertIn("Safety planning,< 5", content)
+        self.assertIn("Totals", filename)

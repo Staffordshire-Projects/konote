@@ -1923,6 +1923,25 @@ def download_export(request, link_id):
             "Only program managers and administrators can download it."
         )
 
+    # A session report with names may only be downloaded by someone who
+    # still manages that program (catches role changes since creation).
+    if link.contains_pii and link.export_type == "session_report":
+        try:
+            program_id = json.loads(link.filters_json or "{}").get("program_id")
+        except (TypeError, ValueError):
+            program_id = None
+        from apps.programs.models import Program
+        program = Program.objects.filter(pk=program_id).first() if program_id else None
+        if program is None or is_aggregate_only_user(request.user, program=program):
+            logger.warning(
+                "Blocked session report download by non-manager link=%s user=%s",
+                link.id, request.user.pk,
+            )
+            return HttpResponseForbidden(
+                "This report contains participant names. "
+                "Only the program's manager can download it."
+            )
+
     # Check link validity (revoked / expired)
     if not link.is_valid():
         reason = "revoked" if link.revoked else "expired"
@@ -2217,30 +2236,32 @@ def session_report_form(request):
     Sessions by Participant report — session counts, contact hours, modality.
 
     GET  — display the session report form.
-    POST — generate and return the CSV report.
+    POST — generate the CSV report and redirect to its secure download link.
 
-    Access: program_manager and admin (via report.program_report permission).
-    This report contains individual participant data (names, session details)
-    so it is NOT available to executives (aggregate-only users).
+    Who gets what:
+    - The program manager of the selected program gets the full report with
+      participant names, session dates and providers. It is treated like
+      other individual-data exports: elevated (download delay) and admins
+      are notified.
+    - Everyone else who may report on the program (administrators,
+      executives, and managers of other programs) gets a counts-only
+      version: totals and breakdowns, no names, no dates, small numbers
+      suppressed. Being an administrator is not enough to see names.
     """
     from .forms import SessionReportForm
     from .session_report import generate_session_report
-    from .session_csv import generate_session_report_csv
+    from .session_csv import (
+        generate_session_report_csv,
+        generate_session_report_summary_csv,
+    )
 
-    # Block aggregate-only users — this report contains participant-level data.
-    # Admins are exempt (they have system-wide access via allow_admin=True).
-    if is_aggregate_only_user(request.user) and not getattr(request.user, "is_admin", False):
-        return HttpResponseForbidden(
-            _("This report contains individual participant data. "
-              "Please use the template-driven report for aggregate output.")
-        )
+    breadcrumbs = [
+        {"url": reverse("reports:export_form"), "label": _("Reports")},
+        {"url": "", "label": _("Sessions by Participant")},
+    ]
 
     if request.method != "POST":
         form = SessionReportForm(user=request.user)
-        breadcrumbs = [
-            {"url": reverse("reports:export_form"), "label": _("Reports")},
-            {"url": "", "label": _("Sessions by Participant")},
-        ]
         return render(request, "reports/session_report_form.html", {
             "form": form,
             "breadcrumbs": breadcrumbs,
@@ -2248,10 +2269,6 @@ def session_report_form(request):
 
     form = SessionReportForm(request.POST, user=request.user)
     if not form.is_valid():
-        breadcrumbs = [
-            {"url": reverse("reports:export_form"), "label": _("Reports")},
-            {"url": "", "label": _("Sessions by Participant")},
-        ]
         return render(request, "reports/session_report_form.html", {
             "form": form,
             "breadcrumbs": breadcrumbs,
@@ -2273,39 +2290,39 @@ def session_report_form(request):
             _("You do not have permission to export data for this program.")
         )
 
+    # Names only for the manager of THIS program. Managing another program,
+    # or being an administrator, gives the counts-only version.
+    include_names = not is_aggregate_only_user(request.user, program=program)
+
     # Generate report data
     report_data = generate_session_report(program, date_from, date_to, user=request.user)
-
-    # Generate CSV
-    csv_content, filename = generate_session_report_csv(report_data)
     client_count = report_data["summary"]["total_unique_participants"]
 
-    # Save as secure export link (follows existing pattern)
-    secure_dir = getattr(settings, "SECURE_EXPORT_DIR", "/tmp/konote_exports")
-    os.makedirs(secure_dir, exist_ok=True)
+    if include_names:
+        csv_content, filename = generate_session_report_csv(report_data)
+    else:
+        csv_content, filename = generate_session_report_summary_csv(report_data)
 
-    file_id = str(uuid.uuid4())
-    file_path = os.path.join(secure_dir, f"{file_id}.csv")
-    with open(file_path, "w", newline="", encoding="utf-8-sig") as f:
-        f.write(csv_content)
+    # Byte-order mark so spreadsheet programs read accented names correctly.
+    csv_content = "\ufeff" + csv_content
 
-    link = SecureExportLink.objects.create(
-        created_by=request.user,
-        expires_at=timezone.now() + timedelta(hours=24),
+    link = _save_export_and_create_link(
+        request=request,
+        content=csv_content,
+        filename=filename,
         export_type="session_report",
-        filters_json=json.dumps({
+        client_count=client_count,
+        includes_notes=False,
+        recipient=recipient,
+        filters_dict={
             "report_type": "session_by_participant",
             "program_id": program.pk,
             "program_name": str(program),
             "date_from": str(date_from),
             "date_to": str(date_to),
-        }),
-        client_count=client_count,
-        includes_notes=False,
-        recipient=recipient,
-        filename=filename,
-        file_path=file_path,
-        contains_pii=True,
+            "includes_names": include_names,
+        },
+        contains_pii=include_names,
     )
 
     # Audit log
@@ -2324,6 +2341,7 @@ def session_report_form(request):
             "date_to": str(date_to),
             "client_count": client_count,
             "total_sessions": report_data["summary"]["total_sessions"],
+            "includes_names": include_names,
             "recipient": recipient,
         },
     )
@@ -2331,11 +2349,18 @@ def session_report_form(request):
     from django.contrib import messages
     from django.shortcuts import redirect
 
-    messages.success(
-        request,
-        _("Session report generated. %(count)d participants, %(sessions)d sessions.")
-        % {"count": client_count, "sessions": report_data["summary"]["total_sessions"]},
-    )
+    if include_names:
+        messages.success(
+            request,
+            _("Session report generated. %(count)d participants, %(sessions)d sessions.")
+            % {"count": client_count, "sessions": report_data["summary"]["total_sessions"]},
+        )
+    else:
+        messages.info(
+            request,
+            _("You do not manage this program, so this report shows totals only, "
+              "with no participant names or dates."),
+        )
     return redirect("reports:download_export", link_id=link.pk)
 
 
