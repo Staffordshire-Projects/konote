@@ -209,7 +209,7 @@ class ConfidentialIsolationTest(TestCase):
         self.assertNotIn("confidential", content.lower())
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, DEMO_MODE=True)
 class DuplicateMatchingTest(TestCase):
     """Test phone-based and name+DOB duplicate detection."""
 

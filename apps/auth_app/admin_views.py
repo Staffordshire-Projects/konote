@@ -22,7 +22,7 @@ from apps.programs.models import Program, UserProgramRole
 
 from apps.auth_app.constants import MANAGEMENT_ROLES, ROLE_PROGRAM_MANAGER, ROLE_RECEPTIONIST, ROLE_STAFF
 from konote.utils import get_client_ip
-from .decorators import admin_required, requires_permission
+from .decorators import admin_required, demo_read_only, requires_permission
 from .forms import (
     EvaluationExportGrantForm,
     UserCreateForm,
@@ -55,6 +55,23 @@ def _user_in_pm_programs(pm_user, target_user):
         ).values_list("program_id", flat=True)
     )
     return bool(pm_programs & target_programs)
+
+
+def _pm_can_manage_user(pm_user, target_user):
+    """Check if a non-admin manager may edit or deactivate target_user.
+
+    Managers may only manage front desk and staff accounts in their own
+    programs. They may never manage administrators or anyone holding a
+    management role (program manager or executive) in any program, so a
+    manager cannot take over a more powerful or peer account.
+    """
+    if target_user.is_admin or target_user.is_superuser:
+        return False
+    if UserProgramRole.objects.filter(
+        user=target_user, status="active", role__in=list(MANAGEMENT_ROLES),
+    ).exists():
+        return False
+    return _user_in_pm_programs(pm_user, target_user)
 
 
 @login_required
@@ -90,6 +107,7 @@ def user_list(request):
 
 @login_required
 @requires_permission("user.manage", allow_admin=True)
+@demo_read_only
 def user_create(request):
     if request.method == "POST":
         form = UserCreateForm(request.POST, requesting_user=request.user)
@@ -109,13 +127,14 @@ def user_create(request):
 
 @login_required
 @requires_permission("user.manage", allow_admin=True)
+@demo_read_only
 def user_edit(request, user_id):
     user = get_object_or_404(User, pk=user_id)
 
-    # PMs can only edit users who share a program with them
+    # PMs can only edit front desk and staff users in their own programs
     if not request.user.is_admin:
-        if not _user_in_pm_programs(request.user, user):
-            return HttpResponseForbidden(_("Access denied. You can only manage users in your programs."))
+        if not _pm_can_manage_user(request.user, user):
+            return HttpResponseForbidden(_("Access denied. You can only manage front desk and staff accounts in your programs."))
 
     if request.method == "POST":
         form = UserEditForm(request.POST, instance=user, requesting_user=request.user)
@@ -138,6 +157,7 @@ def user_edit(request, user_id):
 
 @login_required
 @requires_permission("user.manage", allow_admin=True)
+@demo_read_only
 def user_deactivate(request, user_id):
     """Deactivate a user account — GET renders confirmation, POST acts.
 
@@ -147,10 +167,10 @@ def user_deactivate(request, user_id):
     """
     user = get_object_or_404(User, pk=user_id)
 
-    # PMs can only deactivate users in their programs
+    # PMs can only deactivate front desk and staff users in their programs
     if not request.user.is_admin:
-        if not _user_in_pm_programs(request.user, user):
-            return HttpResponseForbidden(_("Access denied. You can only manage users in your programs."))
+        if not _pm_can_manage_user(request.user, user):
+            return HttpResponseForbidden(_("Access denied. You can only manage front desk and staff accounts in your programs."))
 
     # Pre-flight guards apply to both the confirm render and the
     # action. No point showing a confirmation page for an action
@@ -286,6 +306,7 @@ def user_roles(request, user_id):
 
 @login_required
 @requires_permission("user.manage", allow_admin=True)
+@demo_read_only
 def user_role_add(request, user_id):
     """Add a program role assignment (POST only).
 
@@ -357,6 +378,7 @@ def user_role_add(request, user_id):
 
 @login_required
 @requires_permission("user.manage", allow_admin=True)
+@demo_read_only
 def user_role_remove(request, user_id, role_id):
     """Remove a program role assignment (POST only)."""
     edit_user = get_object_or_404(User, pk=user_id)
@@ -465,6 +487,7 @@ def eval_export_grant_list(request):
 
 @login_required
 @admin_required
+@demo_read_only
 def eval_export_grant_create(request):
     """Grant evaluator-export access to a user.
 
@@ -587,6 +610,7 @@ def eval_export_grant_create(request):
 
 @login_required
 @admin_required
+@demo_read_only
 def eval_export_grant_revoke(request, grant_id):
     """Revoke an active grant — GET renders confirmation, POST acts.
 

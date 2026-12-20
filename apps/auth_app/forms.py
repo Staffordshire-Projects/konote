@@ -111,6 +111,9 @@ class UserEditForm(forms.ModelForm):
             self.fields["is_active"].widget = forms.HiddenInput()
             if self.instance and self.instance.pk:
                 self.fields["is_active"].initial = self.instance.is_active
+            # Only administrators may set another person's password.
+            # A manager who could set passwords could sign in as that user.
+            del self.fields["new_password"]
 
     def clean(self):
         cleaned = super().clean()

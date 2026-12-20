@@ -109,6 +109,13 @@ def get_program_from_client(request, client_id, **kwargs):
     """
     permission_key = kwargs.get("permission_key")
     client = get_object_or_404(ClientFile, pk=client_id)
+    # Negative access list (DV safety, conflict of interest) overrides
+    # program roles for every view that finds its program through a client.
+    from apps.clients.models import ClientAccessBlock
+    if ClientAccessBlock.objects.filter(
+        user=request.user, client_file=client, is_active=True,
+    ).exists():
+        raise ValueError("Access to this client has been restricted.")
     program = get_author_program(request.user, client, permission_key)
     if program is None:
         raise ValueError(f"User has no shared program with client {client_id}")

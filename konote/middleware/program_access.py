@@ -1,6 +1,8 @@
 """RBAC middleware enforcing program-scoped data access."""
 import re
 
+from django.conf import settings
+from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 
@@ -20,6 +22,7 @@ CLIENT_URL_PATTERNS = [
     (re.compile(r"^/groups/participant/(?P<client_id>\d+)"), "client_id"),
     (re.compile(r"^/circles/participant/(?P<client_id>\d+)"), "client_id"),
     (re.compile(r"^/surveys/participant/(?P<client_id>\d+)"), "client_id"),
+    (re.compile(r"^/ai/goal-builder/(?P<client_id>\d+)"), "client_id"),
 ]
 
 # URL patterns for note-specific routes (look up client from note)
@@ -66,6 +69,12 @@ class ProgramAccessMiddleware:
             return self.get_response(request)
 
         path = request.path
+
+        # Demo accounts share a published password. If demo mode has been
+        # turned off, end any demo session that is still open.
+        if getattr(request.user, "is_demo", False) and not getattr(settings, "DEMO_MODE", False):
+            logout(request)
+            return redirect("auth_app:login")
 
         # CONF9: Stash active program IDs on request for views to use.
         # Guard against missing session (e.g., RequestFactory in tests).
@@ -231,8 +240,21 @@ class ProgramAccessMiddleware:
         # Check client exists before checking program overlap.
         # Without this, a non-existent client_id produces an empty
         # enrollment set → no overlap → misleading 403 instead of 404.
-        if not ClientFile.objects.filter(pk=client_id).exists():
+        client = ClientFile.objects.filter(pk=client_id).only("pk", "is_demo").first()
+        if client is None:
             return None
+
+        # Negative access list (DV safety, conflict of interest) overrides
+        # program roles. Checked here so every client-scoped URL honours it.
+        from apps.clients.models import ClientAccessBlock
+        if ClientAccessBlock.objects.filter(
+            user=user, client_file_id=client_id, is_active=True,
+        ).exists():
+            return False
+
+        # Demo and real records never mix.
+        if client.is_demo != getattr(user, "is_demo", False):
+            return False
 
         user_program_ids = set(
             UserProgramRole.objects.filter(user=user, status="active").values_list("program_id", flat=True)
