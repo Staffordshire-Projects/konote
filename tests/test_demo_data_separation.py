@@ -62,7 +62,7 @@ class DemoDataManagerTest(TestCase):
         self.assertEqual(len(real_pks | demo_pks), 4)
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, DEMO_MODE=True)
 class DemoDataVisibilityTest(TestCase):
     """Test that demo users see demo data and real users see real data."""
 
@@ -137,7 +137,7 @@ class DemoDataVisibilityTest(TestCase):
         self.assertNotContains(resp, "DEMO-001")
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, DEMO_MODE=True)
 class ImpersonationGuardTest(TestCase):
     """Test that impersonation is only allowed for demo users."""
 
@@ -188,7 +188,7 @@ class ImpersonationGuardTest(TestCase):
         self.assertEqual(resp.status_code, 403)
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, DEMO_MODE=True)
 class DemoAdminReadOnlyTest(TestCase):
     """Test that demo admin users cannot modify agency settings (DEMO-ADMIN-RO1)."""
 

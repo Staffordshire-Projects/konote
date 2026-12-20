@@ -100,7 +100,6 @@ urlpatterns = [
     path("", include("apps.clients.urls_home")),
     path("privacy/", privacy_view, name="privacy"),
     path("help/", help_view, name="help"),
-    path("django-admin/", admin.site.urls),
     # Service worker — served from root so its scope covers all pages
     path(
         "sw.js",
@@ -109,3 +108,9 @@ urlpatterns = [
         name="service-worker",
     ),
 ]
+
+# Django's built-in admin site skips KoNote's program rules, client blocks,
+# lockouts and MFA. It is off on live sites unless an operator turns it on
+# for a short maintenance task with ENABLE_DJANGO_ADMIN=true.
+if settings.DEBUG or os.environ.get("ENABLE_DJANGO_ADMIN", "").lower() in ("1", "true", "yes"):
+    urlpatterns.append(path("django-admin/", admin.site.urls))

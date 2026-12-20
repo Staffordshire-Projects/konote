@@ -2729,7 +2729,7 @@ class TemplatePeriodOptionsViewTest(TestCase):
 # =============================================================================
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, ELEVATED_EXPORT_DELAY_MINUTES=0)
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, ELEVATED_EXPORT_DELAY_MINUTES=0, DEMO_MODE=True)
 class DemoRealExportSeparationTests(TestCase):
     """
     Critical security tests for demo/real data separation in export views.
@@ -3171,7 +3171,7 @@ class ExportWarningDialogTests(TestCase):
 # =================================================================
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, AUTH_MODE="local")
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, AUTH_MODE="local", DEMO_MODE=True)
 class IndividualClientExportViewTests(TestCase):
     """Tests for the individual client data export view (PIPEDA compliance)."""
 

@@ -36,6 +36,14 @@ All personally identifiable information (PII) is encrypted at rest using **Ferne
 
 **Admin users:** Have system configuration access only. They cannot access client data unless also assigned program roles.
 
+**Blocked workers:** A `ClientAccessBlock` (used for DV safety and conflicts of interest) is checked by `ProgramAccessMiddleware` on every client-scoped URL and by `get_program_from_client()`, so it overrides program roles everywhere.
+
+**Program managers:** Can edit and deactivate only front desk and staff accounts in their own programs. They cannot set anyone's password, and cannot edit administrators or other managers.
+
+**Demo accounts:** Share a published password, so they can only sign in while `DEMO_MODE=true`. Turning demo mode off ends any open demo session. Demo admins cannot change user accounts.
+
+**Django admin site:** `/django-admin/` skips KoNote's program rules, blocks, lockouts and MFA. It is only routed when `DEBUG=True` or `ENABLE_DJANGO_ADMIN=true`. Turn it on only for a short maintenance task, then turn it off again.
+
 ### Login Limits and Shared Cache
 
 Login lockouts, rate limits and one-time code checks are stored in a database-backed cache (`konote_cache` table, created at startup by `createcachetable`). It is shared by every gunicorn worker, survives restarts, and keys are separated per agency schema.

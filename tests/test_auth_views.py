@@ -334,7 +334,7 @@ class AdminRoutePermissionTest(TestCase):
         self.assertIn("/auth/login", resp.url)
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, DEMO_MODE=True)
 class ImpersonationGuardTest(TestCase):
     """
     Test the impersonation security guard.
