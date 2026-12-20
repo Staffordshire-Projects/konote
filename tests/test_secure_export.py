@@ -13,7 +13,9 @@ from django.utils import timezone
 from cryptography.fernet import Fernet
 
 from apps.audit.models import AuditLog
+from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 from apps.auth_app.models import User
+from apps.programs.models import Program, UserProgramRole
 from apps.reports.models import SecureExportLink
 import konote.encryption as enc_module
 
@@ -21,6 +23,13 @@ TEST_KEY = Fernet.generate_key().decode()
 
 
 # ─── Helper ──────────────────────────────────────────────────────────
+
+
+def _make_program_manager(user):
+    """Exports with client data can only be downloaded by their creator while
+    they manage a program, so the admin in these tests also manages one."""
+    program = Program.objects.create(name="Export Test Program", status="active")
+    UserProgramRole.objects.create(user=user, program=program, role=ROLE_PROGRAM_MANAGER)
 
 
 def _create_link(user, export_dir, **overrides):
@@ -79,6 +88,7 @@ class SecureExportLinkModelTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
 
     def tearDown(self):
         shutil.rmtree(self.export_dir, ignore_errors=True)
@@ -202,6 +212,7 @@ class DownloadExportViewTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
         self.staff = User.objects.create_user(
             username="staff", password="testpass123", is_admin=False
         )
@@ -414,6 +425,7 @@ class RevokeExportLinkViewTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
         self.admin2 = User.objects.create_user(
             username="admin2", password="testpass123", is_admin=True
         )
@@ -558,6 +570,7 @@ class ManageExportLinksViewTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
         self.staff = User.objects.create_user(
             username="staff", password="testpass123", is_admin=False
         )
@@ -608,6 +621,7 @@ class CleanupExpiredExportsCommandTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
 
     def tearDown(self):
         shutil.rmtree(self.export_dir, ignore_errors=True)
@@ -786,6 +800,7 @@ class ElevatedExportModelTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
 
     def tearDown(self):
         shutil.rmtree(self.export_dir, ignore_errors=True)
@@ -886,6 +901,7 @@ class ElevatedExportDownloadTest(TestCase):
         self.admin = User.objects.create_user(
             username="admin", password="testpass123", is_admin=True
         )
+        _make_program_manager(self.admin)
 
     def tearDown(self):
         shutil.rmtree(self.export_dir, ignore_errors=True)

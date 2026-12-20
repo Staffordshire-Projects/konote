@@ -21,7 +21,7 @@
     <meta name="emergency-logout-token" content="{{ emergency_logout_token }}">
 
     <!-- Pico CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="{% static 'vendor/pico-2.1.1.min.css' %}">
 
     <!-- Portal-specific styles -->
     <link rel="stylesheet" href="{% static 'css/portal.css' %}">
@@ -50,10 +50,10 @@
     {% endif %}
 
     <!-- HTMX -->
-    <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/htmx-2.0.4.min.js' %}"></script>
 
     <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="{% static 'vendor/chart-4.4.7.umd.min.js' %}"></script>
 
     {% block extra_head %}{% endblock %}
 </head>

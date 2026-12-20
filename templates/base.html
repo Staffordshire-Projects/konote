@@ -23,7 +23,7 @@
     <meta property="og:image" content="{% static 'img/social-preview.png' %}">
 
     <!-- Pico CSS — classless, accessible defaults -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="{% static 'vendor/pico-2.1.1.min.css' %}">
 
     <!-- Theme (brand identity — swappable per agency) -->
     <link rel="stylesheet" href="{% static 'css/theme.css' %}">
@@ -373,9 +373,9 @@
     </div>
 
     <!-- HTMX — dynamic interactions without a JS framework -->
-    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="{% static 'vendor/htmx-2.0.4.min.js' %}"></script>
     <!-- Chart.js — for analysis charts (loaded globally for HTMX compatibility) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="{% static 'vendor/chart-4.4.7.umd.min.js' %}"></script>
     <!-- Translated strings for app.js (I18N-4) -->
     {% translate "You don't have permission to do that." as error403_text %}
     {% translate "Something's shifting" as descriptor_shifting_text %}

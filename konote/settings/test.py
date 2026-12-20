@@ -80,3 +80,6 @@ STORAGES = {
 
 # Scenario-based QA holdout directory (set via env var)
 SCENARIO_HOLDOUT_DIR = os.environ.get("SCENARIO_HOLDOUT_DIR", "")
+
+# Tests use an in-memory cache so no cache table is needed.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

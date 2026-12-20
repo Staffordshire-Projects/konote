@@ -16,6 +16,11 @@ services:
       - KONOTE_MODE=${KONOTE_MODE:-production}
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-konote}
       - AUDIT_DATABASE_URL=postgresql://${AUDIT_POSTGRES_USER}:${AUDIT_POSTGRES_PASSWORD}@audit_db:5432/${AUDIT_POSTGRES_DB:-konote_audit}
+      # Restricted audit account for the running app (append-only log).
+      # Set AUDIT_APP_DB_PASSWORD in .env; the owner account above is then
+      # used only for migrations and lockdown at startup.
+      - AUDIT_APP_DB_USER=${AUDIT_APP_DB_USER:-konote_audit_app}
+      - AUDIT_APP_DB_PASSWORD=${AUDIT_APP_DB_PASSWORD:-}
       - SECRET_KEY=${SECRET_KEY}
       - FIELD_ENCRYPTION_KEY=${FIELD_ENCRYPTION_KEY}
       - AUTH_MODE=${AUTH_MODE:-local}
