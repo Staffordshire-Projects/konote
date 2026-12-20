@@ -51,6 +51,32 @@ def _clear_failed_attempts(ip):
     cache.delete(key)
 
 
+# Per-account limits. These stop someone who spreads guesses for one
+# account across many internet addresses. The threshold is higher than
+# the per-address one so a single person's typos don't lock the account.
+ACCOUNT_LOCKOUT_THRESHOLD = 10
+MFA_ACCOUNT_LOCKOUT_THRESHOLD = 10
+
+
+def _account_key(kind, identifier):
+    return f"{kind}_attempts_account:{str(identifier).lower()}"
+
+
+def _account_locked(kind, identifier, threshold):
+    return cache.get(_account_key(kind, identifier), 0) >= threshold
+
+
+def _record_account_failure(kind, identifier):
+    key = _account_key(kind, identifier)
+    attempts = cache.get(key, 0) + 1
+    cache.set(key, attempts, FAILED_ATTEMPT_WINDOW)
+    return attempts
+
+
+def _clear_account_failures(kind, identifier):
+    cache.delete(_account_key(kind, identifier))
+
+
 def sync_language_on_login(request, user):
     """Sync language preference between session and user profile.
 
@@ -192,6 +218,9 @@ def _local_login(request):
         if form.is_valid():
             username = form.cleaned_data["username"].strip()
             password = form.cleaned_data["password"]
+            if _account_locked("login", username, ACCOUNT_LOCKOUT_THRESHOLD):
+                _audit_failed_login(request, username, "account_locked")
+                return _render_login_locked(request, form)
             try:
                 user = User.objects.get(username=username, is_active=True)
                 # Demo accounts share a published password. They may only
@@ -201,6 +230,7 @@ def _local_login(request):
                 if user.check_password(password):
                     # Successful login — clear lockout counter
                     _clear_failed_attempts(client_ip)
+                    _clear_account_failures("login", username)
 
                     # MFA check — redirect to TOTP verification if enabled
                     if user.mfa_enabled and user.mfa_secret:
@@ -217,6 +247,7 @@ def _local_login(request):
                     return _set_language_cookie(response, lang_code)
                 else:
                     attempts = _record_failed_attempt(client_ip)
+                    _record_account_failure("login", username)
                     _audit_failed_login(request, username, "invalid_password")
                     if attempts >= LOCKOUT_THRESHOLD:
                         error = _("Too many failed login attempts. Please try again in 15 minutes.")
@@ -276,6 +307,19 @@ def _local_login(request):
         "demo_users": demo_users,
         "demo_portal_participants": demo_portal_participants,
         "has_language_cookie": has_language_cookie,
+    })
+
+
+def _render_login_locked(request, form):
+    """Login page for an account that has too many recent failures."""
+    return render(request, "auth/login.html", {
+        "error": _("Too many failed login attempts. Please try again in 15 minutes."),
+        "form": form,
+        "auth_mode": "local",
+        "demo_mode": settings.DEMO_MODE,
+        "demo_users": [],
+        "demo_portal_participants": [],
+        "has_language_cookie": bool(request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)),
     })
 
 
@@ -607,17 +651,30 @@ def mfa_verify(request):
     form = MFAVerifyForm()
 
     if request.method == "POST":
+        # Too many wrong codes for this account: start again from the
+        # password step once the 15-minute window has passed.
+        if _account_locked("mfa", user.pk, MFA_ACCOUNT_LOCKOUT_THRESHOLD):
+            request.session.pop("_mfa_pending_user_id", None)
+            request.session.pop("_mfa_pending_at", None)
+            _audit_failed_login(request, user.username, "mfa_locked")
+            messages.error(request, _("Too many incorrect codes. Please try again in 15 minutes."))
+            return redirect("auth_app:login")
+
         form = MFAVerifyForm(request.POST)
         if form.is_valid():
             code = form.cleaned_data["code"]
-            if _verify_totp(user.mfa_secret, code):
+            if _verify_totp(user.mfa_secret, code, user_id=user.pk):
+                _clear_account_failures("mfa", user.pk)
                 return _complete_mfa_login(request, user)
 
             # Check backup codes (hashed comparison)
             if user.check_backup_code(code):
+                _clear_account_failures("mfa", user.pk)
                 messages.warning(request, _("You used a backup code. You have %(count)s remaining.") % {"count": len(user.mfa_backup_codes)})
                 return _complete_mfa_login(request, user)
 
+            _record_account_failure("mfa", user.pk)
+            _audit_failed_login(request, user.username, "invalid_mfa_code")
             error = _("Invalid verification code. Please try again.")
 
     return render(request, "auth/mfa_verify.html", {
@@ -735,8 +792,12 @@ def _generate_totp_uri(secret, username, issuer="KoNote"):
     return f"otpauth://totp/{label}?{params}"
 
 
-def _verify_totp(secret, code, window=1):
-    """Verify a TOTP code against a secret, allowing a +/-1 period window."""
+def _verify_totp(secret, code, window=1, user_id=None):
+    """Verify a TOTP code against a secret, allowing a +/-1 period window.
+
+    When user_id is given, each code can only be used once: a code that
+    was already accepted for this user is refused, even inside its window.
+    """
     import base64
     import hashlib
     import hmac
@@ -761,7 +822,10 @@ def _verify_totp(secret, code, window=1):
         o = h[-1] & 0x0F
         token = str((struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000).zfill(6)
         if hmac.compare_digest(token, code):
-            return True
+            if user_id is None:
+                return True
+            # cache.add only succeeds the first time, so a replayed code fails.
+            return cache.add(f"totp_used:{user_id}:{counter}", 1, 30 * (2 * window + 2))
     return False
 
 

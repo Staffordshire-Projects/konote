@@ -48,7 +48,9 @@ class CSPConfigurationTest(TestCase):
         self.assertIn("Content-Security-Policy", response.headers)
         csp = response.headers["Content-Security-Policy"]
         self.assertIn("default-src 'self'", csp)
-        self.assertIn("script-src 'self' https://unpkg.com https://cdn.jsdelivr.net", csp)
+        self.assertIn("script-src 'self'", csp)
+        self.assertNotIn("unpkg.com", csp)
+        self.assertNotIn("cdn.jsdelivr.net", csp)
         self.assertNotIn("script-src-attr", csp)
 
 

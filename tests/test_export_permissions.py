@@ -425,13 +425,13 @@ class DownloadExportPermissionTest(TestCase):
         self.assertEqual(resp.status_code, 403)
 
     @override_settings()
-    def test_admin_can_download_pii_export(self):
-        """Admin can still download PII-containing exports."""
+    def test_admin_cannot_download_others_pii_export(self):
+        """Exports with client data go to their creator only, not admins."""
         settings.SECURE_EXPORT_DIR = self.export_dir
         link = _create_link(self.pm_user, self.export_dir, contains_pii=True)
         self.http_client.login(username="admin", password="testpass123")
         resp = self.http_client.get(f"/reports/download/{link.id}/")
-        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.status_code, 403)
 
     @override_settings()
     def test_pm_can_download_aggregate_export(self):
@@ -615,9 +615,9 @@ class IsAggregateOnlyUserTest(TestCase):
         )
         self.assertFalse(is_aggregate_only_user(admin_pm))
 
-    def test_can_download_pii_admin(self):
-        """Admin can download PII exports for oversight."""
-        self.assertTrue(can_download_pii_export(self.admin))
+    def test_cannot_download_pii_admin_without_pm_role(self):
+        """Being an admin is not enough to download client-level data."""
+        self.assertFalse(can_download_pii_export(self.admin))
 
     def test_can_download_pii_pm(self):
         """PM can download PII exports they create."""

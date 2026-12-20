@@ -41,6 +41,11 @@ PORTAL_LOCKOUT_DURATION_MINUTES = 15
 
 SESSION_EMERGENCY_LOGOUT_TOKEN = "_portal_emergency_logout_token"
 
+# Wrong guesses allowed before an emailed reset code or an invite's
+# verbal code is cancelled.
+PORTAL_RESET_CODE_MAX_ATTEMPTS = 5
+PORTAL_INVITE_CODE_MAX_ATTEMPTS = 5
+
 
 def _set_emergency_logout_token(request):
     """Generate and store a single-use emergency logout token in the session.
@@ -382,7 +387,21 @@ def accept_invite(request, token):
             # Enforce verbal code when the invite has one set
             if requires_verbal_code:
                 submitted_code = form.cleaned_data.get("verbal_code", "").strip()
-                if submitted_code != invite.verbal_code:
+                if not secrets.compare_digest(submitted_code, invite.verbal_code):
+                    fail_key = f"portal_invite_code_failures:{invite.pk}"
+                    failures = cache.get(fail_key, 0) + 1
+                    cache.set(fail_key, failures, 24 * 60 * 60)
+                    if failures >= PORTAL_INVITE_CODE_MAX_ATTEMPTS:
+                        # Too many wrong codes: the worker must send a new invite.
+                        invite.status = "revoked"
+                        invite.save(update_fields=["status"])
+                        cache.delete(fail_key)
+                        _audit_portal_event(request, "portal_invite_revoked_bad_code", metadata={
+                            "invite_id": str(invite.pk),
+                        })
+                        return render(request, "portal/invite_status.html", {
+                            "status": "revoked",
+                        })
                     error = _("The verification code is incorrect. Please check with your worker.")
                     return render(request, "portal/accept_invite.html", {
                         "form": form,
@@ -989,6 +1008,7 @@ def password_reset_confirm(request):
             except ParticipantUser.DoesNotExist:
                 error = generic_error
             else:
+                fail_key = f"portal_reset_failures:{participant.pk}"
                 # Check expiry
                 if not participant.password_reset_expires or participant.password_reset_expires < timezone.now():
                     error = generic_error
@@ -996,7 +1016,22 @@ def password_reset_confirm(request):
                     error = generic_error
                 elif not check_password(code, participant.password_reset_token_hash):
                     error = generic_error
+                    # Cancel the code after too many wrong tries, so it
+                    # can't be guessed by spreading tries over many addresses.
+                    failures = cache.get(fail_key, 0) + 1
+                    cache.set(fail_key, failures, 15 * 60)
+                    if failures >= PORTAL_RESET_CODE_MAX_ATTEMPTS:
+                        participant.password_reset_token_hash = ""
+                        participant.password_reset_expires = None
+                        participant.save(update_fields=[
+                            "password_reset_token_hash", "password_reset_expires",
+                        ])
+                        cache.delete(fail_key)
+                        _audit_portal_event(request, "portal_password_reset_code_cancelled", metadata={
+                            "participant_id": str(participant.pk),
+                        })
                 else:
+                    cache.delete(fail_key)
                     # Code valid — set new password and clear reset fields
                     participant.set_password(new_password)
                     participant.password_reset_token_hash = ""

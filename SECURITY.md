@@ -44,9 +44,33 @@ All personally identifiable information (PII) is encrypted at rest using **Ferne
 
 **Django admin site:** `/django-admin/` skips KoNote's program rules, blocks, lockouts and MFA. It is only routed when `DEBUG=True` or `ENABLE_DJANGO_ADMIN=true`. Turn it on only for a short maintenance task, then turn it off again.
 
+### Login Limits and Shared Cache
+
+Login lockouts, rate limits and one-time code checks are stored in a database-backed cache (`konote_cache` table, created at startup by `createcachetable`). It is shared by every gunicorn worker, survives restarts, and keys are separated per agency schema.
+
+- Staff login: 5 failures per internet address **and** 10 failures per account in 15 minutes.
+- Staff sign-in codes (TOTP): each code works only once, and 10 wrong codes per account in 15 minutes ends the sign-in attempt.
+- Portal: an emailed reset code is cancelled after 5 wrong tries; an invite's verbal code revokes the invite after 5 wrong tries.
+
+### Front-end Libraries
+
+HTMX, Chart.js and Pico CSS are served from `static/vendor/`, not from public CDNs. The Content Security Policy only allows scripts and styles from KoNote's own origin (plus nonced inline scripts). See `static/vendor/README.md` to upgrade them.
+
+### Email on Live Sites
+
+If no email server is configured, production settings use `konote.email_backends.RedactedConsoleBackend`, which drops the email and logs only a warning. Email bodies (reset codes, invite links) are never written to the server log.
+
+### Exports
+
+Individual (client-level) rows are only included for programs the person manages. Exports that contain client data can only be downloaded by the person who created them, while they are still a program manager. Administrators can manage and revoke all export links, and download aggregate exports, but not other people's client-level exports.
+
+### AI Features
+
+Any AI feature that sends text about a specific participant (Goal Builder, target suggestions from participant words, outcome insights) needs the **participant data** AI switch, which is off by default. The tools-only switch covers features that send no participant information.
+
 ### Audit Logging
 
-**Separate database:** Audit logs are stored in a dedicated PostgreSQL database with INSERT-only permissions, preventing tampering.
+**Separate database:** Audit logs are stored in a dedicated PostgreSQL database. Set `AUDIT_APP_DB_PASSWORD` so the running app connects as a restricted account (`AUDIT_APP_DB_USER`, default `konote_audit_app`) that can only INSERT and SELECT. At startup, `lockdown_audit_db` runs as the database owner, creates or updates that account and applies the grants. Without `AUDIT_APP_DB_PASSWORD` the app connects as the owner, and the startup log warns that the audit log is not tamper-proof.
 
 **Logged events:**
 - All POST/PUT/PATCH/DELETE requests

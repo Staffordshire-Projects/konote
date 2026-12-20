@@ -65,6 +65,16 @@ class EmbedFramingMiddleware:
         # 2. Set SameSite=None on CSRF and session cookies so the
         #    browser sends them on cross-origin POST from the iframe.
         #    SameSite=None requires Secure, which is already set globally.
+        #    Never loosen the cookies of a signed-in staff member or portal
+        #    participant: SameSite=None would let other websites send their
+        #    login cookie along with cross-site requests.
+        user = getattr(request, "user", None)
+        signed_in = bool(user is not None and user.is_authenticated)
+        session = getattr(request, "session", None)
+        if session is not None and session.get("_portal_participant_id"):
+            signed_in = True
+        if signed_in:
+            return response
         for cookie_name in self._cookie_names:
             if cookie_name in response.cookies:
                 response.cookies[cookie_name]["samesite"] = "None"

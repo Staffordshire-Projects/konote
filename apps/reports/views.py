@@ -448,6 +448,10 @@ def export_form(request):
     else:
         if not can_create_export(request.user, "metrics", program=program):
             return HttpResponseForbidden("You do not have permission to export data for this program.")
+        # Individual rows only for programs this person manages.
+        if is_aggregate_only_user(request.user, program=program):
+            is_aggregate = True
+            is_pm_export = False
 
     # Display label for the program in exports
     program_display_name = (
@@ -1887,7 +1891,8 @@ def download_export(request, link_id):
     Serve an export file if the secure link is still valid.
 
     The export creator can download their own link. Admins can download
-    any link (for oversight).
+    other people's aggregate exports (for oversight), but exports that
+    contain individual client data go to their creator only.
     Every download is logged with who actually downloaded the file.
 
     Defense-in-depth: exports containing PII (individual client data) require
@@ -1896,8 +1901,11 @@ def download_export(request, link_id):
     """
     link = get_object_or_404(SecureExportLink, id=link_id)
 
-    # Permission: creator can download their own export, admin can download any
-    can_download = (request.user == link.created_by) or request.user.is_admin
+    # Permission: the creator can download their own export. Admins can
+    # download other people's exports only when they hold no client data
+    # (aggregate). Exports with client names go to their creator only.
+    is_creator = request.user == link.created_by
+    can_download = is_creator or (request.user.is_admin and not link.contains_pii)
     if not can_download:
         return HttpResponseForbidden("You do not have permission to download this export.")
 

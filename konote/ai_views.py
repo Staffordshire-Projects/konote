@@ -79,6 +79,10 @@ def _ai_tools_enabled():
 def _ai_participant_data_enabled():
     """Check feature toggle and API key for participant data AI.
 
+    Used by every feature that sends text about a specific participant to
+    the AI service (Goal Builder, target suggestions from participant
+    words, outcome insights). Off by default; an agency must choose it.
+
     Requires ai_assist_tools_only to also be enabled (dependency).
     """
     if not _ai_tools_enabled():
@@ -288,7 +292,7 @@ def suggest_target_view(request):
     if getattr(request, "limited", False):
         return ai_rate_limited_response(request, template_name="plans/_ai_suggest_error.html")
 
-    if not _ai_tools_enabled():
+    if not _ai_participant_data_enabled():
         return HttpResponseForbidden("AI features are not enabled.")
 
     form = TargetSuggestForm(request.POST)
@@ -577,7 +581,7 @@ def _session_key(client_id):
 @login_required
 def goal_builder_start(request, client_id):
     """Open the Goal Builder panel — GET returns the chat panel."""
-    if not _ai_tools_enabled():
+    if not _ai_participant_data_enabled():
         return HttpResponseForbidden("AI features are not enabled.")
 
     from apps.clients.models import ClientFile
@@ -608,7 +612,7 @@ def goal_builder_chat(request, client_id):
     if getattr(request, "limited", False):
         return ai_rate_limited_response(request, template_name="plans/_goal_builder.html")
 
-    if not _ai_tools_enabled():
+    if not _ai_participant_data_enabled():
         return HttpResponseForbidden("AI features are not enabled.")
 
     from apps.clients.models import ClientFile
@@ -695,6 +699,9 @@ def goal_builder_save(request, client_id):
     """
     if getattr(request, "limited", False):
         return ai_rate_limited_response(request, template_name="plans/_goal_builder.html")
+
+    if not _ai_participant_data_enabled():
+        return HttpResponseForbidden("AI features are not enabled.")
 
     from apps.clients.models import ClientFile
     from apps.plans.models import MetricDefinition, PlanSection

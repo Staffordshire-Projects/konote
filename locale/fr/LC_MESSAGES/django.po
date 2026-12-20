@@ -24943,6 +24943,9 @@ msgstr ""
 msgid "submitted"
 msgstr "soumise"
 
+msgid "Too many incorrect codes. Please try again in 15 minutes."
+msgstr "Trop de codes incorrects. Veuillez réessayer dans 15 minutes."
+
 msgid ""
 "Access denied. You can only manage front desk and staff accounts in your "
 "programs."
