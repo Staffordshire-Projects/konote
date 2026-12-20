@@ -985,7 +985,10 @@ def calendar_feed(request, token):
     PRIVACY: Only include initials + record_id in summary — NO full names,
     NO phone numbers. Rate limited to 60 requests/hour.
     """
-    feed_token = CalendarFeedToken.objects.filter(token=token, is_active=True).select_related("user").first()
+    # A worker who has left (account turned off) loses their feed at once.
+    feed_token = CalendarFeedToken.objects.filter(
+        token=token, is_active=True, user__is_active=True,
+    ).select_related("user").first()
     if not feed_token:
         from django.http import Http404
         raise Http404

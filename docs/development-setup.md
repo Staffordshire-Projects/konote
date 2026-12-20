@@ -141,7 +141,8 @@ Open <http://localhost:8000/auth/login/>. With `AUTH_MODE=local`, Azure
 credentials are optional. `/auth/login/` is the staff sign-in page;
 `/admin/settings/` is KoNote's administration interface. Django's built-in
 administration site, for rare framework-level work, is mounted separately at
-`/django-admin/`.
+`/django-admin/` in development only. On live sites it is off unless
+`ENABLE_DJANGO_ADMIN=true` is set.
 
 KoNote uses django-tenants even for a single agency. The `AgencyDomain` record
 maps the request hostname to a PostgreSQL schema. `localhost` and `127.0.0.1`

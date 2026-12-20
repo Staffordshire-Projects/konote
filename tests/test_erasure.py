@@ -952,7 +952,7 @@ class ErasureViewWorkflowTests(TestCase):
         self.assertEqual(resp.status_code, 200)
 
 
-@override_settings(FIELD_ENCRYPTION_KEY="ly6OqAlMm32VVf08PoPJigrLCIxGd_tW1-kfWhXxXj8=")
+@override_settings(FIELD_ENCRYPTION_KEY="ly6OqAlMm32VVf08PoPJigrLCIxGd_tW1-kfWhXxXj8=", DEMO_MODE=True)
 class DemoDataSeparationTests(TestCase):
     """Test that demo users can only erase demo clients."""
 

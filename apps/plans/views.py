@@ -159,8 +159,8 @@ def plan_view(request, client_id):
     )
 
     # Check if AI Goal Builder is available
-    from konote.ai_views import _ai_tools_enabled
-    ai_enabled = can_edit and _ai_tools_enabled()
+    from konote.ai_views import _ai_participant_data_enabled
+    ai_enabled = can_edit and _ai_participant_data_enabled()
 
     context = {
         "client": client,
@@ -699,9 +699,9 @@ def goal_create(request, client_id):
             pass
 
     # Check if AI Goal Builder is available
-    from konote.ai_views import _ai_tools_enabled
+    from konote.ai_views import _ai_participant_data_enabled
     from konote.ai import is_ai_available
-    ai_enabled = _can_edit_plan(request.user, client) and _ai_tools_enabled()
+    ai_enabled = _can_edit_plan(request.user, client) and _ai_participant_data_enabled()
 
     # Nudge admins when AI could be enabled but isn't configured
     ai_nudge_admin = (

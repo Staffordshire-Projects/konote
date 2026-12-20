@@ -179,6 +179,18 @@ DATABASES = {
     ),
 }
 
+# Audit log: restricted app account.
+# When AUDIT_APP_DB_PASSWORD is set, the running app connects to the audit
+# database as a separate account that can only add and read log entries
+# (created and locked down by `manage.py lockdown_audit_db`). The owner
+# account in AUDIT_DATABASE_URL is then used only for migrations and the
+# lockdown itself, which the entrypoint runs with KONOTE_AUDIT_OWNER_MODE=1.
+AUDIT_APP_DB_USER = os.environ.get("AUDIT_APP_DB_USER", "konote_audit_app")
+AUDIT_APP_DB_PASSWORD = os.environ.get("AUDIT_APP_DB_PASSWORD", "")
+if AUDIT_APP_DB_PASSWORD and not os.environ.get("KONOTE_AUDIT_OWNER_MODE"):
+    DATABASES["audit"]["USER"] = AUDIT_APP_DB_USER
+    DATABASES["audit"]["PASSWORD"] = AUDIT_APP_DB_PASSWORD
+
 # Add connect_timeout for PostgreSQL backends only (SQLite doesn't support it)
 for _alias, _conf in DATABASES.items():
     if "postgresql" in _conf.get("ENGINE", ""):
@@ -223,6 +235,22 @@ TRUSTED_PROXY_CIDRS = [
 # Make django-ratelimit count per visitor, not per proxy.
 RATELIMIT_IP_META_KEY = "konote.utils.get_client_ip"
 
+# Shared cache. Login lockouts, rate limits and one-time code checks live
+# here, so it must be shared by every gunicorn worker and survive restarts.
+# A per-process memory cache would give each worker its own counters.
+# The table is created at startup by `manage.py createcachetable`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "konote_cache",
+    }
+}
+if "postgresql" in DATABASES["default"].get("ENGINE", ""):
+    # One cache table is shared by all agencies, so keys carry the agency's
+    # schema name. Otherwise one agency's lockouts or cached settings could
+    # affect another.
+    CACHES["default"]["KEY_FUNCTION"] = "django_tenants.cache.make_key"
+
 # Sessions — server-side in database
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_AGE = 1800  # 30 minutes
@@ -261,11 +289,11 @@ EMBED_ALLOWED_ORIGINS = [o.strip() for o in _embed_origins_raw.split(",") if o.s
 # Controls which resources the browser is allowed to load.
 #
 #   default-src 'self'          — fallback: only same-origin resources
-#   script-src  unpkg.com       — HTMX is loaded from unpkg CDN
-#               jsdelivr.net    — Chart.js is loaded from jsDelivr CDN
+#   script-src  'self'          — HTMX and Chart.js are served from
+#                                  static/vendor/, never from a public CDN
 #               NONCE           — allows reviewed inline scripts without opening
 #                                  all inline JavaScript execution
-#   style-src   jsdelivr.net    — Pico CSS is loaded from jsDelivr CDN
+#   style-src   'self'          — Pico CSS is served from static/vendor/
 #               'unsafe-inline' — required by Pico CSS (see production.py note)
 #   img-src     data:           — allows inline data-URI images (e.g. Chart.js)
 #   connect-src 'self'          — HTMX fetch/XHR requests to same origin only
@@ -278,8 +306,8 @@ EMBED_ALLOWED_ORIGINS = [o.strip() for o in _embed_origins_raw.split(",") if o.s
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": ["'self'"],
-        "script-src": ["'self'", "https://unpkg.com", "https://cdn.jsdelivr.net", NONCE],
-        "style-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
+        "script-src": ["'self'", NONCE],
+        "style-src": ["'self'", "'unsafe-inline'"],
         "img-src": ["'self'", "data:"],
         "connect-src": ["'self'"],
         "font-src": ["'self'"],
