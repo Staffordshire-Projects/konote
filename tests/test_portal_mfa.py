@@ -99,3 +99,16 @@ class PortalMFATests(TestCase):
         resp = self.client.post("/my/mfa/verify/", {"code": wrong})
         self.assertEqual(resp.status_code, 200)
         self.assertIsNone(self.client.session.get("_portal_participant_id"))
+
+    def test_code_cannot_be_reused(self):
+        self._start_mfa()
+        code = _totp_now(self.participant.totp_secret)
+        resp = self.client.post("/my/mfa/verify/", {"code": code})
+        self.assertRedirects(resp, "/my/", fetch_redirect_response=False)
+
+        # Sign out, start again, and replay the same code: refused.
+        self.client.logout()
+        self._start_mfa()
+        resp = self.client.post("/my/mfa/verify/", {"code": code})
+        self.assertEqual(resp.status_code, 200)
+        self.assertIsNone(self.client.session.get("_portal_participant_id"))

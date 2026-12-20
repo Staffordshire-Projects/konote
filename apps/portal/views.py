@@ -626,7 +626,10 @@ def mfa_verify(request):
             code = form.cleaned_data["code"]
             totp_secret = participant.totp_secret
             if totp_secret:
-                if _verify_totp(totp_secret, code, window=1):
+                if _verify_totp(
+                    totp_secret, code, window=1,
+                    user_id=f"portal:{participant.pk}",  # each code works once
+                ):
                     # MFA passed — complete login
                     participant.failed_login_count = 0
                     participant.locked_until = None
