@@ -25006,3 +25006,37 @@ msgstr ""
 
 msgid "Registration URL"
 msgstr ""
+
+msgid "Note"
+msgstr "Remarque"
+
+msgid ""
+"Participant names, session dates and providers are included only for "
+"programs you manage. For any other program, you get totals only, with small "
+"numbers hidden."
+msgstr ""
+"Les noms des participants, les dates des séances et les intervenants sont "
+"inclus seulement pour les programmes que vous gérez. Pour tout autre "
+"programme, vous obtenez seulement des totaux, et les petits nombres sont "
+"masqués."
+
+msgid "Sessions by Participant Report (totals only)"
+msgstr "Rapport des séances par participant (totaux seulement)"
+
+msgid "Who sees participant names"
+msgstr "Qui voit les noms des participants"
+
+msgid ""
+"Totals only. Participant names, dates and providers are shown only to the "
+"manager of this program. Counts under %(n)d are shown as \"< %(n)d\"."
+msgstr ""
+"Totaux seulement. Les noms des participants, les dates et les intervenants "
+"sont visibles seulement par le gestionnaire de ce programme. Les nombres "
+"inférieurs à %(n)d sont indiqués « < %(n)d »."
+
+msgid ""
+"You do not manage this program, so this report shows totals only, with no "
+"participant names or dates."
+msgstr ""
+"Vous ne gérez pas ce programme. Ce rapport montre donc seulement des totaux, "
+"sans noms ni dates de participants."
