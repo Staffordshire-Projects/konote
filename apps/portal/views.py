@@ -525,19 +525,18 @@ def mfa_setup(request):
         return redirect("portal:login")
 
     if request.method == "POST":
-        # Generate and store TOTP secret
-        import pyotp
+        # Generate and store TOTP secret (uses the same built-in TOTP
+        # helpers as staff sign-in, so no extra library is needed).
+        from apps.auth_app.views import _generate_totp_secret, _generate_totp_uri
 
-        secret = pyotp.random_base32()
+        secret = _generate_totp_secret()
         participant.totp_secret = secret  # Uses encrypted property setter
         participant.mfa_method = "totp"
         participant.save(update_fields=["_totp_secret_encrypted", "mfa_method"])
 
         # Generate provisioning URI for QR code
-        totp = pyotp.TOTP(secret)
-        provisioning_uri = totp.provisioning_uri(
-            name=participant.display_name,
-            issuer_name="KoNote Portal",
+        provisioning_uri = _generate_totp_uri(
+            secret, participant.display_name, issuer="KoNote Portal",
         )
 
         return render(request, "portal/mfa_setup.html", {
@@ -590,7 +589,7 @@ def mfa_verify(request):
     if request.method == "POST":
         form = MFAVerifyForm(request.POST)
         if form.is_valid():
-            import pyotp
+            from apps.auth_app.views import _verify_totp
 
             # Check brute-force attempt limit (5 attempts max)
             attempts = request.session.get("_portal_mfa_attempts", 0) + 1
@@ -608,8 +607,7 @@ def mfa_verify(request):
             code = form.cleaned_data["code"]
             totp_secret = participant.totp_secret
             if totp_secret:
-                totp = pyotp.TOTP(totp_secret)
-                if totp.verify(code, valid_window=1):
+                if _verify_totp(totp_secret, code, window=1):
                     # MFA passed — complete login
                     participant.failed_login_count = 0
                     participant.locked_until = None
