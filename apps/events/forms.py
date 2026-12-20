@@ -45,6 +45,19 @@ class EventTypeForm(forms.ModelForm):
 class EventForm(forms.ModelForm):
     """Form for creating/editing events on a client timeline."""
 
+    # Title and description are encrypted on the model (stored through
+    # properties), so they are declared here and copied across in save().
+    title = forms.CharField(
+        required=False,
+        max_length=255,
+        label=_("Title"),
+    )
+    description = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        label=_("Description"),
+    )
+
     # Additional fields for date-only mode
     start_date = forms.DateField(
         required=False,
@@ -66,7 +79,6 @@ class EventForm(forms.ModelForm):
         widgets = {
             "start_timestamp": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "end_timestamp": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "description": forms.Textarea(attrs={"rows": 3}),
             "all_day": forms.CheckboxInput(attrs={
                 "role": "switch",
                 "aria-describedby": "all_day_help",
@@ -100,6 +112,11 @@ class EventForm(forms.ModelForm):
         if not can_flag_sre:
             self.fields["is_sre"].widget = forms.HiddenInput()
             self.fields["sre_category"].widget = forms.HiddenInput()
+
+        # Encrypted fields are not model fields, so load them by hand.
+        if self.instance and self.instance.pk:
+            self.initial.setdefault("title", self.instance.title)
+            self.initial.setdefault("description", self.instance.description)
 
         # If editing an existing all-day event, populate date fields
         if self.instance and self.instance.pk and self.instance.all_day:
@@ -148,6 +165,11 @@ class EventForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+    def save(self, commit=True):
+        self.instance.title = self.cleaned_data.get("title", "")
+        self.instance.description = self.cleaned_data.get("description", "")
+        return super().save(commit=commit)
 
 
 class SRECategoryForm(forms.ModelForm):

@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from konote.encryption import DecryptionError, decrypt_field, encrypt_field
+
 
 class SRECategory(models.Model):
     """Serious Reportable Event category — predefined list, configurable per agency.
@@ -86,8 +88,10 @@ class Event(models.Model):
     """A significant event in a client's journey."""
 
     client_file = models.ForeignKey("clients.ClientFile", on_delete=models.CASCADE, related_name="events")
-    title = models.CharField(max_length=255, default="", blank=True)
-    description = models.TextField(default="", blank=True)
+    # Title and description are encrypted at rest (they can hold sensitive
+    # details about a participant). Use the .title / .description properties.
+    _title_encrypted = models.BinaryField(default=b"", blank=True)
+    _description_encrypted = models.BinaryField(default=b"", blank=True)
     start_timestamp = models.DateTimeField()
     end_timestamp = models.DateTimeField(null=True, blank=True)
     all_day = models.BooleanField(default=False, help_text="If true, only the date is stored; time is ignored.")
@@ -143,6 +147,29 @@ class Event(models.Model):
                 "sre_category": _("An SRE category is required when flagging an event as a Serious Reportable Event."),
             })
 
+
+    @property
+    def title(self):
+        try:
+            return decrypt_field(self._title_encrypted)
+        except DecryptionError:
+            return "[DECRYPTION ERROR]"
+
+    @title.setter
+    def title(self, value):
+        self._title_encrypted = encrypt_field(value)
+
+    @property
+    def description(self):
+        try:
+            return decrypt_field(self._description_encrypted)
+        except DecryptionError:
+            return "[DECRYPTION ERROR]"
+
+    @description.setter
+    def description(self, value):
+        self._description_encrypted = encrypt_field(value)
+
     def __str__(self):
         # Use title if available, otherwise event type, otherwise generic
         label = self.title or (self.event_type.name if self.event_type else "Event")
@@ -159,9 +186,11 @@ class Alert(models.Model):
     ]
 
     client_file = models.ForeignKey("clients.ClientFile", on_delete=models.CASCADE, related_name="alerts")
-    content = models.TextField(default="", blank=True)
+    # Alert text and cancellation reason are encrypted at rest (safety
+    # alerts often describe domestic violence or other risks).
+    _content_encrypted = models.BinaryField(default=b"", blank=True)
     status = models.CharField(max_length=20, default="default", choices=STATUS_CHOICES)
-    status_reason = models.TextField(default="", blank=True)
+    _status_reason_encrypted = models.BinaryField(default=b"", blank=True)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     author_program = models.ForeignKey("programs.Program", on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -172,10 +201,34 @@ class Alert(models.Model):
         db_table = "alerts"
         ordering = ["-created_at"]
 
+
+    @property
+    def content(self):
+        try:
+            return decrypt_field(self._content_encrypted)
+        except DecryptionError:
+            return "[DECRYPTION ERROR]"
+
+    @content.setter
+    def content(self, value):
+        self._content_encrypted = encrypt_field(value)
+
+    @property
+    def status_reason(self):
+        try:
+            return decrypt_field(self._status_reason_encrypted)
+        except DecryptionError:
+            return "[DECRYPTION ERROR]"
+
+    @status_reason.setter
+    def status_reason(self, value):
+        self._status_reason_encrypted = encrypt_field(value)
+
     def __str__(self):
         date_str = self.created_at.strftime("%Y-%m-%d") if self.created_at else "(no date)"
-        preview = self.content.strip()[:40] if self.content else ""
-        if len(self.content.strip()) > 40:
+        content = self.content
+        preview = content.strip()[:40] if content else ""
+        if len(content.strip()) > 40:
             preview += "…"
         if preview:
             return f"Alert - {date_str}: {preview}"
@@ -209,9 +262,8 @@ class AlertCancellationRecommendation(models.Model):
         blank=True,
         related_name="alert_cancel_recommendations",
     )
-    assessment = models.TextField(
-        help_text=_("Staff assessment of why this alert should be cancelled."),
-    )
+    # Staff assessment of why this alert should be cancelled (encrypted).
+    _assessment_encrypted = models.BinaryField(default=b"", blank=True)
     status = models.CharField(
         max_length=20,
         default="pending",
@@ -224,11 +276,8 @@ class AlertCancellationRecommendation(models.Model):
         blank=True,
         related_name="alert_cancel_reviews",
     )
-    review_note = models.TextField(
-        default="",
-        blank=True,
-        help_text=_("PM note when approving or rejecting."),
-    )
+    # PM note when approving or rejecting (encrypted).
+    _review_note_encrypted = models.BinaryField(default=b"", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
@@ -236,6 +285,29 @@ class AlertCancellationRecommendation(models.Model):
         app_label = "events"
         db_table = "alert_cancellation_recommendations"
         ordering = ["-created_at"]
+
+
+    @property
+    def assessment(self):
+        try:
+            return decrypt_field(self._assessment_encrypted)
+        except DecryptionError:
+            return "[DECRYPTION ERROR]"
+
+    @assessment.setter
+    def assessment(self, value):
+        self._assessment_encrypted = encrypt_field(value)
+
+    @property
+    def review_note(self):
+        try:
+            return decrypt_field(self._review_note_encrypted)
+        except DecryptionError:
+            return "[DECRYPTION ERROR]"
+
+    @review_note.setter
+    def review_note(self, value):
+        self._review_note_encrypted = encrypt_field(value)
 
     def __str__(self):
         return f"Cancel recommendation for Alert #{self.alert_id} ({self.status})"
