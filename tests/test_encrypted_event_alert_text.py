@@ -232,3 +232,64 @@ class EncryptMigrationFunctionTest(TestCase):
         migration.decrypt_existing_data(fake_apps, None)
         self.assertEqual(event.title_plaintext, SECRET_TITLE)
         self.assertEqual(alert.status_reason_plaintext, SECRET_REASON)
+
+
+class RotationRegistryTest(TestCase):
+    """Key rotation must cover every encrypted field, including new ones."""
+
+    def test_registry_includes_all_encrypted_fields(self):
+        from django.apps import apps
+        from apps.auth_app.management.commands.rotate_encryption_key import (
+            _get_encrypted_models,
+        )
+
+        registry = {m._meta.label: set(f) for m, f in _get_encrypted_models()}
+        for model in apps.get_models():
+            if model._meta.proxy or not model._meta.managed:
+                continue
+            encrypted = {
+                f.name for f in model._meta.concrete_fields
+                if f.name.startswith("_") and f.name.endswith("_encrypted")
+            }
+            missing = encrypted - registry.get(model._meta.label, set())
+            self.assertFalse(missing, f"{model._meta.label} not rotated: {missing}")
+
+        # Spot-check fields that the old hand-written list missed.
+        self.assertIn("_content_encrypted", registry["events.Alert"])
+        self.assertIn("_title_encrypted", registry["events.Event"])
+        self.assertIn("_name_encrypted", registry["plans.PlanTarget"])
+        self.assertIn("_mfa_secret_encrypted", registry["auth_app.User"])
+
+
+OLD_KEY = Fernet.generate_key().decode()
+NEW_KEY = Fernet.generate_key().decode()
+
+
+class RotateAlertTextTest(TestCase):
+    databases = {"default", "audit"}
+
+    def tearDown(self):
+        enc_module._fernet = None
+
+    def test_rotation_re_encrypts_alert_and_event_text(self):
+        from django.core.management import call_command
+
+        with override_settings(FIELD_ENCRYPTION_KEY=OLD_KEY):
+            enc_module._fernet = None
+            client_file = ClientFile()
+            client_file.first_name = "Jane"
+            client_file.save()
+            alert = Alert.objects.create(client_file=client_file, content=SECRET_ALERT)
+            event = Event.objects.create(
+                client_file=client_file, title=SECRET_TITLE, start_timestamp=timezone.now(),
+            )
+
+        call_command(
+            "rotate_encryption_key", f"--old-key={OLD_KEY}", f"--new-key={NEW_KEY}",
+            stdout=open("/dev/null", "w"), stderr=open("/dev/null", "w"),
+        )
+
+        with override_settings(FIELD_ENCRYPTION_KEY=NEW_KEY):
+            enc_module._fernet = None
+            self.assertEqual(Alert.objects.get(pk=alert.pk).content, SECRET_ALERT)
+            self.assertEqual(Event.objects.get(pk=event.pk).title, SECRET_TITLE)

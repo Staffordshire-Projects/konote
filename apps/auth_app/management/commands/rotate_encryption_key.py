@@ -17,17 +17,10 @@ Full rotation process:
     4. Restart the application so it picks up the new key.
 
 Models and fields affected:
-    - auth_app.User: _email_encrypted
-    - clients.ClientFile: _first_name_encrypted, _preferred_name_encrypted,
-      _middle_name_encrypted, _last_name_encrypted, _birth_date_encrypted,
-      _phone_encrypted, _email_encrypted
-    - clients.ClientDetailValue: _value_encrypted (all rows, not just sensitive)
-    - notes.ProgressNote: _notes_text_encrypted, _summary_encrypted,
-      _participant_reflection_encrypted, _participant_suggestion_encrypted
-    - notes.ProgressNoteTarget: _notes_encrypted, _client_words_encrypted
-    - registration.RegistrationSubmission: _first_name_encrypted,
-      _last_name_encrypted, _email_encrypted, _phone_encrypted
-    - portal.ParticipantUser: _email_encrypted, _totp_secret_encrypted
+    Every model field named ``_<name>_encrypted`` (a BinaryField written with
+    konote.encryption.encrypt_field) is found automatically and re-encrypted.
+    This includes client names, progress notes, plan targets, events, alerts,
+    portal messages, survey answers and more.
 """
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -41,53 +34,30 @@ KNOWN_OPTION_FLAGS = KEY_OPTION_FLAGS | {"--dry-run"}
 
 # Registry of (model_class, [encrypted_field_names])
 def _get_encrypted_models():
-    """Import models lazily to avoid app-registry issues."""
-    from apps.auth_app.models import User
-    from apps.clients.models import ClientDetailValue, ClientFile
-    from apps.notes.models import ProgressNote, ProgressNoteTarget
+    """Find every model field that holds Fernet-encrypted data.
 
-    models = [
-        (User, ["_email_encrypted"]),
-        (ClientFile, [
-            "_first_name_encrypted",
-            "_preferred_name_encrypted",
-            "_middle_name_encrypted",
-            "_last_name_encrypted",
-            "_birth_date_encrypted",
-            "_phone_encrypted",
-            "_email_encrypted",
-        ]),
-        (ClientDetailValue, ["_value_encrypted"]),
-        (ProgressNote, [
-            "_notes_text_encrypted",
-            "_summary_encrypted",
-            "_participant_reflection_encrypted",
-            "_participant_suggestion_encrypted",
-        ]),
-        (ProgressNoteTarget, ["_notes_encrypted", "_client_words_encrypted"]),
-    ]
+    Encrypted fields follow one naming rule: a BinaryField called
+    ``_<name>_encrypted`` written with ``konote.encryption.encrypt_field``.
+    Discovering them automatically means a newly encrypted field can never
+    be left behind on the old key (which would make it unreadable).
+    """
+    from django.apps import apps
+    from django.db import models as db_models
 
-    try:
-        from apps.registration.models import RegistrationSubmission
-        models.append((RegistrationSubmission, [
-            "_first_name_encrypted",
-            "_last_name_encrypted",
-            "_email_encrypted",
-            "_phone_encrypted",
-        ]))
-    except ImportError:
-        pass
-
-    try:
-        from apps.portal.models import ParticipantUser
-        models.append((ParticipantUser, [
-            "_email_encrypted",
-            "_totp_secret_encrypted",
-        ]))
-    except ImportError:
-        pass
-
-    return models
+    found = []
+    for model in apps.get_models():
+        opts = model._meta
+        if opts.proxy or not opts.managed:
+            continue
+        field_names = [
+            f.name for f in opts.concrete_fields
+            if isinstance(f, db_models.BinaryField)
+            and f.name.startswith("_")
+            and f.name.endswith("_encrypted")
+        ]
+        if field_names:
+            found.append((model, field_names))
+    return found
 
 
 def _validate_fernet_key(key_str, label):
