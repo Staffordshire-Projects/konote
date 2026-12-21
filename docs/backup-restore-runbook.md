@@ -10,16 +10,13 @@ This document tells you everything you need to back up, restore, and recover KoN
 
 | Task | Where to Find It |
 |------|-------------------|
-| Back up Azure databases | [Azure Automated Backups](#1-azure-automated-backups) |
-| Back up Azure databases (script) | `scripts/backup-azure.ps1` |
 | Back up Docker Compose databases | [Docker Compose Backup](#docker-compose-backup-commands) |
 | Test backup/restore end-to-end | `scripts/test-backup-restore.ps1` |
 | Verify a restored database | `python manage.py verify_backup_restore` |
-| Restore from Azure point-in-time | [Point-in-Time Restore](#point-in-time-restore-pitr) |
-| Restore from a dump file | [Restore from Dump File](#restore-from-a-dump-file) |
-| Back up the encryption key | [Encryption Key Management](#5-encryption-key-management) |
-| Test a restore | [Testing Schedule](#6-testing-schedule) |
-| Handle a disaster scenario | [Disaster Recovery Scenarios](#7-disaster-recovery-scenarios) |
+| Restore from a backup file | [Restore on Docker Compose](#restore-on-docker-compose) |
+| Back up the encryption key | [Encryption Key Management](#4-encryption-key-management) |
+| Test a restore | [Testing Schedule](#5-testing-schedule) |
+| Handle a disaster scenario | [Disaster Recovery Scenarios](#6-disaster-recovery-scenarios) |
 
 ---
 
@@ -35,7 +32,7 @@ KoNote stores data in three places. **All three must be backed up** for a comple
 | **Audit database** (`konote_audit`) | Append-only log of every data change | Critical — required for compliance |
 | **Encryption key** (`FIELD_ENCRYPTION_KEY`) | The key that encrypts client names, birth dates, and clinical notes | **Catastrophically critical** — without it, encrypted data is permanently unrecoverable |
 
-You also need your **environment configuration** (`.env` file, or environment variables in Azure/OVHcloud) to redeploy.
+You also need your **environment configuration** (the `.env` file on your OVHcloud server) to redeploy.
 
 ### What Happens If You Lose the Encryption Key
 
@@ -55,233 +52,12 @@ These are recommendations for a typical nonprofit deployment:
 | **RTO** (Recovery Time Objective) | 4 hours | After a failure, you should be back online within 4 hours |
 
 **How to achieve these targets:**
-- **RPO of 24 hours:** Run daily automated backups (Azure does this automatically; Docker Compose needs a scheduled task)
-- **RPO of 5 minutes (Azure only):** Use point-in-time restore, which captures changes continuously
+- **RPO of 24 hours:** Run daily automated backups (the ops sidecar does this on an OVHcloud server, or use a scheduled task)
 - **RTO of 4 hours:** Keep your deployment scripts, environment variables, and encryption key readily accessible — not locked away where you can't find them in a crisis
 
 ---
 
-## 2. Azure-Specific Procedures
-
-If you are running KoNote on **Azure Container Apps** with **Azure Database for PostgreSQL Flexible Server**, Azure handles most backup work for you automatically.
-
-### Azure Automated Backups
-
-Azure Database for PostgreSQL Flexible Server automatically takes backups:
-
-- **Full backup:** Once per week
-- **Differential backup:** Twice per day
-- **Transaction log backup:** Every 5 minutes
-- **Default retention:** 7 days
-- **Maximum retention:** 35 days
-- **Storage:** Geo-redundant (copied to a second Azure region) if you enable it
-
-You do not need to set up a cron job or scheduled task — this happens automatically from the moment the database is created.
-
-#### How to Check That Backups Are Running
-
-1. Sign in to the [Azure Portal](https://portal.azure.com)
-2. Navigate to **Azure Database for PostgreSQL flexible servers**
-3. Select your KoNote server (e.g., `konote-db`)
-4. In the left menu, click **Backup and restore**
-5. You should see a list of available restore points — if you see them, backups are working
-
-#### How to Configure the Retention Period
-
-The default retention is 7 days. For most nonprofits, **14 days** provides a good safety margin at minimal extra cost.
-
-**Using the Azure Portal:**
-
-1. Navigate to your PostgreSQL Flexible Server in the Azure Portal
-2. In the left menu, click **Backup and restore**
-3. Click **Backup settings** (or **Server parameters** depending on your portal version)
-4. Change **Backup retention period (days)** to your desired value (7–35)
-5. Click **Save**
-
-**Using the Azure CLI:**
-
-```powershell
-az postgres flexible-server update `
-    --resource-group your-resource-group `
-    --name your-server-name `
-    --backup-retention 14
-```
-
-#### How to Enable Geo-Redundant Backup
-
-Geo-redundant backup copies your data to a second Azure region. If the entire Canada Central region goes down, your backup is safe in another region. This costs extra but is recommended for production.
-
-**Note:** Geo-redundancy can only be set when the server is first created. If your server was created without it, you would need to create a new server and migrate data.
-
-```powershell
-# When creating a new server (cannot be changed later)
-az postgres flexible-server create `
-    --resource-group your-resource-group `
-    --name your-server-name `
-    --location canadacentral `
-    --geo-redundant-backup Enabled `
-    --backup-retention 14
-```
-
-### Point-in-Time Restore (PITR)
-
-Point-in-time restore lets you restore your database to any moment within the retention period — down to the minute. This is the fastest way to recover from accidental data deletion or corruption.
-
-**When to use PITR:**
-- Someone accidentally deleted a batch of client records
-- A bad data import corrupted records
-- You want to see what the data looked like at a specific moment
-
-#### PITR Using the Azure Portal
-
-1. Sign in to the [Azure Portal](https://portal.azure.com)
-2. Navigate to your PostgreSQL Flexible Server
-3. In the left menu, click **Backup and restore**
-4. Click **Restore**
-5. Set the **Restore point** — pick a date and time just *before* the problem occurred
-6. Under **Server name**, enter a new name (e.g., `konote-db-restored-20260226`)
-   - Azure creates a *new* server — it does not overwrite the existing one
-7. Choose the same **Resource group** and **Location** as your original server
-8. Click **Review + create**, then **Create**
-9. Wait for the new server to be provisioned (usually 15–30 minutes)
-
-After the restore completes:
-- Update your Container App's environment variables to point to the new database server
-- Or migrate data from the restored server back to your original server
-
-#### PITR Using the Azure CLI
-
-```powershell
-# Restore the main database server to a point in time
-az postgres flexible-server restore `
-    --resource-group your-resource-group `
-    --name konote-db-restored `
-    --source-server your-server-name `
-    --restore-time "2026-02-25T14:30:00Z"
-
-# Restore the audit database server (if separate)
-az postgres flexible-server restore `
-    --resource-group your-resource-group `
-    --name konote-audit-restored `
-    --source-server your-audit-server-name `
-    --restore-time "2026-02-25T14:30:00Z"
-```
-
-**Notes:**
-- The `--restore-time` is in UTC. Convert your local time to UTC first. (Eastern Standard Time is UTC−5; Eastern Daylight Time is UTC−4.)
-- The restored server is a completely new server with a new connection string.
-- You need to update firewall rules and connection strings after the restore.
-
-**After restoring, remember to:**
-1. Update your app's `DATABASE_URL` (and/or `AUDIT_DATABASE_URL`) to point to the restored server
-2. Re-run audit lockdown: `python manage.py lockdown_audit_db`
-3. Test the application to confirm it works
-
-### Manual/On-Demand Backups (pg_dump Against Azure)
-
-Sometimes you want a downloadable backup file — for example, before a major upgrade, or to keep a long-term archive beyond Azure's 35-day retention limit.
-
-#### Connection String Format for Azure PostgreSQL
-
-```
-postgresql://<username>:<password>@<server-name>.postgres.database.azure.com:5432/<database-name>?sslmode=require
-```
-
-Example:
-
-```
-postgresql://konote_admin:YourPassword123@konote-db.postgres.database.azure.com:5432/konote?sslmode=require
-```
-
-#### Back Up Using pg_dump
-
-You need `pg_dump` installed locally. It comes with PostgreSQL — install the PostgreSQL client tools if you don't have them.
-
-**Back up the main database:**
-
-```powershell
-# Set your password so you don't have to type it interactively
-$env:PGPASSWORD = "YourDatabasePassword"
-
-# Dump the main database
-pg_dump `
-    --host=konote-db.postgres.database.azure.com `
-    --port=5432 `
-    --username=konote_admin `
-    --dbname=konote `
-    --format=custom `
-    --file="backup_main_$(Get-Date -Format 'yyyy-MM-dd').dump"
-
-# Clear the password from the environment
-$env:PGPASSWORD = ""
-```
-
-**Back up the audit database:**
-
-```powershell
-$env:PGPASSWORD = "YourAuditDatabasePassword"
-
-pg_dump `
-    --host=konote-db.postgres.database.azure.com `
-    --port=5432 `
-    --username=audit_writer `
-    --dbname=konote_audit `
-    --format=custom `
-    --file="backup_audit_$(Get-Date -Format 'yyyy-MM-dd').dump"
-
-$env:PGPASSWORD = ""
-```
-
-**Why `--format=custom`?** The custom format (`.dump`) is compressed, supports parallel restore, and lets you restore individual tables. It's better than plain SQL for anything beyond small databases.
-
-#### Storing Backups in Azure Blob Storage
-
-After creating backup files, upload them to Azure Blob Storage for safe off-site storage:
-
-```powershell
-# Log in to Azure (if not already logged in)
-az login
-
-# Create a storage container (first time only)
-az storage container create `
-    --account-name yourstorageaccount `
-    --name konote-backups `
-    --auth-mode login
-
-# Upload the main database backup
-az storage blob upload `
-    --account-name yourstorageaccount `
-    --container-name konote-backups `
-    --file "backup_main_$(Get-Date -Format 'yyyy-MM-dd').dump" `
-    --name "main/backup_main_$(Get-Date -Format 'yyyy-MM-dd').dump" `
-    --auth-mode login
-
-# Upload the audit database backup
-az storage blob upload `
-    --account-name yourstorageaccount `
-    --container-name konote-backups `
-    --file "backup_audit_$(Get-Date -Format 'yyyy-MM-dd').dump" `
-    --name "audit/backup_audit_$(Get-Date -Format 'yyyy-MM-dd').dump" `
-    --auth-mode login
-```
-
-**Tip:** Set the storage container's access level to **Private** (no anonymous access). Use Azure RBAC to control who can read backups.
-
-#### Using the Backup Script
-
-KoNote includes a ready-made backup script at `scripts/backup-azure.ps1` that automates all of the above. It resolves the server address, prompts for passwords securely, creates timestamped backups, and optionally uploads to Azure Blob Storage:
-
-```powershell
-# Basic backup (saves to ./backups/)
-.\scripts\backup-azure.ps1 -ResourceGroup konote-prod-rg -ServerName konote-db -AdminUser konoteadmin
-
-# Backup with upload to Azure Blob Storage
-.\scripts\backup-azure.ps1 -ResourceGroup konote-prod-rg -ServerName konote-db -AdminUser konoteadmin -StorageAccount konotestorage -Container db-backups
-```
-
----
-
-## 3. Docker Compose Procedures (Self-Hosted)
+## 2. Docker Compose Procedures (Self-Hosted)
 
 If you are running KoNote with Docker Compose on your own server, you are responsible for scheduling backups.
 
@@ -426,7 +202,7 @@ The script backs up both databases, destroys and recreates the volumes, restores
 
 ---
 
-## 4. Restore Procedures
+## 3. Restore Procedures
 
 ### Pre-Restore Checklist
 
@@ -437,90 +213,6 @@ Before you start any restore, confirm you have all of these:
 - [ ] **Target database is ready** — either empty (fresh) or you have confirmed it is OK to overwrite
 - [ ] **Correct PostgreSQL version** — the `pg_restore` / `psql` client version should match or be newer than the server version (both should be PostgreSQL 16)
 - [ ] **Environment variables** — you need `DATABASE_URL`, `AUDIT_DATABASE_URL`, `SECRET_KEY`, `FIELD_ENCRYPTION_KEY` at minimum
-
-### Restore on Azure (Point-in-Time)
-
-This is the fastest option for Azure deployments. See [Point-in-Time Restore (PITR)](#point-in-time-restore-pitr) above for full steps.
-
-**Summary:**
-1. Open Azure Portal → PostgreSQL Flexible Server → Backup and restore → Restore
-2. Pick a restore point (date/time before the problem)
-3. Azure creates a new database server (15–30 minutes)
-4. Update your Container App's `DATABASE_URL` to point to the new server
-5. Re-run `python manage.py lockdown_audit_db`
-6. Run `python manage.py verify_backup_restore` (see [Post-Restore Verification](#post-restore-verification))
-
-### Restore on Azure (From Dump File)
-
-If you have a `.dump` file (from `pg_dump --format=custom`):
-
-1. **Create a fresh database** (or confirm you can overwrite the existing one):
-
-   ```powershell
-   # Connect to the Azure PostgreSQL server
-   $env:PGPASSWORD = "YourAdminPassword"
-
-   psql `
-       --host=konote-db.postgres.database.azure.com `
-       --port=5432 `
-       --username=konote_admin `
-       --dbname=postgres `
-       --command="DROP DATABASE IF EXISTS konote; CREATE DATABASE konote;"
-   ```
-
-2. **Restore the main database:**
-
-   ```powershell
-   pg_restore `
-       --host=konote-db.postgres.database.azure.com `
-       --port=5432 `
-       --username=konote_admin `
-       --dbname=konote `
-       --no-owner `
-       --no-privileges `
-       --verbose `
-       "backup_main_2026-02-25.dump"
-   ```
-
-3. **Restore the audit database:**
-
-   ```powershell
-   psql `
-       --host=konote-db.postgres.database.azure.com `
-       --port=5432 `
-       --username=konote_admin `
-       --dbname=postgres `
-       --command="DROP DATABASE IF EXISTS konote_audit; CREATE DATABASE konote_audit;"
-
-   pg_restore `
-       --host=konote-db.postgres.database.azure.com `
-       --port=5432 `
-       --username=konote_admin `
-       --dbname=konote_audit `
-       --no-owner `
-       --no-privileges `
-       --verbose `
-       "backup_audit_2026-02-25.dump"
-   ```
-
-4. **Re-run audit lockdown:**
-
-   ```powershell
-   python manage.py lockdown_audit_db
-   ```
-
-5. **Verify the restore** (see [Post-Restore Verification](#post-restore-verification))
-
-If your backup is a `.sql` file (plain text) instead of a `.dump` file, use `psql` instead of `pg_restore`:
-
-```powershell
-psql `
-    --host=konote-db.postgres.database.azure.com `
-    --port=5432 `
-    --username=konote_admin `
-    --dbname=konote `
-    --file="backup_main_2026-02-25.sql"
-```
 
 ### Restore on Docker Compose
 
@@ -645,7 +337,7 @@ If you skip this step, the audit log is still readable, but it is no longer tamp
 
 ---
 
-## 5. Encryption Key Management
+## 4. Encryption Key Management
 
 The `FIELD_ENCRYPTION_KEY` is a Fernet key — a Base64-encoded 256-bit value that looks something like:
 
@@ -660,7 +352,6 @@ Store the key in **at least two separate, secure locations** — never in the sa
 | Storage Method | When to Use | Notes |
 |---------------|-------------|-------|
 | **Password manager** (1Password, Bitwarden) | Always — primary storage | Share with a trusted co-worker so it's accessible if you're unavailable |
-| **Azure Key Vault** | Azure deployments | `az keyvault secret set --vault-name your-vault --name FIELD-ENCRYPTION-KEY --value "your-key"` |
 | **Printed and sealed** | Additional precaution | Print the key, seal in an envelope, store in a locked safe or safety deposit box |
 
 **Never store the key:**
@@ -731,7 +422,7 @@ You **cannot recover:**
 
 **Steps for partial recovery:**
 
-1. Restore the database as normal (see [Restore Procedures](#4-restore-procedures))
+1. Restore the database as normal (see [Restore Procedures](#3-restore-procedures))
 2. Generate a new encryption key: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
 3. Set `FIELD_ENCRYPTION_KEY` to the new key
 4. The application will start, but any attempt to read encrypted fields will raise a `DecryptionError`
@@ -740,7 +431,7 @@ You **cannot recover:**
 
 ---
 
-## 6. Testing Schedule
+## 5. Testing Schedule
 
 ### Monthly Restore Test
 
@@ -812,7 +503,7 @@ You **cannot recover:**
 
 ---
 
-## 7. Disaster Recovery Scenarios
+## 6. Disaster Recovery Scenarios
 
 ### Scenario A: Database Corruption
 
@@ -820,16 +511,12 @@ You **cannot recover:**
 
 **Recovery:**
 
-1. **Azure:** Use point-in-time restore to the moment just before corruption was detected
-   - See [Point-in-Time Restore (PITR)](#point-in-time-restore-pitr) for steps
-   - Estimated recovery time: 15–30 minutes
-
-2. **Docker Compose:** Restore from your most recent backup
-   - See [Restore on Docker Compose](#restore-on-docker-compose) for steps
+1. **Restore from your most recent backup**
+   - See [Restore on Docker Compose](#restore-on-docker-compose)
    - Estimated recovery time: 30–60 minutes (depends on backup size)
 
-3. After restore, run `python manage.py lockdown_audit_db`
-4. Run `python manage.py verify_backup_restore`
+2. After restore, run `python manage.py lockdown_audit_db`
+3. Run `python manage.py verify_backup_restore`
 
 ### Scenario B: Accidental Data Deletion
 
@@ -847,13 +534,11 @@ You **cannot recover:**
    "
    ```
 
-2. **Azure:** Use PITR to restore to a point *before* the deletion. Choose a time 5–10 minutes before the deletion timestamp.
+2. **Restore from the most recent backup taken *before* the deletion occurred.**
 
-3. **Docker Compose:** Restore from the most recent backup taken *before* the deletion occurred.
+3. After restore, re-run lockdown and verification.
 
-4. After restore, re-run lockdown and verification.
-
-**Note:** With PITR, you lose all changes made *after* the restore point. If staff entered new data between the deletion and your restore, that new data will also be lost. Consider restoring to a separate database and manually copying back only the deleted records if feasible.
+**Note:** When you restore, you lose all changes made *after* the backup was taken. If staff entered new data between the deletion and your restore, that new data will also be lost. Consider restoring to a separate database and manually copying back only the deleted records if feasible.
 
 ### Scenario C: Complete Infrastructure Loss
 
@@ -862,10 +547,9 @@ You **cannot recover:**
 **Recovery:**
 
 1. **Provision new infrastructure:**
-   - Azure: Redeploy Container App and PostgreSQL using your deployment scripts
-   - Docker Compose: Set up Docker on a new server, copy your `docker-compose.yml` and `.env`
+   - Set up a new OVHcloud server in Canada, install Docker, copy your `docker-compose.yml` and `.env`
 
-2. **Restore the encryption key** from your secure storage (password manager, Azure Key Vault, or sealed envelope)
+2. **Restore the encryption key** from your secure storage (password manager or sealed envelope)
 
 3. **Restore both databases** from your most recent backup (off-site if the on-site backups were lost too)
 
@@ -906,7 +590,7 @@ You **cannot recover:**
    python manage.py rotate_encryption_key --old-key="COMPROMISED_KEY" --new-key="NEW_KEY"
    ```
 
-2. **Update the key** in all environments (`.env`, Azure Key Vault, etc.)
+2. **Update the key** in all environments (`.env`, password manager, etc.)
 
 3. **Restart the application** to pick up the new key
 
@@ -929,9 +613,9 @@ You **cannot recover:**
 2. **Disconnect the affected system** from the network immediately to prevent lateral spread.
 
 3. **Restore from an offline backup** — one that was not connected to the compromised system. This could be:
-   - Azure Blob Storage backups (if the storage account was not also compromised)
+   - Off-site backups in separate storage (if that storage was not also compromised)
    - A backup stored on a separate, disconnected drive
-   - Azure PITR (if the PostgreSQL server itself was not compromised — Azure managed databases are typically isolated from the compute layer)
+   - OVHcloud backups (if the attacker did not also get into your OVHcloud account)
 
 4. **Provision new infrastructure** — do not restore onto the compromised system. Set up fresh servers/containers.
 
@@ -939,7 +623,7 @@ You **cannot recover:**
    - Database passwords
    - `SECRET_KEY`
    - `FIELD_ENCRYPTION_KEY` (rotate it — the old key may be known to the attacker)
-   - Azure AD / SSO credentials
+   - Sign in with Microsoft (Entra ID) client secret, if used
    - Any API keys
 
 6. **Restore both databases** to the new infrastructure
@@ -960,7 +644,7 @@ You **cannot recover:**
 
 ---
 
-## 8. Troubleshooting
+## 7. Troubleshooting
 
 ### "Permission denied" on Audit Tables After Restore
 
@@ -1081,7 +765,7 @@ print('Audit DB:', connections['audit'].settings_dict['NAME'])
 
 **Warning message:** `WARNING: role "konote_admin" does not exist`
 
-**Cause:** The backup was created on a server with different role names. This is common when moving between Azure (which uses `konote_admin`) and Docker Compose (which uses `konote`).
+**Cause:** The backup was created on a server with different role names. This is common when moving a backup from one hosting setup to another.
 
 **Fix:** These warnings are usually harmless. Use `--no-owner --no-privileges` to suppress them:
 
@@ -1095,13 +779,13 @@ pg_restore --no-owner --no-privileges -U konote -d konote backup.dump
 
 | Backup Type | Frequency | Keep For | Notes |
 |-------------|-----------|----------|-------|
-| Daily automated | Every night | 30 days | Automated via Azure, Task Scheduler, or cron |
+| Daily automated | Every night | 30 days | Automated via the ops sidecar, Task Scheduler, or cron |
 | Weekly snapshot | Every Monday | 90 days | Optional — provides longer recovery window |
 | Monthly archive | First of month | 1 year | For compliance and audit requirements |
 | Pre-upgrade | Before each upgrade | Until next upgrade succeeds | Always back up before running migrations |
 | Post-key-rotation | Immediately after rotating key | Until the *next* post-rotation backup | Ensures backup matches current key |
 
 **Storage locations:**
-- **Primary:** Same platform (Azure automatic backups, or local backup directory)
-- **Secondary:** Off-site cloud storage (Azure Blob Storage, separate storage account)
+- **Primary:** Same platform (OVHcloud backup option, or local backup directory)
+- **Secondary:** Off-site storage in Canada (for example, OVHcloud Object Storage in Beauharnois or Toronto)
 - **Encryption key:** Separate from database backups (password manager + sealed envelope)

@@ -1,10 +1,8 @@
 """
 Production settings — secure defaults for all deployment platforms.
 
-Supported platforms (auto-detected):
-- OVHcloud VPS / Docker Compose (recommended): Set DATABASE_URL and other required vars
-- Azure App Service: Sets WEBSITE_SITE_NAME, provides PORT
-- Azure Container Apps: Sets CONTAINER_APP_NAME
+Supported platform:
+- OVHcloud VPS in Canada (Beauharnois, QC) with Docker Compose
 
 Required environment variables for all platforms:
 - DATABASE_URL: PostgreSQL connection string
@@ -13,7 +11,7 @@ Required environment variables for all platforms:
 - FIELD_ENCRYPTION_KEY: Fernet key for PII encryption
 
 Optional but recommended:
-- ALLOWED_HOSTS: Comma-separated list of allowed domains (auto-detected for known platforms)
+- ALLOWED_HOSTS: Comma-separated list of allowed domains
 """
 import os
 from urllib.parse import urlsplit
@@ -89,21 +87,6 @@ _allowed_hosts = _split_csv_env("ALLOWED_HOSTS")
 ALLOWED_HOSTS = [_normalize_host_entry(h) for h in _allowed_hosts]
 ALLOWED_HOSTS = [h for h in ALLOWED_HOSTS if h]
 
-# Auto-detect platform and add appropriate domains
-# ─────────────────────────────────────────────────────────────────────
-
-# Azure App Service
-if os.environ.get("WEBSITE_SITE_NAME"):
-    site_name = os.environ.get("WEBSITE_SITE_NAME")
-    ALLOWED_HOSTS.extend([
-        f"{site_name}.azurewebsites.net",
-        ".azurewebsites.net",
-    ])
-
-# Azure Container Apps
-if os.environ.get("CONTAINER_APP_NAME"):
-    ALLOWED_HOSTS.append(".azurecontainerapps.io")
-
 # Docker/self-hosted (OVHcloud VPS, etc.) — allow localhost and local network for testing
 # In production, clients should set ALLOWED_HOSTS explicitly
 if not ALLOWED_HOSTS:
@@ -113,7 +96,7 @@ if not ALLOWED_HOSTS:
 # Remove duplicates while preserving order
 ALLOWED_HOSTS = list(dict.fromkeys(ALLOWED_HOSTS))
 
-# HTTPS — Caddy (or Azure) handles TLS at the edge, so we don't redirect internally.
+# HTTPS — Caddy (or another reverse proxy) handles TLS at the edge, so we don't redirect internally.
 # SECURE_PROXY_SSL_HEADER tells Django to trust the proxy's forwarded header.
 SECURE_SSL_REDIRECT = False  # Caddy/reverse proxy handles HTTPS redirect
 SECURE_HSTS_SECONDS = 31536000  # 1 year
@@ -135,18 +118,10 @@ if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":  # noqa: F
 # CSRF_TRUSTED_ORIGINS — required by Django 4.0+ for HTTPS POST requests.
 # Django verifies the Origin header against this list. Without it, form
 # submissions (login, logout, etc.) fail with 403 "CSRF verification failed".
-# Mirrors the ALLOWED_HOSTS auto-detection above.
 _trusted_origins = []
 _explicit = _split_csv_env("CSRF_TRUSTED_ORIGINS")
 _trusted_origins.extend([_normalize_origin_entry(o) for o in _explicit])
 _trusted_origins = [o for o in _trusted_origins if o]
-
-if os.environ.get("WEBSITE_SITE_NAME"):
-    site_name = os.environ.get("WEBSITE_SITE_NAME")
-    _trusted_origins.append(f"https://{site_name}.azurewebsites.net")
-
-if os.environ.get("CONTAINER_APP_NAME"):
-    _trusted_origins.append("https://*.azurecontainerapps.io")
 
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(_trusted_origins))
 

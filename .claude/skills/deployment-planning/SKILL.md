@@ -11,7 +11,7 @@ Answer questions about KoNote deployment options, hosting costs, and cost assump
 
 - "How much does KoNote cost per agency?"
 - "What are the hosting options?"
-- "Why OVHcloud instead of Azure?"
+- "Why OVHcloud?"
 - "Can you update the cost model for a new VPS price?"
 - "What's the onboarding process for a new agency?"
 - "Where's the costing calculator?"
@@ -29,7 +29,7 @@ Answer questions about KoNote deployment options, hosting costs, and cost assump
 
 This is enforced by:
 - **Per-instance databases** — each agency has its own PostgreSQL databases (main + audit)
-- **Per-agency encryption keys** — each agency's PII is encrypted with its own Fernet key, stored in a managed key service (Azure Key Vault or OVHcloud KMS)
+- **Per-agency encryption keys** — each agency's PII is encrypted with its own Fernet key, stored in OVHcloud KMS (Azure Key Vault is no longer supported)
 - **Schema-per-tenant isolation** — when multi-tenancy is enabled, PostgreSQL schema boundaries prevent cross-agency queries (see `tasks/design-rationale/multi-tenancy.md`)
 - **No shared participant tables** — row-level tenant isolation was explicitly rejected as an anti-pattern (one missed filter = data leak)
 
@@ -37,7 +37,7 @@ This is enforced by:
 
 ## Deployment Tiers
 
-KoNote supports a range of deployment options, from bare-bones self-hosted to fully managed. All tiers maintain the same data isolation and encryption guarantees — the difference is who manages the infrastructure and what operational support is included.
+KoNote is hosted only on OVHcloud in Canada (Beauharnois, QC). Options range from self-hosted to fully managed. All tiers maintain the same data isolation and encryption guarantees — the difference is who manages the infrastructure and what operational support is included.
 
 ### Tier 1: Self-Hosted (DIY)
 
@@ -53,7 +53,7 @@ KoNote supports a range of deployment options, from bare-bones self-hosted to fu
 - Audit logs in a separate tamper-resistant database
 - RBAC middleware enforcing role-based access on every request
 
-**Cost:** VPS hosting + Key Vault (~$17 CAD/mo for OVHcloud VPS-1 + per-agency Key Vault). No LO support fees.
+**Cost:** OVHcloud VPS hosting (~$17 CAD/mo, older figure that included a per-agency Azure Key Vault — re-check current OVHcloud prices). No LO support fees.
 
 **Docs:** `docs/deploy-ovhcloud.md`, `docs/deploying-konote.md`
 
@@ -74,23 +74,6 @@ What is **never** shared: databases, encryption keys, application instances, par
 **Cost:** ~$96/agency/mo (5-agency network) to ~$67/agency/mo (30-agency network), Year 2+. See `hosting-budget-scenarios.md` for current figures.
 
 **Docs:** `tasks/p0-managed-service-plan.md`, `tasks/deployment-protocol.md`
-
-### Tier 3: Azure Hosting
-
-**Who:** Agencies that require or prefer Azure — typically those with existing Microsoft agreements, Azure nonprofit grants, or specific compliance requirements.
-
-**What they get:** Same KoNote application deployed on Azure VM with Azure-managed PostgreSQL, Azure Key Vault, and Azure Monitor. Higher cost but leverages the Azure ecosystem.
-
-**Why choose Azure over OVHcloud:**
-- Agency already has Azure nonprofit credits ($2,000 USD/year — often enough to cover KoNote hosting)
-- Compliance requirements that specifically mandate a hyperscaler
-- Preference for managed database services over self-managed PostgreSQL
-
-**Trade-off:** Azure's parent company (Microsoft) is US-incorporated and subject to the US CLOUD Act. Data is in Canada (Toronto/Canada Central), but the corporate jurisdiction is American. See `tasks/design-rationale/data-access-residency-policy.md`.
-
-**Cost:** ~$173/agency/mo (list price) or ~$79/agency/mo (with nonprofit grant). See `hosting-budget-scenarios.md`.
-
-**Docs:** `docs/archive/deploy-azure.md` (archived but still accurate for Azure path)
 
 ### Optional Add-Ons (Any Tier)
 
@@ -142,7 +125,6 @@ Read the files relevant to the question. **Always start with the source-of-truth
 | `docs/deploying-konote.md` | General deployment overview |
 | `docs/deploy-dev-vps.md` | Dev/demo VPS setup |
 | `docs/llm-deployment-guide.md` | Self-hosted LLM (Ollama) deployment |
-| `docs/archive/deploy-azure.md` | Azure deployment (archived — for reference only) |
 
 ### Onboarding & Agreements
 
@@ -188,12 +170,12 @@ Each file has a `<!-- COST_VERSION -->` header. Before updating, compare key val
 
 ### Per-Agency Monthly Cost (Year 2+, as of 2026-03-14)
 
-| Network size | OVHcloud | Azure (list) | Azure (nonprofit grant) |
-|---|---|---|---|
-| 5 agencies | ~$96/agency | ~$173/agency | ~$79/agency |
-| 30 agencies | ~$67/agency | ~$144/agency | ~$50/agency |
+| Network size | OVHcloud |
+|---|---|
+| 5 agencies | ~$96/agency |
+| 30 agencies | ~$67/agency |
 
-Key Vault is $2/agency/month (per-agency vault, not shared). These figures include Key Vault in the per-agency hosting cost.
+These figures still include an old $2/agency/month Azure Key Vault cost. Azure is no longer supported, so this line should be replaced with OVHcloud KMS when the cost files are next reconciled.
 
 **These figures change.** Always read `hosting-budget-scenarios.md` for current numbers.
 
@@ -203,7 +185,7 @@ Read `tasks/design-rationale/ovhcloud-deployment.md` for the full analysis. Summ
 - **60-70% lower cost** than Azure
 - **Not subject to US CLOUD Act** (OVH Groupe SA is French-incorporated)
 - **Canadian data residency** (Beauharnois, QC data centre)
-- **Exception:** Agencies with concerns about Canadian law enforcement may need Azure or a risk assessment
+- **Azure hosting is no longer supported** (removed 2026-12-20). Only OVHcloud in Canada is documented. The optional Sign in with Microsoft login is unaffected.
 
 ### Key Cost Assumptions
 
@@ -211,7 +193,7 @@ Read the `COST_VERSION` header in `tasks/hosting-cost-comparison.md` for current
 - ~200 participants/agency, ~2 visits/month
 - All AI self-hosted (Qwen3.5 + NLLB-200) — $0 API costs
 - Support at $100/hr, LLM-assisted (reduces human hours)
-- Single-tenant currently; multi-tenant planned (would reduce hosting cost). Each agency has its own Azure Key Vault ($2/mo) for encryption key storage.
+- Single-tenant currently; multi-tenant planned (would reduce hosting cost). Each agency has its own encryption key, stored in OVHcloud KMS.
 
 ### Onboarding Cost
 

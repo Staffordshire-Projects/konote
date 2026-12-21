@@ -4,7 +4,7 @@ import ipaddress
 from django.shortcuts import redirect
 
 
-# Address ranges used inside hosting platforms (Docker, Railway, Azure)
+# Address ranges used inside hosting platforms (Docker, Railway)
 # for proxy-to-app traffic. Listed explicitly because ipaddress's
 # is_private also covers public documentation ranges.
 _INTERNAL_NETWORKS = [

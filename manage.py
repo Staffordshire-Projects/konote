@@ -10,7 +10,7 @@ def get_default_settings():
 
     Detection order:
     1. Explicit DJANGO_SETTINGS_MODULE (always respected)
-    2. Any production deployment with DATABASE_URL (Docker Compose, OVHcloud, Azure)
+    2. Any production deployment with DATABASE_URL (Docker Compose on OVHcloud)
     3. Local development (default)
 
     To force development settings when DATABASE_URL is set locally,

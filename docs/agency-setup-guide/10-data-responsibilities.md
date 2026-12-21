@@ -29,7 +29,7 @@ KoNote encrypts all participant names, contact information, and fields marked as
 
 **The agency is responsible for:**
 
-- [ ] Storing the encryption key in a secure location **separate from database backups** (e.g., a password manager like 1Password or Bitwarden, or Azure Key Vault)
+- [ ] Storing the encryption key in a secure location **separate from database backups** (e.g., a password manager like 1Password or Bitwarden, plus a printed copy in a locked place)
 - [ ] Ensuring **at least two people** know where the key is stored and how to retrieve it
 - [ ] **Never** storing the key in Git, on a shared drive, in email, or in the same location as database backups
 - [ ] Setting a calendar reminder to verify key accessibility every 6 months
@@ -38,7 +38,7 @@ KoNote encrypts all participant names, contact information, and fields marked as
 
 | Decision | Options | Default |
 |----------|---------|---------|
-| Where is the key stored? | Password manager / Azure Key Vault / Other secure location | Must choose one |
+| Where is the key stored? | Password manager / Printed copy in a locked place / Other secure location | Must choose one |
 | Who has access? | At least two named individuals | Must name them |
 
 ---
@@ -216,7 +216,7 @@ When a staff member leaves the agency or changes roles, their access to particip
 
 ### Medium agency (15-50 staff), SharePoint + portal
 
-- Encryption key: stored in Azure Key Vault, IT lead + ED have access
+- Encryption key: stored in the agency password manager, IT lead + ED have access
 - SharePoint: enabled, Power Automate for folder creation, IT maintains permissions
 - Google Drive: enabled via shared service account, program managers create folders
 - Exports: privacy officer receives notifications, reviews monthly

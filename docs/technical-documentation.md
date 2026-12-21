@@ -195,9 +195,8 @@ The audit database intentionally does not use the django-tenants backend.
 ### Backups
 
 Both databases should be backed up regularly. See [Backup & Restore Runbook](backup-restore-runbook.md) for:
-- Manual backup commands for Docker Compose (OVHcloud VPS) and Azure
+- Manual backup commands for Docker Compose (OVHcloud VPS)
 - Automated backup scripts (Windows Task Scheduler, cron)
-- Cloud storage integration (Azure Blob Storage)
 - Disaster recovery scenarios and testing schedule
 - Post-restore verification (`python manage.py verify_backup_restore`)
 
@@ -1339,7 +1338,7 @@ KoNote includes several custom management commands for scheduled tasks, maintena
 
 ### Scheduled Commands
 
-These commands are intended to run on a schedule (Docker Compose ops sidecar, Azure scheduled task, cron, etc.).
+These commands are intended to run on a schedule (Docker Compose ops sidecar, cron, etc.).
 
 #### `send_reminders` — Automated Appointment Reminders
 

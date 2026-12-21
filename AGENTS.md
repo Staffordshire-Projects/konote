@@ -11,7 +11,7 @@ A secure, web-based Participant Outcome Management system for nonprofits. Agenci
 - **Frontend**: Server-rendered Django templates + HTMX + Pico CSS + Chart.js
 - **Auth**: Azure AD SSO (primary) or local with Argon2
 - **Encryption**: Fernet (AES) for PII fields
-- **Deployment**: Docker Compose → OVHcloud VPS (recommended) or Azure
+- **Deployment**: Docker Compose → OVHcloud VPS in Canada (Beauharnois, QC). Azure hosting is not supported; Azure AD/Entra ID is only used for the optional Sign in with Microsoft login.
 
 **No React, no Vue, no webpack, no npm.** Keep it simple.
 

@@ -26,7 +26,7 @@ KoNote encrypts all participant names, contact information, and fields marked as
 
 **Your organisation is responsible for:**
 
-- Storing the encryption key in a secure location **separate from database backups** (e.g., a password manager like 1Password or Bitwarden, or Azure Key Vault)
+- Storing the encryption key in a secure location **separate from database backups** (e.g., a password manager like 1Password or Bitwarden, plus a printed copy in a locked place)
 - Ensuring **at least two named individuals** know where the key is stored and can retrieve it
 - **Never** storing the key in Git, on a shared drive, in email, or in the same location as database backups
 - Verifying key accessibility every 6 months

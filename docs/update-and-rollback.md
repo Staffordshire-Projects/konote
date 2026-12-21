@@ -2,7 +2,7 @@
 
 This guide covers how to safely update your KoNote instance to a new version, verify the update worked, and roll back if something goes wrong.
 
-**Applies to:** OVHcloud VPS (Docker Compose), any self-hosted Docker deployment, Azure
+**Applies to:** OVHcloud VPS in Canada (Docker Compose)
 
 ---
 
@@ -191,24 +191,6 @@ ssh konote-vps "sudo /opt/konote/scripts/deploy.sh"
 The VPS deploy script pulls the latest `develop` branch, rebuilds the containers, restarts them, and waits for the health check.
 
 For the dev instance, the script can also reset and re-seed the demo database if migrations fail. This gives you a safe testing environment before touching production data.
-
----
-
-## Azure Updates
-
-Azure Container Apps auto-deploys when the CI/CD pipeline pushes a new image. To roll back:
-
-```bash
-# Redeploy the previous image (using a specific git commit SHA)
-az containerapp update \
-  --name konote-web \
-  --resource-group KoNote-prod \
-  --image konoteregistry.azurecr.io/konote:<previous-git-sha>
-```
-
-The CI/CD pipeline tags each image with its git commit SHA, so you can always point back to a known-good version.
-
-For database restore, use Azure Portal → PostgreSQL server → **Point-in-time restore** (available within your retention window).
 
 ---
 

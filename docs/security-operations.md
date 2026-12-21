@@ -373,7 +373,6 @@ Store your encryption key separately from database backups. Good options:
 | Storage Method | Pros | Cons |
 |----------------|------|------|
 | Password manager (1Password, Bitwarden) | Easy access, encrypted | Requires subscription |
-| Azure Key Vault / AWS Secrets Manager | Enterprise-grade, audit trail | Requires cloud setup |
 | Encrypted USB drive in safe | Physical security, offline | Can be lost/damaged |
 | Printed and locked away | Survives digital disasters | Vulnerable to physical access |
 
@@ -460,11 +459,13 @@ To connect KoNote to your Azure AD:
 3. Copy the Application (client) ID and Directory (tenant) ID
 4. Create a client secret
 5. Add the following environment variables to KoNote:
-   - `AZURE_AD_CLIENT_ID` — your Application (client) ID
-   - `AZURE_AD_CLIENT_SECRET` — your client secret
-   - `AZURE_AD_TENANT_ID` — your Directory (tenant) ID
+   - `AUTH_MODE=azure`
+   - `AZURE_CLIENT_ID` — your Application (client) ID
+   - `AZURE_CLIENT_SECRET` — your client secret
+   - `AZURE_TENANT_ID` — your Directory (tenant) ID
+   - `AZURE_REDIRECT_URI` — the redirect URI from step 2
 
-See [Deploying KoNote](deploying-konote.md#deploy-to-azure) for detailed setup instructions.
+This is a login option only. KoNote itself still runs on your OVHcloud server in Canada. See `.env.example` for the full list of settings.
 
 ### Local Password Authentication
 
