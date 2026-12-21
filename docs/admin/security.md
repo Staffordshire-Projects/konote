@@ -6,7 +6,7 @@ Encryption, audit logs, data erasure, incident response, and backup/restore proc
 
 ## Backup and Restore
 
-> **Full runbook:** See [Backup & Restore Runbook](../backup-restore-runbook.md) for detailed procedures, Azure-specific steps, disaster recovery scenarios, and testing schedules.
+> **Full runbook:** See [Backup & Restore Runbook](../backup-restore-runbook.md) for detailed procedures, disaster recovery scenarios, and testing schedules.
 
 KoNote stores data in **two PostgreSQL databases**:
 - **Main database** -- participants, programs, plans, notes
@@ -18,7 +18,7 @@ KoNote stores data in **two PostgreSQL databases**:
 
 Store it separately from database backups:
 - Password manager (1Password, Bitwarden)
-- Azure Key Vault
+- A printed copy in a sealed envelope, in a locked place
 - Encrypted file with restricted access
 
 **Never store it:**
@@ -94,7 +94,6 @@ Add to crontab: `0 2 * * * /home/user/backup_KoNote.sh`
 
 ### Cloud Provider Backups
 
-- **Azure:** Automatic backups. Configure retention in PostgreSQL server settings.
 - **OVHcloud VPS:** Backups run via the ops sidecar container. See [Backup & Restore Runbook](../backup-restore-runbook.md).
 
 ### Restore from Backup

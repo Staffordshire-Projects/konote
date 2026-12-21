@@ -171,8 +171,6 @@ class Command(BaseCommand):
 
     def _get_platform_hint(self):
         """Return platform-specific hint for configuring DATABASE_URL."""
-        if os.environ.get("WEBSITE_SITE_NAME"):
-            return " (Azure: configure in App Service > Configuration)"
         return " (Docker: set in docker-compose.yml or .env file)"
 
     def _check_encryption_key(self):

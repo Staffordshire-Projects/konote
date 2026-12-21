@@ -8,7 +8,7 @@ For a detailed explanation of how the export system works internally, see [Secur
 
 ### Required Environment Variables
 
-These environment variables must be set in your hosting environment (Azure, OVHcloud VPS, etc.).
+These environment variables must be set in your hosting environment (the `.env` file on your OVHcloud VPS).
 
 **Essential for exports to work:**
 
@@ -64,7 +64,7 @@ python manage.py cleanup_expired_exports --dry-run
 
 ### Setting Up the Cron Job
 
-**On a Linux server (OVHcloud VPS, Azure VM, etc.):**
+**On a Linux server (OVHcloud VPS):**
 
 Add this to your crontab (`crontab -e`):
 
@@ -233,109 +233,6 @@ All three commands should be scheduled in production:
 0 3 * * *   docker compose -f /path/to/docker-compose.yml exec -T web python manage.py cleanup_expired_exports
 0 7 * * *   docker compose -f /path/to/docker-compose.yml exec -T web python manage.py check_report_deadlines
 0 8 * * 1   docker compose -f /path/to/docker-compose.yml exec -T web python manage.py send_export_summary
-```
-
-**On Azure Container Apps** (e.g., Prosper Canada production), use [Azure Container Apps Jobs](https://learn.microsoft.com/en-us/azure/container-apps/jobs) with a schedule trigger. Each job runs the same container image as the web app and inherits its environment variables from the Container Apps environment.
-
-Prerequisites: `az` CLI authenticated, correct subscription set, image already pushed to ACR.
-
-> **Important:** Container Apps Jobs do **not** inherit secrets from the Container App. You must pass all secrets explicitly via `--secrets` and reference them in `--env-vars`. The commands below include the full set required. Also note: `--trigger-type` cannot be changed after creation — to change a schedule, delete and recreate the job.
-
-```bash
-# Variables (Prosper Canada production — verified 2026-02-28)
-RESOURCE_GROUP="KoNote-prod"
-ENVIRONMENT="konote-env"
-IMAGE="konoteregistry.azurecr.io/konote:latest"
-REGISTRY="konoteregistry"
-ACR_PASSWORD="<get from: az rest --method post --uri 'https://management.azure.com/subscriptions/$(az account show --query id -o tsv)/resourceGroups/KoNote-prod/providers/Microsoft.App/containerApps/konote-web/listSecrets?api-version=2023-05-01' --query 'value[?name==\`konoteregistryazurecrio-konoteregistry\`].value' -o tsv>"
-
-SECRETS="database-url=<DB_URL> audit-database-url=<AUDIT_DB_URL> secret-key=<SECRET_KEY> field-encryption-key=<FIELD_ENC_KEY> email-host-password=<EMAIL_PWD>"
-# Retrieve actual values with:
-# az rest --method post --uri "https://management.azure.com/subscriptions/$(az account show --query id -o tsv)/resourceGroups/KoNote-prod/providers/Microsoft.App/containerApps/konote-web/listSecrets?api-version=2023-05-01" --query "value[].{name:name,value:value}" -o table
-
-ENV_VARS="DATABASE_URL=secretref:database-url AUDIT_DATABASE_URL=secretref:audit-database-url SECRET_KEY=secretref:secret-key FIELD_ENCRYPTION_KEY=secretref:field-encryption-key EMAIL_HOST_PASSWORD=secretref:email-host-password KONOTE_MODE=production AUTH_MODE=local EMAIL_HOST=smtp.resend.com EMAIL_PORT=465 EMAIL_USE_SSL=True EMAIL_HOST_USER=resend DEFAULT_FROM_EMAIL=noreply@ai.logicaloutcomes.net"
-
-# 1. Daily cleanup job (3 AM UTC)
-az containerapp job create \
-  --name konote-cleanup-exports \
-  --resource-group "$RESOURCE_GROUP" \
-  --environment "$ENVIRONMENT" \
-  --trigger-type Schedule \
-  --cron-expression "0 3 * * *" \
-  --image "$IMAGE" \
-  --registry-server "${REGISTRY}.azurecr.io" \
-  --registry-username "$REGISTRY" \
-  --registry-password "$ACR_PASSWORD" \
-  --secrets $SECRETS \
-  --env-vars $ENV_VARS \
-  --command "python" "manage.py" "cleanup_expired_exports" \
-  --cpu 0.25 --memory 0.5Gi \
-  --replica-timeout 300 \
-  --replica-retry-limit 1 \
-  --parallelism 1 \
-  --replica-completion-count 1
-
-# 2. Daily deadline reminder job (7 AM UTC)
-az containerapp job create \
-  --name konote-check-deadlines \
-  --resource-group "$RESOURCE_GROUP" \
-  --environment "$ENVIRONMENT" \
-  --trigger-type Schedule \
-  --cron-expression "0 7 * * *" \
-  --image "$IMAGE" \
-  --registry-server "${REGISTRY}.azurecr.io" \
-  --registry-username "$REGISTRY" \
-  --registry-password "$ACR_PASSWORD" \
-  --secrets $SECRETS \
-  --env-vars $ENV_VARS \
-  --command "python" "manage.py" "check_report_deadlines" \
-  --cpu 0.25 --memory 0.5Gi \
-  --replica-timeout 300 \
-  --replica-retry-limit 1 \
-  --parallelism 1 \
-  --replica-completion-count 1
-
-# 3. Weekly export summary job (Monday 8 AM UTC)
-az containerapp job create \
-  --name konote-export-summary \
-  --resource-group "$RESOURCE_GROUP" \
-  --environment "$ENVIRONMENT" \
-  --trigger-type Schedule \
-  --cron-expression "0 8 * * 1" \
-  --image "$IMAGE" \
-  --registry-server "${REGISTRY}.azurecr.io" \
-  --registry-username "$REGISTRY" \
-  --registry-password "$ACR_PASSWORD" \
-  --secrets $SECRETS \
-  --env-vars $ENV_VARS \
-  --command "python" "manage.py" "send_export_summary" \
-  --cpu 0.25 --memory 0.5Gi \
-  --replica-timeout 300 \
-  --replica-retry-limit 1 \
-  --parallelism 1 \
-  --replica-completion-count 1
-```
-
-**Verify a job is configured:**
-```bash
-az containerapp job show --name konote-cleanup-exports --resource-group KoNote-prod --query "properties.configuration.scheduleTriggerConfig"
-```
-
-**Run a job manually (one-off):**
-```bash
-az containerapp job start --name konote-cleanup-exports --resource-group KoNote-prod
-```
-
-**View recent job executions:**
-```bash
-az containerapp job execution list --name konote-cleanup-exports --resource-group KoNote-prod --output table
-```
-
-**Update job image after a new deploy:**
-```bash
-az containerapp job update --name konote-cleanup-exports --resource-group KoNote-prod --image konoteregistry.azurecr.io/konote:latest
-az containerapp job update --name konote-check-deadlines --resource-group KoNote-prod --image konoteregistry.azurecr.io/konote:latest
-az containerapp job update --name konote-export-summary --resource-group KoNote-prod --image konoteregistry.azurecr.io/konote:latest
 ```
 
 ---

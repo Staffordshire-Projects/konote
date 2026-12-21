@@ -30,10 +30,10 @@ KoNote handles PHIPA-protected health data for Ontario nonprofits. OVHcloud Beau
 
 ### Encryption Key Management
 
-KoNote's `FIELD_ENCRYPTION_KEY` must be stored in a managed key service — not just in `.env`. Two options are supported (see [Encryption Key Management](#encryption-key-management) below):
+KoNote's `FIELD_ENCRYPTION_KEY` must be stored in a managed key service — not just in `.env`. See [Encryption Key Management](#encryption-key-management) below:
 
-- **OVHcloud KMS** (recommended) — Same provider as hosting, no cross-provider dependency, full data sovereignty
-- **Azure Key Vault** — Mature service, strong audit logging. Introduces a limited Azure dependency (key only, not participant data)
+- **OVHcloud KMS** (supported) — Same provider as hosting, no cross-provider dependency, full data sovereignty
+- ~~Azure Key Vault~~ — **No longer supported (2026-12-20).** Azure hosting and Azure services were removed so that KoNote depends only on OVHcloud in Canada. The optional Sign in with Microsoft (Entra ID) login is unaffected.
 
 ---
 
@@ -280,7 +280,7 @@ OVHcloud KMS supports Customer Managed Keys (CMK) via REST API or KMIP API. The 
 - OVHcloud is pursuing ISO 27001 and FIPS 140-3 certification for KMS
 - Cost: included with OVHcloud account (pay-per-key pricing)
 
-#### Option B: Azure Key Vault
+#### Option B: Azure Key Vault (no longer supported, 2026-12-20 — kept for the record)
 
 ```
 ┌──────────────────────┐         ┌──────────────────────┐
@@ -321,7 +321,7 @@ Azure Key Vault is a mature service with strong audit logging and versioning. It
 | Cost | Included with OVHcloud account | ~$1–5 CAD/month |
 | Cross-provider dependency | None | Yes (Azure account required) |
 
-**Current recommendation:** OVHcloud KMS for full data sovereignty. Azure Key Vault remains a valid alternative for organisations already using Azure AD or needing its mature audit logging.
+**Current decision (2026-12-20):** OVHcloud KMS only. Azure Key Vault is no longer supported, so KoNote has no dependency on Azure for hosting or key storage.
 
 ### Anti-pattern: Key in `.env` Only
 

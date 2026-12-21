@@ -3,6 +3,9 @@
 > **Audience:** Technical staff deploying KoNote to an OVHcloud VPS.
 > **Assumes:** SSH access, comfort with the command line, access to a domain registrar.
 > **Read first:** [Deployment Index](deployment-index.md) for an overview of all deployment options.
+> **Not technical?** Read [Start Here: Hosting KoNote in Canada](start-here-hosting.md) first.
+
+> **Order your VPS in Canada.** When you order the VPS from OVHcloud, choose **Canada** as the data centre location and **Ubuntu** as the operating system. Check that the order summary says Canada before you pay. This keeps client data in Canada. Other locations and providers are not supported.
 
 ## Two Paths: Automated or Manual
 
@@ -40,7 +43,7 @@ Follow the full guide below step by step. This is useful for understanding what 
 
 This guide walks you through deploying KoNote on an OVHcloud VPS from scratch. It assumes:
 
-- You have an OVHcloud VPS with Ubuntu 24.04 or 25.04 (fresh install)
+- You have an OVHcloud VPS **in a Canadian data centre** with Ubuntu 24.04 or 25.04 (fresh install)
 - You have a domain name you can point to the VPS
 - You are working from a Windows computer
 - You have Claude Code available to help if you get stuck

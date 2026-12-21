@@ -10,6 +10,7 @@ This guide covers everything you need to get KoNote running — from local devel
 |--------------|----------|
 | Deploy to production | [Deploy to OVHcloud VPS](deploy-ovhcloud.md) (recommended) |
 | Try KoNote locally | [Local Development (Docker)](#local-development-docker) |
+| Understand hosting (plain language) | [Start Here: Hosting KoNote in Canada](start-here-hosting.md) |
 | Understand hosting options | [Choosing a Hosting Platform](#choosing-a-hosting-platform) |
 | Update or roll back a deployment | [Update and Rollback Guide](update-and-rollback.md) |
 | Set up PDF reports | [PDF Report Setup](#pdf-report-setup) |
@@ -31,7 +32,7 @@ KoNote is designed to run on an **OVHcloud VPS** — a single virtual server run
 | **Data residency** | Beauharnois, QC (Canadian soil, French company — not subject to US CLOUD Act) |
 | **Setup** | Automated script or step-by-step guide |
 | **Maintenance** | Built-in ops sidecar handles backups, disk monitoring, health reports, and Docker cleanup |
-| **Key management** | OVHcloud KMS or Azure Key Vault for encryption key storage |
+| **Key management** | OVHcloud KMS (same Canadian provider) for encryption key storage, plus a copy in a password manager |
 
 KoNote's Docker Compose stack includes 6 containers: web app, two PostgreSQL databases, Caddy (automatic HTTPS), autoheal (container recovery), and an ops sidecar (automated backups, disk checks, health emails). Everything runs on one VPS with no external dependencies.
 
@@ -45,23 +46,11 @@ actions.
 
 See the **[full OVHcloud deployment guide](deploy-ovhcloud.md)** for step-by-step instructions and an automated deploy script.
 
-### Alternative: Azure
+### Only OVHcloud in Canada Is Supported
 
-If your organisation's IT policy mandates Azure (common for government-funded nonprofits or those already using Microsoft 365 / Azure AD), KoNote can run on Azure Container Apps with Azure PostgreSQL.
+We document and support one hosting setup: an OVHcloud VPS in a Canadian data centre. When you order the server, choose **Canada** as the location. Other providers or locations are not tested, and may not keep client data in Canada.
 
-**Be aware of the trade-offs:**
-- **Higher cost** — ~$75–115 CAD/month vs ~$22/month on OVHcloud
-- **No ops sidecar** — You lose the built-in backup automation, health reports, and self-healing. You'll need to configure Azure's equivalent services separately.
-- **US CLOUD Act exposure** — Microsoft is a US company. Data in Azure Canada Central is still subject to US government data requests under the CLOUD Act.
-- **More complex setup** — Azure Container Apps, PostgreSQL Flexible Server, Container Registry, firewall rules, and environment variables all require manual configuration.
-
-**If you choose Azure, you'll need technical help.** The setup requires familiarity with Azure CLI, container registries, and PostgreSQL administration. Microsoft offers [$2,000 USD/year in Azure credits](https://nonprofit.microsoft.com) to eligible nonprofits through TechSoup — check if your organisation qualifies.
-
-Azure auto-detection still works in KoNote's settings (via `WEBSITE_SITE_NAME` or `CONTAINER_APP_NAME` environment variables), and Azure AD SSO is fully supported.
-
-### Any Docker-Capable VPS
-
-KoNote's Docker Compose stack is portable. While OVHcloud is the tested and documented path, **any Linux VPS with Docker** will work — DigitalOcean, Linode, Hetzner, or a server in your own office. The key requirement is Docker Compose support and a public IP for Caddy's automatic HTTPS.
+New to this? Read **[Start Here: Hosting KoNote in Canada](start-here-hosting.md)** first.
 
 ### Data Residency Considerations
 
@@ -126,8 +115,6 @@ KoNote automatically detects its deployment environment and configures itself ap
 | Platform | How It's Detected | What's Auto-Configured |
 |----------|-------------------|------------------------|
 | **Docker Compose / OVHcloud VPS** | `DATABASE_URL` is set | Production settings, localhost allowed by default |
-| **Azure App Service** | `WEBSITE_SITE_NAME` variable | Production settings, `.azurewebsites.net` domains allowed |
-| **Azure Container Apps** | `CONTAINER_APP_NAME` variable | Production settings, `.azurecontainerapps.io` domains allowed |
 
 This means you only need to set the **essential** variables — KoNote handles the rest.
 

@@ -22,9 +22,8 @@ from django.core.management.base import BaseCommand, CommandError
 def _pick_domain_from_allowed_hosts():
     """Return the best public domain from the ALLOWED_HOSTS env var.
 
-    When multiple hosts are listed (e.g. the Azure Container Apps internal FQDN
-    AND the custom public domain), pick the one that looks like a real custom
-    domain by skipping *.azurecontainerapps.io, localhost, and bare IPs.
+    When multiple hosts are listed, pick the one that looks like a real custom
+    domain by skipping localhost, bare IPs and wildcard entries.
     Falls back to the first value if nothing better is found.
     """
     raw = os.environ.get("ALLOWED_HOSTS", "")
@@ -32,7 +31,6 @@ def _pick_domain_from_allowed_hosts():
     for candidate in candidates:
         if (
             candidate
-            and not candidate.endswith(".azurecontainerapps.io")
             and candidate not in ("localhost", "127.0.0.1", "0.0.0.0")
             and not candidate.startswith(".")
         ):
@@ -51,8 +49,7 @@ class Command(BaseCommand):
             "--domain",
             default=_pick_domain_from_allowed_hosts(),
             help="Primary domain for this agency (e.g. konote.logicaloutcomes.net). "
-                 "Defaults to the best-matching value in ALLOWED_HOSTS (prefers "
-                 "custom domains over *.azurecontainerapps.io).",
+                 "Defaults to the best-matching value in ALLOWED_HOSTS.",
         )
         parser.add_argument(
             "--name",

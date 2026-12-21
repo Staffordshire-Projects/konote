@@ -34,7 +34,8 @@ SECRET_KEY = require_env("SECRET_KEY")
 DEBUG = False
 ALLOWED_HOSTS = []
 
-# Auth mode: "azure" or "local"
+# Auth mode: "local" (username/password) or "azure" (Sign in with Microsoft,
+# through Microsoft Entra ID). "azure" is a login option only, not Azure hosting.
 AUTH_MODE = os.environ.get("AUTH_MODE", "local")
 
 # Demo mode — shows quick-login buttons on login page
@@ -225,7 +226,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-# Client IP detection behind reverse proxies (Caddy, Railway, Azure).
+# Client IP detection behind reverse proxies (Caddy, Railway).
 # konote.utils.get_client_ip skips private/internal proxy addresses in
 # X-Forwarded-For. Add public proxy ranges here (comma-separated CIDRs),
 # for example a CDN such as Cloudflare placed in front of the app.
@@ -432,7 +433,7 @@ SENSITIVE_VARIABLES_RE = re.compile(
     r"TWILIO|SECRET|TOKEN|PASSWORD|KEY", re.IGNORECASE
 )
 
-# Azure AD / Entra ID settings
+# Sign in with Microsoft (Microsoft Entra ID) settings
 AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID", "")
 AZURE_CLIENT_SECRET = os.environ.get("AZURE_CLIENT_SECRET", "")
 AZURE_TENANT_ID = os.environ.get("AZURE_TENANT_ID", "")
