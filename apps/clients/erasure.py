@@ -1,14 +1,13 @@
-"""Client data erasure service — tiered anonymisation and deletion logic.
+"""Client data deletion: requests, approvals and the deletion itself.
 
-This module contains the business logic for the multi-PM erasure approval
-workflow. Views call these functions; they never call client.delete() directly.
+Views call these functions; they never call client.delete() directly.
 
-Three tiers of erasure:
-  - anonymise (default): Strip PII, keep all service records intact.
-  - anonymise_purge: Strip PII and blank all narrative content.
-  - full_erasure: CASCADE delete (only when retention period has expired).
+There is one kind of deletion. Once a program manager in each of the client's
+programs has approved, the file is deleted after a 24-hour safety window.
+Only the request survives, with record counts and no identifying information.
 """
 import logging
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -17,6 +16,9 @@ from django.utils.translation import gettext as _
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 
 logger = logging.getLogger(__name__)
+
+# Time between the last approval and the deletion, when it can be cancelled
+SAFETY_WINDOW = timedelta(hours=24)
 
 
 def build_data_summary(client_file):
@@ -94,38 +96,18 @@ def build_data_summary(client_file):
     return summary
 
 
-def get_available_tiers(client_file):
-    """Determine which erasure tiers are available based on retention status.
+def get_deletion_block(client_file):
+    """Return why this client's file may not be deleted yet, or "".
 
-    Returns a dict of tier → {available: bool, reason: str}.
-    Tiers 1 (anonymise) and 2 (anonymise_purge) are always available.
-    Tier 3 (full_erasure) requires the retention period to have expired.
+    A retention date in the future blocks deletion. No date does not: the
+    form asks the manager to check the agency's policy first.
     """
-    today = timezone.now().date()
-
-    result = {
-        "anonymise": {"available": True, "reason": ""},
-        "anonymise_purge": {"available": True, "reason": ""},
-        "full_erasure": {"available": False, "reason": ""},
-    }
-
-    if client_file.retention_expires:
-        if client_file.retention_expires <= today:
-            result["full_erasure"]["available"] = True
-            result["full_erasure"]["reason"] = ""
-        else:
-            days_remaining = (client_file.retention_expires - today).days
-            result["full_erasure"]["reason"] = _(
-                "Retention period has not expired. %(days)s days remaining "
-                "(expires %(date)s). Only anonymisation is available."
-            ) % {"days": days_remaining, "date": client_file.retention_expires}
-    else:
-        result["full_erasure"]["reason"] = _(
-            "No retention period has been set for this client. "
-            "Set a retention expiry date before requesting full erasure."
-        )
-
-    return result
+    expires = client_file.retention_expires
+    if expires and expires > timezone.localdate():
+        return _(
+            "This file must be kept until %(date)s, the end of its retention period."
+        ) % {"date": expires}
+    return ""
 
 
 def get_required_programs(client_file):
@@ -221,12 +203,12 @@ def is_deadlocked(erasure_request):
 
 
 def record_approval(erasure_request, user, program, ip_address, review_notes=""):
-    """Record a PM's approval for one program and auto-execute if all approved.
+    """Record a PM's approval for one program and schedule the deletion if all have approved.
 
     Uses select_for_update() to prevent concurrent double-execution.
 
     Returns:
-        tuple: (approval, executed) — the ErasureApproval and whether erasure ran.
+        tuple: (approval, executed) — the ErasureApproval and whether deletion was scheduled.
 
     Raises:
         ValueError: If request isn't pending, user can't approve, etc.
@@ -242,6 +224,10 @@ def record_approval(erasure_request, user, program, ip_address, review_notes="")
 
         if er.requested_by == user and not _is_admin_fallback(er, user):
             raise ValueError(_("You cannot approve your own erasure request."))
+
+        # Approvals are counted, so one from an unrelated program must not count
+        if program.pk not in er.programs_required:
+            raise ValueError(_("This program's approval is not needed for this request."))
 
         # Check this program hasn't already been approved
         if er.approvals.filter(program=program).exists():
@@ -280,150 +266,32 @@ def record_approval(erasure_request, user, program, ip_address, review_notes="")
 
 
 def execute_erasure(erasure_request, ip_address):
-    """Dispatch to the appropriate tier's execution logic.
+    """Schedule the deletion once every required program has approved.
+
+    Nothing is deleted yet. The ``execute_pending_erasures`` command, run
+    every hour by the ops container, deletes the file after 24 hours. Until
+    then a program manager or administrator can cancel.
 
     Must be called within a transaction (record_approval wraps it).
     """
-    tier = erasure_request.erasure_tier
+    if erasure_request.erasure_tier != "full_erasure":
+        raise ValueError(_(
+            "This request uses an option that is no longer offered. "
+            "Cancel it and make a new request."
+        ))
+    client = erasure_request.client_file
+    if client is None:
+        raise ValueError("Client file no longer exists.")
 
-    if tier == "anonymise":
-        _execute_tier1_anonymise(erasure_request, ip_address)
-    elif tier == "anonymise_purge":
-        _execute_tier2_anonymise_purge(erasure_request, ip_address)
-    elif tier == "full_erasure":
-        _execute_tier3_full_erasure(erasure_request, ip_address)
-    else:
-        raise ValueError(f"Unknown erasure tier: {tier}")
+    # Write audit FIRST: if this fails, scheduling doesn't proceed
+    _log_erasure_audit(erasure_request, client.pk, "scheduled", ip_address)
 
-
-def _scrub_registration_submissions(client):
-    """Scrub PII from RegistrationSubmissions linked to a client."""
-    from apps.registration.models import RegistrationSubmission
-
-    RegistrationSubmission.objects.filter(client_file=client).update(
-        _first_name_encrypted=b"",
-        _last_name_encrypted=b"",
-        _email_encrypted=b"",
-        _phone_encrypted=b"",
-        email_hash="",
-    )
+    erasure_request.status = "scheduled"
+    erasure_request.scheduled_execution_at = timezone.now() + SAFETY_WINDOW
+    erasure_request.save(update_fields=["status", "scheduled_execution_at"])
 
 
-def _anonymise_client_pii(client, erasure_code):
-    """Strip all PII from a ClientFile record, keeping the record intact.
-
-    Sets encrypted fields to empty bytes, replaces record_id with erasure code.
-    """
-    from .models import ClientDetailValue
-
-    # Blank client identifying fields
-    client._first_name_encrypted = b""
-    client._preferred_name_encrypted = b""
-    client._middle_name_encrypted = b""
-    client._last_name_encrypted = b""
-    client._birth_date_encrypted = b""
-    client._phone_encrypted = b""
-    client._email_encrypted = b""
-    client.has_phone = False
-    client.has_email = False
-    client.record_id = erasure_code
-    client.status = "discharged"
-    client.is_anonymised = True
-    client.erasure_completed_at = timezone.now()
-    client.save()
-
-    # Blank sensitive custom field values
-    ClientDetailValue.objects.filter(
-        client_file=client,
-        field_def__is_sensitive=True,
-    ).update(_value_encrypted=b"", value="")
-
-    # Also blank non-sensitive custom field values (may contain identifying info)
-    ClientDetailValue.objects.filter(
-        client_file=client,
-        field_def__is_sensitive=False,
-    ).update(value="")
-
-    # Deactivate portal account and scrub all PII/credentials
-    try:
-        import uuid
-        from apps.portal.models import ParticipantUser
-        for acct in ParticipantUser.objects.filter(client_file=client):
-            acct.is_active = False
-            acct._email_encrypted = b""
-            acct._totp_secret_encrypted = b""
-            acct.email_hash = f"anonymised-{uuid.uuid4().hex}"
-            acct.display_name = "[Anonymised]"
-            acct.password = ""
-            acct.password_reset_token_hash = ""
-            acct.password_reset_expires = None
-            acct.save(update_fields=[
-                "is_active", "_email_encrypted", "_totp_secret_encrypted",
-                "email_hash", "display_name", "password",
-                "password_reset_token_hash", "password_reset_expires",
-            ])
-    except ImportError:
-        pass
-
-
-def _purge_narrative_content(client):
-    """Blank all narrative/text content from a client's related records.
-
-    Keeps the records themselves (dates, structure, numeric metrics survive).
-    """
-    from apps.events.models import Alert, AlertCancellationRecommendation, Event
-    from apps.notes.models import ProgressNote, ProgressNoteTarget
-
-    # Blank progress note text
-    ProgressNote.objects.filter(client_file=client).update(
-        _notes_text_encrypted=b"",
-        _summary_encrypted=b"",
-        _participant_reflection_encrypted=b"",
-        _participant_suggestion_encrypted=b"",
-    )
-
-    # Blank target-level notes
-    ProgressNoteTarget.objects.filter(
-        progress_note__client_file=client,
-    ).update(_notes_encrypted=b"", _client_words_encrypted=b"")
-
-    # Blank alert content and cancellation reasons
-    Alert.objects.filter(client_file=client).update(
-        _content_encrypted=b"", _status_reason_encrypted=b"",
-    )
-    AlertCancellationRecommendation.objects.filter(
-        alert__client_file=client,
-    ).update(_assessment_encrypted=b"", _review_note_encrypted=b"")
-
-    # Blank event text (titles and descriptions may contain identifying info)
-    Event.objects.filter(client_file=client).update(
-        _title_encrypted=b"", _description_encrypted=b"",
-    )
-
-    # Blank portal content (journal entries, messages, correction descriptions)
-    try:
-        from apps.portal.models import (
-            CorrectionRequest, ParticipantJournalEntry,
-            ParticipantMessage, StaffPortalNote,
-        )
-        ParticipantJournalEntry.objects.filter(client_file=client).update(
-            _content_encrypted=b"",
-        )
-        ParticipantMessage.objects.filter(client_file=client).update(
-            _content_encrypted=b"",
-        )
-        CorrectionRequest.objects.filter(client_file=client).update(
-            _description_encrypted=b"",
-            staff_response="",
-        )
-        StaffPortalNote.objects.filter(client_file=client).update(
-            _content_encrypted=b"",
-        )
-    except ImportError:
-        pass
-
-
-def _log_erasure_audit(erasure_request, client_pk, record_id, action, ip_address):
+def _log_erasure_audit(erasure_request, client_pk, action, ip_address):
     """Write the audit log entry for an erasure execution.
 
     Raises on failure — erasure must not proceed without an audit trail.
@@ -438,7 +306,6 @@ def _log_erasure_audit(erasure_request, client_pk, record_id, action, ip_address
             "erasure_request_id": erasure_request.pk,
             "erasure_code": erasure_request.erasure_code,
             "erasure_tier": erasure_request.erasure_tier,
-            "record_id": record_id,
             "requested_by": erasure_request.requested_by_display,
             "reason_category": erasure_request.reason_category,
             "reason": erasure_request.request_reason,
@@ -452,108 +319,100 @@ def _log_erasure_audit(erasure_request, client_pk, record_id, action, ip_address
     )
 
 
-def _execute_tier1_anonymise(erasure_request, ip_address):
-    """Tier 1: Strip all PII, keep all service records intact.
+def execute_scheduled_erasure(erasure_request, ip_address=None):
+    """Permanently delete the client's file and everything linked to it.
 
-    The client record survives as [ANONYMISED] with program enrolments,
-    progress notes, plans, metrics, events, and alerts all preserved.
-    No identifying information remains linked to the record.
+    Called by the ``execute_pending_erasures`` command after the 24-hour
+    window. Only the request itself survives: its code, dates, approvals and
+    record counts, without the client's record number.
     """
-    client = erasure_request.client_file
-    if client is None:
-        raise ValueError("Client file no longer exists.")
+    with transaction.atomic():
+        er = type(erasure_request).objects.select_for_update().get(pk=erasure_request.pk)
+        if er.status != "scheduled":
+            return  # Cancelled or already done since the list was read
 
-    client_pk = client.pk
-    record_id = client.record_id
+        client = er.client_file
+        if client is not None:
+            # Write audit FIRST: if this fails, nothing is deleted
+            _log_erasure_audit(er, client.pk, "delete", ip_address)
+            export_files = _delete_client_records(client)
+        else:
+            export_files = []
 
-    # Write audit FIRST — if this fails, erasure doesn't proceed
-    _log_erasure_audit(erasure_request, client_pk, record_id, "update", ip_address)
+        er.status = "approved"
+        er.completed_at = timezone.now()
+        er.client_file = None
+        er.client_record_id = ""
+        er.save(update_fields=["status", "completed_at", "client_file", "client_record_id"])
 
-    _scrub_registration_submissions(client)
-    _anonymise_client_pii(client, erasure_request.erasure_code)
-
-    # Update the ErasureRequest — client_file stays linked (record still exists)
-    erasure_request.status = "anonymised"
-    erasure_request.completed_at = timezone.now()
-    erasure_request.save(update_fields=["status", "completed_at"])
+        # Files cannot be rolled back, so remove them only once the rest is saved
+        transaction.on_commit(lambda: _remove_files(export_files))
 
 
-def _execute_tier2_anonymise_purge(erasure_request, ip_address):
-    """Tier 2: Strip all PII AND blank all narrative content.
+def _delete_client_records(client):
+    """Delete a client and the linked records that a plain delete leaves behind.
 
-    Like Tier 1 but also removes text from notes, alerts, and events.
-    Numeric metrics, plan structure, and program enrolments survive.
+    Most records go with the client file (CASCADE). The ones handled here
+    only lose their link to it (SET_NULL) and would keep names or answers.
+    Returns the paths of export files to remove.
     """
-    client = erasure_request.client_file
-    if client is None:
-        raise ValueError("Client file no longer exists.")
+    import json
 
-    client_pk = client.pk
-    record_id = client.record_id
+    from apps.circles.models import Circle, CircleMembership
+    from apps.groups.models import GroupMembership
+    from apps.registration.models import RegistrationSubmission
+    from apps.reports.models import SecureExportLink
 
-    # Write audit FIRST — if this fails, erasure doesn't proceed
-    _log_erasure_audit(erasure_request, client_pk, record_id, "update", ip_address)
+    from .models import ClientFile, ClientMerge, ErasureRequest
 
-    _scrub_registration_submissions(client)
-    _anonymise_client_pii(client, erasure_request.erasure_code)
-    _purge_narrative_content(client)
+    # Duplicate files that were merged into this one describe the same person
+    merged = ClientFile.objects.filter(merges_archived__kept_client=client)
+    file_ids = {client.pk, *merged.values_list("pk", flat=True)}
 
-    erasure_request.status = "anonymised"
-    erasure_request.completed_at = timezone.now()
-    erasure_request.save(update_fields=["status", "completed_at"])
+    RegistrationSubmission.objects.filter(client_file_id__in=file_ids).delete()
+    GroupMembership.objects.filter(client_file_id__in=file_ids).delete()
+
+    circle_ids = list(
+        CircleMembership.objects.filter(client_file_id__in=file_ids)
+        .values_list("circle_id", flat=True)
+    )
+    CircleMembership.objects.filter(client_file_id__in=file_ids).delete()
+    # A family circle with no participant left holds only relatives' names
+    Circle.objects.filter(pk__in=circle_ids).exclude(
+        memberships__client_file__isnull=False,
+    ).delete()
+
+    ClientMerge.objects.filter(kept_client_pk__in=file_ids).update(
+        kept_record_id="", archived_record_id="",
+    )
+    ErasureRequest.objects.filter(client_pk__in=file_ids).update(client_record_id="")
+
+    # Exports of this one person that are still waiting to be downloaded
+    paths = []
+    for link in SecureExportLink.objects.filter(export_type="individual_client"):
+        try:
+            exported = json.loads(link.filters_json).get("client_id")
+        except (ValueError, AttributeError):
+            continue
+        if exported in file_ids:
+            paths.append(link.file_path)
+            link.delete()
+
+    ClientFile.objects.filter(pk__in=file_ids).delete()
+    return paths
 
 
-def _execute_tier3_full_erasure(erasure_request, ip_address):
-    """Tier 3: Schedule CASCADE delete with a 24-hour safety delay.
+def _remove_files(paths):
+    """Remove export files from disk; a file already gone is fine."""
+    import os
 
-    Instead of deleting immediately, sets status to "scheduled" and
-    scheduled_execution_at to now + 24 hours. The actual deletion is
-    performed by the ``execute_pending_erasures`` management command
-    (run via cron). During the 24-hour window, any PM or admin can
-    cancel the erasure.
-    """
-    client = erasure_request.client_file
-    if client is None:
-        raise ValueError("Client file no longer exists.")
-
-    client_pk = client.pk
-    record_id = client.record_id
-
-    # Write audit FIRST — if this fails, scheduling doesn't proceed
-    _log_erasure_audit(erasure_request, client_pk, record_id, "scheduled", ip_address)
-
-    from datetime import timedelta
-    erasure_request.status = "scheduled"
-    erasure_request.scheduled_execution_at = timezone.now() + timedelta(hours=24)
-    erasure_request.save(update_fields=["status", "scheduled_execution_at"])
-
-
-def execute_scheduled_tier3(erasure_request, ip_address="[cron]"):
-    """Actually perform the Tier 3 deletion for a scheduled erasure.
-
-    Called by the ``execute_pending_erasures`` management command after
-    the 24-hour window has elapsed.
-    """
-    client = erasure_request.client_file
-    if client is None:
-        # Client was deleted by some other process — mark complete
-        erasure_request.status = "approved"
-        erasure_request.completed_at = timezone.now()
-        erasure_request.client_file = None
-        erasure_request.save(update_fields=["status", "completed_at", "client_file"])
-        return
-
-    client_pk = client.pk
-    record_id = client.record_id
-
-    _log_erasure_audit(erasure_request, client_pk, record_id, "delete", ip_address)
-    _scrub_registration_submissions(client)
-    client.delete()
-
-    erasure_request.status = "approved"
-    erasure_request.completed_at = timezone.now()
-    erasure_request.client_file = None
-    erasure_request.save(update_fields=["status", "completed_at", "client_file"])
+    for path in paths:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            logger.exception("Could not remove an export file after a deletion.")
 
 
 def _is_admin_fallback(erasure_request, user):
@@ -569,7 +428,7 @@ def _log_audit(user, action, resource_type, resource_id, ip_address, metadata=No
         event_timestamp=timezone.now(),
         user_id=user.pk if user else None,
         user_display=user.get_display_name() if user else "[system]",
-        ip_address=ip_address or "",
+        ip_address=ip_address or None,
         action=action,
         resource_type=resource_type,
         resource_id=resource_id,

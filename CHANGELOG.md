@@ -20,6 +20,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A worker blocked from a participant no longer sees that person in lists, search, the home page, messages, meetings, groups or approvals.
 - The "Related note" list is gone from the event form. Links made earlier are kept.
 
+**Deleting a participant's file**
+- Approved deletions now happen. The server deletes the file 24 hours after the last approval; until then it can be cancelled. A deletion that has not run is marked overdue.
+- Deletion covers registration forms, group and circle memberships, merged duplicates and waiting exports as well as the file itself.
+- There is one option, permanent deletion. The two options that kept an "anonymised" file are gone, because goals and notes could still identify the person. Requests already made with those options must be cancelled and made again.
+- A file cannot be deleted before its retention date. A file with no date can be, once the manager has checked the agency's policy.
+- A new Former Participants list lets managers delete the files of people who have left all their programs.
+- Only the managers involved see whose file a request is about.
+- An administrator can approve when the person asking is the only manager.
+
 **Everyday work**
 - Groups can be created and edited again.
 - The progress, working-relationship and engagement choices appear again in detailed notes, and "No change" is saved.

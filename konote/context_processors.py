@@ -236,8 +236,10 @@ def pending_erasures(request):
     if count is None:
         from apps.clients.models import ErasureRequest
 
+        # Requests to approve, and approved deletions that have not run
+        waiting = ErasureRequest.objects.filter(status__in=["pending", "scheduled"])
         if request.user.is_admin:
-            count = ErasureRequest.objects.filter(status="pending").count()
+            count = sum(1 for r in waiting if r.status == "pending" or r.is_overdue)
         else:
             # PM-scoped: count requests where at least one required program is theirs
             # Filters in Python — works on all DB backends (SQLite + PostgreSQL)
@@ -247,10 +249,10 @@ def pending_erasures(request):
                 ).values_list("program_id", flat=True)
             )
             pids_set = set(pm_program_ids)
-            pending = ErasureRequest.objects.filter(status="pending")
             count = sum(
-                1 for r in pending
-                if pids_set & set(r.programs_required or [])
+                1 for r in waiting
+                if (r.status == "pending" or r.is_overdue)
+                and pids_set & set(r.programs_required or [])
             )
         cache.set(cache_key, count, 60)  # 1 min cache
     return {"pending_erasure_count": count if count > 0 else None}

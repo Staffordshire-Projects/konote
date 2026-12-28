@@ -5,6 +5,9 @@ from . import erasure_views
 
 urlpatterns = [
     path("", erasure_views.erasure_pending_list, name="erasure_pending_list"),
+    # Outside /participants/ because former participants' files are closed there
+    path("former/", erasure_views.former_client_list, name="erasure_former_clients"),
+    path("request/<int:client_id>/", erasure_views.erasure_request_create, name="erasure_request_create"),
     path("history/", erasure_views.erasure_history, name="erasure_history"),
     path("<int:pk>/", erasure_views.erasure_request_detail, name="erasure_request_detail"),
     path("<int:pk>/approve/", erasure_views.erasure_approve, name="erasure_approve"),

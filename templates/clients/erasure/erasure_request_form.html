@@ -11,36 +11,26 @@
 
 <article aria-label="warning" class="warning" style="border-left: 4px solid var(--kn-danger-fg); background: var(--kn-danger-bg);">
     <strong>{% trans "This action cannot be undone." %}</strong>
-    {% trans "Once all program managers approve, participant data will be permanently anonymised or erased depending on the level selected below." %}
+    {% trans "Once all program managers approve, all records about this participant are deleted after 24 hours, including from reports. Only the number of records is kept." %}
 </article>
 
 {# Retention status #}
-{% if client.retention_expires %}
-<article>
-    <strong>{% trans "Retention period:" %}</strong>
-    {% blocktrans with date=client.retention_expires %}Expires {{ date }}{% endblocktrans %}
-    {% if available_tiers.full_erasure.available %}
-    <br><small class="secondary">{% trans "Retention period has expired. All erasure levels are available." %}</small>
-    {% else %}
-    <br><small>{{ available_tiers.full_erasure.reason }}</small>
-    {% endif %}
+{% if deletion_block %}
+<article role="alert" class="warning">
+    <strong>{{ deletion_block }}</strong>
+    <p>{% trans "If the date is wrong, correct it on the participant's file first." %}</p>
 </article>
-{% else %}
+{% elif not client.retention_expires %}
 <article>
     <strong>{% trans "No retention period set." %}</strong>
-    <small class="secondary">{% trans "Consider setting a retention expiry date on this participant record. Full erasure is only available after the retention period expires." %}</small>
+    <small class="secondary">{% trans "Check your agency's policy on how long records must be kept before you continue." %}</small>
 </article>
 {% endif %}
 
-{% if active_alerts %}
-<article aria-label="active alerts" class="warning">
+{% if active_alert_count %}
+<article aria-label="{% trans 'Active alerts' %}" class="warning">
     <strong>{% trans "Active Alerts" %}</strong>
     <p>{% trans "This participant has active alerts. Review them before proceeding." %}</p>
-    <ul>
-        {% for alert in active_alerts %}
-        <li>{{ alert.content|truncatewords:20 }} <small>({{ alert.created_at|date:"Y-m-d" }})</small></li>
-        {% endfor %}
-    </ul>
 </article>
 {% endif %}
 
@@ -70,40 +60,12 @@
     </figure>
 </article>
 
+<p><small>{% trans "Copies in backups disappear as the backups expire, 30 days later unless your agency has changed this. Files kept outside KoNote must be deleted separately." %}</small></p>
+
+{% if not deletion_block %}
 <article>
     <form method="post">
         {% csrf_token %}
-
-        {# Erasure tier selection — iterate choices directly for reliable value attributes #}
-        <fieldset>
-            <legend><strong>{{ form.erasure_tier.label }}</strong></legend>
-            <p class="secondary" style="font-size: 0.875rem; margin-bottom: 0.75rem;">
-                {% trans "Choose the level of data removal. Anonymisation (recommended) removes identifying information while keeping service records for compliance and reporting." %}
-            </p>
-            {% for choice_value, choice_label in form.erasure_tier.field.choices %}
-            <label style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; {% if choice_value == 'full_erasure' and not available_tiers.full_erasure.available %}opacity: 0.5;{% endif %}">
-                <input type="radio" name="{{ form.erasure_tier.html_name }}" value="{{ choice_value }}"
-                       {% if choice_value == form.erasure_tier.value %}checked{% endif %}
-                       {% if choice_value == 'full_erasure' and not available_tiers.full_erasure.available %}disabled{% endif %}
-                       style="margin-top: 0.25rem;">
-                <span>
-                    {{ choice_label }}
-                    {% if choice_value == "anonymise" %}
-                    <br><small class="secondary">{% trans "Removes name, date of birth, and other identifying fields. Keeps notes, metrics, plans, and program data for reporting." %}</small>
-                    {% elif choice_value == "anonymise_purge" %}
-                    <br><small class="secondary">{% trans "Removes identifying fields AND all narrative content (notes, alerts, event descriptions). Keeps numeric metrics and program enrolments." %}</small>
-                    {% elif choice_value == "full_erasure" %}
-                    <br><small class="secondary">{% trans "Permanently deletes all records. Only a statistical summary is preserved." %}
-                    {% if not available_tiers.full_erasure.available %}<br><em>{{ available_tiers.full_erasure.reason }}</em>{% endif %}
-                    </small>
-                    {% endif %}
-                </span>
-            </label>
-            {% endfor %}
-            {% if form.erasure_tier.errors %}
-            <small class="error">{{ form.erasure_tier.errors.0 }}</small>
-            {% endif %}
-        </fieldset>
 
         {# Reason and details #}
         <label for="id_reason_category">{{ form.reason_category.label }}</label>
@@ -153,10 +115,11 @@
 
         <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem;">
             <button type="submit" id="erasure-submit-btn" disabled style="opacity: 0.5;">{% trans "Submit Erasure Request" %}</button>
-            <a href="{% url 'clients:client_detail' client_id=client.pk %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
+            <a href="{% if file_is_open %}{% url 'clients:client_detail' client_id=client.pk %}{% else %}{% url 'erasure_former_clients' %}{% endif %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
         </div>
     </form>
 </article>
+{% endif %}
 
 <script nonce="{{ request.csp_nonce }}">
 (function() {
@@ -175,6 +138,8 @@
             submitBtn.style.opacity = '0.5';
         }
     }
+
+    if (!submitBtn) { return; }
 
     acks.forEach(function(cb) {
         cb.addEventListener('change', updateSubmitState);

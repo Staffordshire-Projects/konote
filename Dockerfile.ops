@@ -8,7 +8,7 @@ ARG KONOTE_VERSION=unknown
 # - curl: webhooks, healthcheck pings
 # - msmtp: lightweight SMTP client for health emails
 # - bash: scripts use bashisms
-# - docker-cli: docker system prune
+# - docker-cli: docker system prune, and running scheduled tasks in the web container
 # - gzip: backup compression
 # - coreutils: date, stat with GNU options
 RUN apk add --no-cache \
@@ -30,6 +30,7 @@ COPY scripts/ops-health-report.sh /usr/local/bin/ops-health-report.sh
 COPY scripts/ops-backup-verify.sh /usr/local/bin/ops-backup-verify.sh
 COPY scripts/ops-disk-check.sh /usr/local/bin/ops-disk-check.sh
 COPY scripts/ops-docker-prune.sh /usr/local/bin/ops-docker-prune.sh
+COPY scripts/ops-app-tasks.sh /usr/local/bin/ops-app-tasks.sh
 
 RUN chmod +x /usr/local/bin/ops-*.sh
 

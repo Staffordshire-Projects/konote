@@ -35,9 +35,9 @@ When a retention period expires for a client record:
 
 1. **Identify records due for deletion** — Review closed client files with closure dates older than your retention period.
 2. **Verify no active legal holds** — Confirm no ongoing litigation, complaints, or investigations that require the records.
-3. **Process deletion in KoNote** — Use the formal data erasure workflow (Admin > Client > Request Erasure). This requires multi-manager approval and produces an audit trail.
+3. **Process deletion in KoNote** — Use the formal data erasure workflow (**Manage > Erase Participant Data > Former Participants**, where files past their retention date are listed first). This requires multi-manager approval and produces an audit trail.
 4. **Delete associated external files** — Remove any SharePoint folders or Google Drive folders linked to the client. KoNote does not delete external files automatically.
-5. **Rotate encrypted backups** — Ensure backups older than your backup retention period are deleted. Old backups may contain data you have erased from the live system.
+5. **Rotate encrypted backups** — Ensure backups older than your backup retention period are deleted. Old backups contain data you have erased from the live system until they expire. KoNote's own server backups are kept for 30 days unless you change `BACKUP_RETENTION_DAYS`.
 6. **Document the deletion** — The audit log records it automatically. Note the batch deletion in your annual privacy review.
 
 ---

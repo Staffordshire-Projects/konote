@@ -44,7 +44,7 @@ The participant portal is the self-service implementation of PIPEDA's access rig
 
 ### 3. Erasure
 
-A two-person workflow: Program Manager requests, Admin approves. (See [two-person-safety-actions](two-person-safety-actions.md) for the approval mechanism.) PII is stripped; the anonymised record is retained for aggregate statistics. **Irreversible by design** — prevents accidental or coerced reversal. Once approved, no one (including developers, hosting admins, or the agency itself) can reconstruct the individual's identity from remaining data.
+A Program Manager requests; a manager of each of the client's programs approves, with an Admin standing in when the requester is the only manager. The requester cannot approve their own request. After a 24-hour window for cancelling, everything about the person is deleted, including from statistics; only record counts are kept. An earlier "anonymise and keep" option was removed because free text such as goals in the client's own words can still identify someone. **Irreversible by design** — prevents accidental or coerced reversal. Once approved, no one (including developers, hosting admins, or the agency itself) can reconstruct the individual's identity from remaining data.
 
 ### 4. Ongoing Consent
 

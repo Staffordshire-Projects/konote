@@ -12,8 +12,7 @@ from apps.clients.erasure import (
     build_data_summary,
     check_all_approved,
     execute_erasure,
-    execute_scheduled_tier3,
-    get_available_tiers,
+    execute_scheduled_erasure,
     get_required_programs,
     is_deadlocked,
     record_approval,
@@ -28,8 +27,6 @@ from apps.clients.models import (
     ErasureRequest,
 )
 from apps.events.models import Alert, Event, EventType
-from apps.notes.models import ProgressNote
-from apps.plans.models import PlanSection
 from apps.programs.models import Program, UserProgramRole
 from konote import encryption as enc_module
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_RECEPTIONIST, ROLE_STAFF
@@ -254,8 +251,7 @@ class MultiProgramApprovalTests(TestCase):
         approval, executed = record_approval(self.er, self.pm_b, self.prog_b, "127.0.0.1")
         self.assertTrue(executed)
         self.er.refresh_from_db()
-        # Default tier is "anonymise", so status becomes "anonymised"
-        self.assertEqual(self.er.status, "anonymised")
+        self.assertEqual(self.er.status, "scheduled")
 
     def test_check_all_approved_false_when_partial(self):
         ErasureApproval.objects.create(
@@ -378,8 +374,8 @@ class ExecuteErasureTests(TestCase):
     def test_execute_deletes_client_and_cascades(self):
         cf_pk = self.cf.pk
         execute_erasure(self.er, "127.0.0.1")
-        # Tier 3 is now scheduled — call execute_scheduled_tier3 to actually delete
-        execute_scheduled_tier3(self.er, "127.0.0.1")
+        # The deletion is scheduled — call execute_scheduled_erasure to actually delete
+        execute_scheduled_erasure(self.er, "127.0.0.1")
 
         self.assertFalse(ClientFile.objects.filter(pk=cf_pk).exists())
         self.assertFalse(Alert.objects.filter(client_file_id=cf_pk).exists())
@@ -389,10 +385,10 @@ class ExecuteErasureTests(TestCase):
     def test_execute_updates_erasure_request(self):
         execute_erasure(self.er, "127.0.0.1")
         self.er.refresh_from_db()
-        # Tier 3 is now scheduled — status is "scheduled" until execute_scheduled_tier3 runs
+        # The deletion is scheduled — status is "scheduled" until execute_scheduled_erasure runs
         self.assertEqual(self.er.status, "scheduled")
 
-    def test_execute_scrubs_registration_pii(self):
+    def test_execute_deletes_registration(self):
         from apps.registration.models import RegistrationLink, RegistrationSubmission
 
         link = RegistrationLink.objects.create(
@@ -408,16 +404,10 @@ class ExecuteErasureTests(TestCase):
         sub.save()
 
         execute_erasure(self.er, "127.0.0.1")
-        # Tier 3 is scheduled — execute_scheduled_tier3 performs the actual deletion and scrubbing
-        execute_scheduled_tier3(self.er, "127.0.0.1")
+        # The deletion is scheduled — execute_scheduled_erasure performs the actual deletion and scrubbing
+        execute_scheduled_erasure(self.er, "127.0.0.1")
 
-        sub.refresh_from_db()
-        # Submission should still exist but PII scrubbed
-        self.assertTrue(RegistrationSubmission.objects.filter(pk=sub.pk).exists())
-        self.assertEqual(sub._first_name_encrypted, b"")
-        self.assertEqual(sub._last_name_encrypted, b"")
-        self.assertEqual(sub._email_encrypted, b"")
-        self.assertEqual(sub.email_hash, "")
+        self.assertFalse(RegistrationSubmission.objects.filter(pk=sub.pk).exists())
 
     def test_execute_raises_if_client_already_deleted(self):
         self.cf.delete()
@@ -487,8 +477,7 @@ class DeadlockTests(TestCase):
         approval, executed = record_approval(self.er, self.admin, self.prog, "127.0.0.1")
         self.assertTrue(executed)
         self.er.refresh_from_db()
-        # Default tier is "anonymise", so status becomes "anonymised"
-        self.assertEqual(self.er.status, "anonymised")
+        self.assertEqual(self.er.status, "scheduled")
 
     def test_requester_cannot_self_approve_without_deadlock(self):
         other_pm = User.objects.create_user(username="other_pm", password="testpass123")
@@ -591,7 +580,6 @@ class ErasureViewWorkflowTests(TestCase):
         """PM can create an erasure request with tier and acknowledgements."""
         self.client.login(username="pm", password="testpass123")
         resp = self.client.post(f"/participants/{self.cf.pk}/erase/", {
-            "erasure_tier": "anonymise",
             "reason_category": "client_requested",
             "request_reason": "Client asked for data removal.",
             "ack_permanent": "on",
@@ -602,7 +590,7 @@ class ErasureViewWorkflowTests(TestCase):
         er = ErasureRequest.objects.last()
         self.assertIsNotNone(er)
         self.assertEqual(er.status, "pending")
-        self.assertEqual(er.erasure_tier, "anonymise")
+        self.assertEqual(er.erasure_tier, "full_erasure")
         self.assertEqual(er.client_file, self.cf)
         self.assertTrue(er.erasure_code.startswith("ER-"))
 
@@ -614,7 +602,6 @@ class ErasureViewWorkflowTests(TestCase):
 
         self.client.login(username="pm", password="testpass123")
         resp = self.client.post(f"/participants/{self.cf.pk}/erase/", {
-            "erasure_tier": "full_erasure",
             "reason_category": "retention_expired",
             "request_reason": "Trying to bypass retention.",
             "ack_permanent": "on",
@@ -638,7 +625,6 @@ class ErasureViewWorkflowTests(TestCase):
         )
         self.client.login(username="pm", password="testpass123")
         resp = self.client.post(f"/participants/{self.cf.pk}/erase/", {
-            "erasure_tier": "anonymise",
             "reason_category": "client_requested",
             "request_reason": "Another attempt.",
             "ack_permanent": "on",
@@ -663,7 +649,6 @@ class ErasureViewWorkflowTests(TestCase):
 
         self.client.login(username="pm", password="testpass123")
         self.client.post(f"/participants/{self.cf.pk}/erase/", {
-            "erasure_tier": "full_erasure",
             "reason_category": "client_requested",
             "request_reason": "Client asked.",
             "ack_permanent": "on",
@@ -680,39 +665,9 @@ class ErasureViewWorkflowTests(TestCase):
         })
         self.assertEqual(resp.status_code, 302)
         er.refresh_from_db()
-        # Tier 3 is now scheduled — client is not deleted until execute_scheduled_tier3 runs
+        # The deletion is scheduled — client is not deleted until execute_scheduled_erasure runs
         self.assertEqual(er.status, "scheduled")
         self.assertTrue(ClientFile.objects.filter(pk=self.cf.pk).exists())
-
-    @patch("apps.clients.erasure_views._notify_pms_erasure_request")
-    def test_approve_anonymise_via_post(self, mock_notify):
-        """Anonymise tier: approval anonymises but keeps client record."""
-        pm2 = User.objects.create_user(username="pm2", password="testpass123")
-        UserProgramRole.objects.create(user=pm2, program=self.prog, role=ROLE_PROGRAM_MANAGER)
-
-        self.client.login(username="pm", password="testpass123")
-        self.client.post(f"/participants/{self.cf.pk}/erase/", {
-            "erasure_tier": "anonymise",
-            "reason_category": "client_requested",
-            "request_reason": "Client asked.",
-            "ack_permanent": "on",
-            "ack_authorised": "on",
-            "ack_notify": "on",
-        })
-        er = ErasureRequest.objects.last()
-
-        # PM2 approves
-        self.client.login(username="pm2", password="testpass123")
-        resp = self.client.post(f"/erasure/{er.pk}/approve/", {
-            "program_id": self.prog.pk,
-            "review_notes": "Confirmed.",
-        })
-        self.assertEqual(resp.status_code, 302)
-        er.refresh_from_db()
-        self.assertEqual(er.status, "anonymised")
-        # Client record should still exist but be anonymised
-        cf = ClientFile.objects.get(pk=self.cf.pk)
-        self.assertTrue(cf.is_anonymised)
 
     def test_reject_via_post(self):
         er = ErasureRequest.objects.create(
@@ -1115,228 +1070,8 @@ class StuckRequestTests(TestCase):
 
 
 # ===========================================================================
-# NEW TESTS: Tiered erasure system
+# Codes, summaries, notices and lists
 # ===========================================================================
-
-@override_settings(FIELD_ENCRYPTION_KEY="ly6OqAlMm32VVf08PoPJigrLCIxGd_tW1-kfWhXxXj8=")
-class TierAvailabilityTests(TestCase):
-    """Test get_available_tiers() retention period logic."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.cf = ClientFile()
-        self.cf.first_name = "Test"
-        self.cf.last_name = "Client"
-        self.cf.save()
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_tiers_1_and_2_always_available(self):
-        result = get_available_tiers(self.cf)
-        self.assertTrue(result["anonymise"]["available"])
-        self.assertTrue(result["anonymise_purge"]["available"])
-
-    def test_tier_3_blocked_when_no_retention_set(self):
-        result = get_available_tiers(self.cf)
-        self.assertFalse(result["full_erasure"]["available"])
-        self.assertIn("No retention period", result["full_erasure"]["reason"])
-
-    def test_tier_3_blocked_when_retention_not_expired(self):
-        import datetime
-        self.cf.retention_expires = datetime.date(2030, 1, 1)
-        self.cf.save()
-        result = get_available_tiers(self.cf)
-        self.assertFalse(result["full_erasure"]["available"])
-        self.assertIn("not expired", result["full_erasure"]["reason"])
-
-    def test_tier_3_available_when_retention_expired(self):
-        import datetime
-        self.cf.retention_expires = datetime.date(2020, 1, 1)
-        self.cf.save()
-        result = get_available_tiers(self.cf)
-        self.assertTrue(result["full_erasure"]["available"])
-
-
-@override_settings(FIELD_ENCRYPTION_KEY="ly6OqAlMm32VVf08PoPJigrLCIxGd_tW1-kfWhXxXj8=")
-class Tier1AnonymiseTests(TestCase):
-    """Test Tier 1: PII removed, all records survive."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(username="staff", password="testpass123")
-        self.pm = User.objects.create_user(username="pm", password="testpass123")
-        self.prog = Program.objects.create(name="Program A", colour_hex="#10B981", status="active")
-        UserProgramRole.objects.create(user=self.pm, program=self.prog, role=ROLE_PROGRAM_MANAGER)
-
-        self.cf = ClientFile()
-        self.cf.first_name = "Jane"
-        self.cf.last_name = "Doe"
-        self.cf.record_id = "REC-T1"
-        self.cf.save()
-
-        ClientProgramEnrolment.objects.create(client_file=self.cf, program=self.prog, status="active")
-        Alert.objects.create(client_file=self.cf, content="Test alert")
-        ProgressNote.objects.create(client_file=self.cf, author=self.staff, author_program=self.prog)
-
-        grp = CustomFieldGroup.objects.create(title="Info")
-        self.fd = CustomFieldDefinition.objects.create(group=grp, name="Phone", input_type="text", is_sensitive=True)
-        cdv = ClientDetailValue.objects.create(client_file=self.cf, field_def=self.fd)
-        cdv.set_value("555-1234")
-        cdv.save()
-
-        self.er = ErasureRequest.objects.create(
-            client_file=self.cf,
-            client_pk=self.cf.pk,
-            client_record_id="REC-T1",
-            requested_by=self.staff,
-            requested_by_display="Staff",
-            reason_category="client_requested",
-            request_reason="Client request.",
-            data_summary=build_data_summary(self.cf),
-            programs_required=[self.prog.pk],
-            erasure_tier="anonymise",
-        )
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_client_record_survives(self):
-        execute_erasure(self.er, "127.0.0.1")
-        self.assertTrue(ClientFile.objects.filter(pk=self.cf.pk).exists())
-
-    def test_client_pii_blanked(self):
-        execute_erasure(self.er, "127.0.0.1")
-        cf = ClientFile.objects.get(pk=self.cf.pk)
-        self.assertEqual(cf._first_name_encrypted, b"")
-        self.assertEqual(cf._last_name_encrypted, b"")
-        self.assertEqual(cf._birth_date_encrypted, b"")
-
-    def test_client_is_anonymised_flag(self):
-        execute_erasure(self.er, "127.0.0.1")
-        cf = ClientFile.objects.get(pk=self.cf.pk)
-        self.assertTrue(cf.is_anonymised)
-
-    def test_client_record_id_replaced(self):
-        execute_erasure(self.er, "127.0.0.1")
-        cf = ClientFile.objects.get(pk=self.cf.pk)
-        self.assertEqual(cf.record_id, self.er.erasure_code)
-
-    def test_related_records_survive(self):
-        note_count = ProgressNote.objects.filter(client_file=self.cf).count()
-        alert_count = Alert.objects.filter(client_file=self.cf).count()
-        enrolment_count = ClientProgramEnrolment.objects.filter(client_file=self.cf).count()
-
-        execute_erasure(self.er, "127.0.0.1")
-
-        self.assertEqual(ProgressNote.objects.filter(client_file=self.cf).count(), note_count)
-        self.assertEqual(Alert.objects.filter(client_file=self.cf).count(), alert_count)
-        self.assertEqual(ClientProgramEnrolment.objects.filter(client_file=self.cf).count(), enrolment_count)
-
-    def test_sensitive_custom_fields_blanked(self):
-        execute_erasure(self.er, "127.0.0.1")
-        cdv = ClientDetailValue.objects.get(client_file=self.cf, field_def=self.fd)
-        self.assertEqual(cdv._value_encrypted, b"")
-
-    def test_erasure_request_status_anonymised(self):
-        execute_erasure(self.er, "127.0.0.1")
-        self.er.refresh_from_db()
-        self.assertEqual(self.er.status, "anonymised")
-        self.assertIsNotNone(self.er.completed_at)
-
-    def test_audit_log_created(self):
-        from apps.audit.models import AuditLog
-        execute_erasure(self.er, "127.0.0.1")
-        logs = AuditLog.objects.using("audit").filter(resource_type="client_erasure")
-        self.assertTrue(logs.exists())
-        log = logs.first()
-        self.assertIn("erasure_code", log.metadata)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY="ly6OqAlMm32VVf08PoPJigrLCIxGd_tW1-kfWhXxXj8=")
-class Tier2PurgeTests(TestCase):
-    """Test Tier 2: PII removed AND narrative content blanked."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(username="staff", password="testpass123")
-        self.prog = Program.objects.create(name="Program A", colour_hex="#10B981", status="active")
-
-        self.cf = ClientFile()
-        self.cf.first_name = "Jane"
-        self.cf.last_name = "Doe"
-        self.cf.record_id = "REC-T2"
-        self.cf.save()
-
-        ClientProgramEnrolment.objects.create(client_file=self.cf, program=self.prog, status="active")
-
-        # Create note with content
-        self.note = ProgressNote.objects.create(
-            client_file=self.cf, author=self.staff, author_program=self.prog,
-        )
-        self.note._notes_text_encrypted = enc_module.encrypt_field("Session went well.")
-        self.note._summary_encrypted = enc_module.encrypt_field("Good progress.")
-        self.note.save()
-
-        # Create alert with content
-        self.alert = Alert.objects.create(client_file=self.cf, content="Safety concern")
-
-        # Create event with content
-        from django.utils import timezone
-        self.event = Event.objects.create(
-            client_file=self.cf, title="Meeting", description="Discussed goals",
-            start_timestamp=timezone.now(),
-        )
-
-        self.er = ErasureRequest.objects.create(
-            client_file=self.cf,
-            client_pk=self.cf.pk,
-            client_record_id="REC-T2",
-            requested_by=self.staff,
-            requested_by_display="Staff",
-            reason_category="client_requested",
-            request_reason="Client request.",
-            data_summary=build_data_summary(self.cf),
-            programs_required=[self.prog.pk],
-            erasure_tier="anonymise_purge",
-        )
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_note_content_blanked(self):
-        execute_erasure(self.er, "127.0.0.1")
-        self.note.refresh_from_db()
-        self.assertEqual(self.note._notes_text_encrypted, b"")
-        self.assertEqual(self.note._summary_encrypted, b"")
-
-    def test_alert_content_blanked(self):
-        execute_erasure(self.er, "127.0.0.1")
-        self.alert.refresh_from_db()
-        self.assertEqual(self.alert.content, "")
-
-    def test_event_text_blanked(self):
-        execute_erasure(self.er, "127.0.0.1")
-        self.event.refresh_from_db()
-        self.assertEqual(self.event.title, "")
-        self.assertEqual(self.event.description, "")
-
-    def test_note_record_survives(self):
-        execute_erasure(self.er, "127.0.0.1")
-        self.assertTrue(ProgressNote.objects.filter(pk=self.note.pk).exists())
-
-    def test_client_anonymised(self):
-        execute_erasure(self.er, "127.0.0.1")
-        cf = ClientFile.objects.get(pk=self.cf.pk)
-        self.assertTrue(cf.is_anonymised)
-        self.assertEqual(cf._first_name_encrypted, b"")
-
 
 @override_settings(FIELD_ENCRYPTION_KEY="ly6OqAlMm32VVf08PoPJigrLCIxGd_tW1-kfWhXxXj8=")
 class ErasureCodeTests(TestCase):
@@ -1490,7 +1225,6 @@ class EmailNotificationWarningTests(TestCase):
         resp = self.client.post(
             f"/participants/{self.cf.pk}/erase/",
             {
-                "erasure_tier": "anonymise",
                 "reason_category": "client_requested",
                 "request_reason": "Client asked to be forgotten.",
                 "ack_permanent": "on",

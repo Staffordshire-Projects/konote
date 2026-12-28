@@ -63,7 +63,7 @@ All data access is logged to a separate audit database.
 
 ### Q8. How is personal information deleted when no longer needed?
 
-**A:** KoNote includes a formal erasure workflow. A staff member or program manager requests erasure, and all program managers for the client's programs must approve. Upon approval, all personally identifiable information is permanently deleted — not just marked inactive. This includes the client record, all progress notes, outcome measurements, custom field values, and alerts. An audit record of the erasure is preserved (recording who requested it, who approved it, and counts of deleted records) but contains no personal information.
+**A:** KoNote includes a formal erasure workflow. A program manager requests erasure, and a manager of each of the client's programs must approve. After a 24-hour wait, during which it can be cancelled, the client's records are permanently deleted — not just marked inactive. This includes the client record, progress notes, outcome measurements, custom field values, alerts, registration forms and group memberships. Copies in backups disappear as the backups expire [30 days by default; state your agency's setting]. An audit record of the erasure is preserved (recording who requested it, who approved it, and counts of deleted records) but contains no personal information.
 
 ---
 

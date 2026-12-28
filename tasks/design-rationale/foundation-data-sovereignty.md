@@ -29,7 +29,7 @@ PIPEDA gives Canadians the right to see what information is held about them. The
 
 ### 3. Erasure Workflow
 
-Erasure uses a two-person process: a Program Manager requests it, an admin approves it. PII is stripped and the anonymised record is retained for aggregate statistics. The process is irreversible by design — this prevents accidental or coerced reversal. Once erasure is approved, no one (including KoNote developers, hosting administrators, or the agency itself) can reconstruct the individual's identity from remaining data. The two-person requirement prevents a single compromised or pressured account from erasing records to cover up harm.
+Erasure needs at least two people. A Program Manager requests; a manager of each of the client's programs approves, with an Admin standing in when the requester is the only manager. The requester cannot approve their own request. Everything about the person is then deleted; only record counts are kept. The process is irreversible by design — this prevents accidental or coerced reversal. Once erasure is approved, no one (including KoNote developers, hosting administrators, or the agency itself) can reconstruct the individual's identity from remaining data. The two-person requirement prevents a single compromised or pressured account from erasing records to cover up harm.
 
 ### 4. Consent as Ongoing
 

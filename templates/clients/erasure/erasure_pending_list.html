@@ -12,7 +12,27 @@
 <nav aria-label="{% trans 'Erasure request views' %}" style="margin-bottom: 1rem;">
     <a href="{% url 'erasure_pending_list' %}" class="nav-active outline" role="button">{% trans "Pending" %}</a>
     <a href="{% url 'erasure_history' %}" role="button" class="outline secondary">{% trans "History" %}</a>
+    {% if user_is_pm %}<a href="{% url 'erasure_former_clients' %}" role="button" class="outline secondary">{% blocktrans with term=term.client_plural %}Former {{ term }}{% endblocktrans %}</a>{% endif %}
 </nav>
+
+{% if scheduled_requests %}
+<section aria-labelledby="scheduled-heading">
+    <h2 id="scheduled-heading">{% trans "Approved, waiting to be deleted" %}</h2>
+    <ul>
+        {% for er in scheduled_requests %}
+        <li>
+            <a href="{% url 'erasure_request_detail' pk=er.pk %}">{{ er.erasure_code }}</a>:
+            {% if er.is_overdue %}
+            <span class="badge badge-danger">{% trans "Overdue" %}</span>
+            {% trans "Ask the person who looks after your server to check that the ops container is running." %}
+            {% else %}
+            {{ er.scheduled_execution_at|date:"Y-m-d H:i" }}
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 
 {% if pending_requests %}
 <figure>
@@ -21,7 +41,6 @@
             <tr>
                 <th scope="col">{% trans "Code" %}</th>
                 <th scope="col">{% trans "Record ID" %}</th>
-                <th scope="col">{% trans "Level" %}</th>
                 <th scope="col">{% trans "Requested By" %}</th>
                 <th scope="col">{% trans "Date" %}</th>
                 <th scope="col">{% trans "Approvals" %}</th>
@@ -35,7 +54,6 @@
             <tr>
                 <td>{{ er.erasure_code }}</td>
                 <td>{{ er.client_record_id|default:"—" }}</td>
-                <td><small>{{ er.get_erasure_tier_display }}</small></td>
                 <td>{{ er.requested_by_display }}</td>
                 <td>{{ er.requested_at|date:"Y-m-d" }}</td>
                 <td>

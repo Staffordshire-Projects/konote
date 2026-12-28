@@ -6,7 +6,6 @@ Covers:
   encrypted, not as readable text in the database.
 - The old plaintext columns are gone.
 - EventForm still creates and edits events correctly.
-- Erasure blanks every encrypted text field.
 - The data migration encrypts existing rows.
 """
 import importlib
@@ -19,7 +18,6 @@ from django.utils import timezone
 
 import konote.encryption as enc_module
 from apps.auth_app.models import User
-from apps.clients.erasure import _purge_narrative_content
 from apps.clients.models import ClientFile
 from apps.events.forms import EventForm
 from apps.events.models import Alert, AlertCancellationRecommendation, Event
@@ -159,19 +157,6 @@ class EncryptedEventAlertTextTest(TestCase):
         event.refresh_from_db()
         self.assertEqual(event.title, "New title")
         self.assertEqual(event.description, "")
-
-    def test_erasure_blanks_encrypted_text(self):
-        event, alert, rec = self._make_records()
-        _purge_narrative_content(self.client_file)
-        event.refresh_from_db()
-        alert.refresh_from_db()
-        rec.refresh_from_db()
-        self.assertEqual(event.title, "")
-        self.assertEqual(event.description, "")
-        self.assertEqual(alert.content, "")
-        self.assertEqual(alert.status_reason, "")
-        self.assertEqual(rec.assessment, "")
-        self.assertEqual(rec.review_note, "")
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)

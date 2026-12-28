@@ -4,6 +4,8 @@ from smtplib import SMTPException
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import F
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -11,20 +13,21 @@ from django.utils.translation import gettext as _
 
 from django.template.exceptions import TemplateDoesNotExist
 
-from apps.auth_app.decorators import requires_permission_global
+from apps.auth_app.decorators import requires_permission, requires_permission_global
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 from apps.events.models import Alert
+from apps.programs.access import get_blocked_client_ids
 from apps.programs.models import UserProgramRole
 
 from .erasure import (
     build_data_summary,
-    get_available_tiers,
+    get_deletion_block,
     get_required_programs,
     is_deadlocked,
     record_approval,
 )
 from .forms import ErasureApprovalForm, ErasureRejectForm, ErasureRequestForm
-from .models import ErasureRequest
+from .models import ClientFile, ErasureRequest, ServiceEpisode
 from .views import get_client_queryset
 
 logger = logging.getLogger(__name__)
@@ -49,6 +52,31 @@ def _get_user_pm_program_ids(user):
             user=user, role=ROLE_PROGRAM_MANAGER, status="active",
         ).values_list("program_id", flat=True)
     )
+
+
+def _is_involved(user, er):
+    """True for the requester and for managers whose approval is needed."""
+    return user == er.requested_by or bool(
+        set(er.programs_required or []) & set(_get_user_pm_program_ids(user))
+    )
+
+
+def _may_identify_client(user, er):
+    """True if the user may see who the request is about.
+
+    Administrators can follow a request by its code, but the name is only for
+    people involved in it, and never for someone blocked from the client.
+    """
+    return (
+        er.client_file is not None
+        and _is_involved(user, er)
+        and not get_blocked_client_ids(user).filter(client_file=er.client_file).exists()
+    )
+
+
+def _has_open_enrolment(client):
+    """True if the client's file can still be opened by their programs' staff."""
+    return client.enrolments.filter(status__in=ServiceEpisode.ACCESSIBLE_STATUSES).exists()
 
 
 def _get_visible_requests(user, status_filter=None):
@@ -87,27 +115,29 @@ def erasure_request_create(request, client_id):
     base_qs = get_client_queryset(request.user)
     client = get_object_or_404(base_qs, pk=client_id)
 
-    # Block if client is already anonymised
-    if client.is_anonymised:
-        messages.info(request, _("This %(term)s's data has already been anonymised.") % {"term": request.get_term("client").lower()})
-        return redirect("clients:client_detail", client_id=client.pk)
+    # A former client has no open enrolment, so the usual file check does not
+    # fit. The requester must manage a program whose approval is needed.
+    programs = get_required_programs(client)
+    if (
+        not set(programs) & set(_get_user_pm_program_ids(request.user))
+        or get_blocked_client_ids(request.user).filter(client_file=client).exists()
+    ):
+        return HttpResponseForbidden(_("You do not have access to this participant."))
 
     # Check for existing pending request
     existing = ErasureRequest.objects.filter(
-        client_file=client, status="pending",
+        client_file=client, status__in=["pending", "scheduled"],
     ).first()
     if existing:
         messages.info(request, _("An erasure request already exists for this %(term)s.") % {"term": request.get_term("client").lower()})
         return redirect("erasure_request_detail", pk=existing.pk)
 
-    available_tiers = get_available_tiers(client)
+    deletion_block = get_deletion_block(client)
     summary = build_data_summary(client)
 
     if request.method == "POST":
-        form = ErasureRequestForm(request.POST, available_tiers=available_tiers)
-        if form.is_valid():
-            programs = get_required_programs(client)
-
+        form = ErasureRequestForm(request.POST)
+        if form.is_valid() and not deletion_block:
             er = ErasureRequest.objects.create(
                 client_file=client,
                 client_pk=client.pk,
@@ -117,7 +147,7 @@ def erasure_request_create(request, client_id):
                 requested_by_display=request.user.get_display_name(),
                 reason_category=form.cleaned_data["reason_category"],
                 request_reason=form.cleaned_data["request_reason"],
-                erasure_tier=form.cleaned_data["erasure_tier"],
+                erasure_tier="full_erasure",
                 programs_required=programs,
             )
 
@@ -138,17 +168,51 @@ def erasure_request_create(request, client_id):
                 )
             return redirect("erasure_request_detail", pk=er.pk)
     else:
-        form = ErasureRequestForm(available_tiers=available_tiers)
+        form = ErasureRequestForm()
 
-    active_alerts = Alert.objects.filter(client_file=client, status="default")
+    active_alert_count = Alert.objects.filter(client_file=client, status="default").count()
 
     return render(request, "clients/erasure/erasure_request_form.html", {
         "client": client,
         "form": form,
         "data_summary": summary,
-        "active_alerts": active_alerts,
-        "available_tiers": available_tiers,
+        "active_alert_count": active_alert_count,
+        "deletion_block": deletion_block,
+        "file_is_open": _has_open_enrolment(client),
         "nav_active": "clients",
+    })
+
+
+# --- Former clients (PM only) ---
+
+@login_required
+@requires_permission_global("erasure.manage")
+def former_client_list(request):
+    """List people who have left every program, so their files can be deleted.
+
+    Their files no longer open under /participants/. Managers see only people
+    who were last in a program they manage, with those past their retention
+    date first.
+    """
+    pm_program_ids = set(_get_user_pm_program_ids(request.user))
+    clients = (
+        get_client_queryset(request.user)
+        .filter(enrolments__program_id__in=pm_program_ids)
+        .exclude(pk__in=ClientFile.objects.filter(
+            enrolments__status__in=[*ServiceEpisode.ACCESSIBLE_STATUSES, "planned", "waitlist"],
+        ).values("pk"))
+        .exclude(pk__in=get_blocked_client_ids(request.user))
+        .exclude(erasure_requests__status__in=["pending", "scheduled"])
+        .exclude(merges_archived__isnull=False)  # Deleted with the file they were merged into
+        .distinct()
+        .order_by(F("retention_expires").asc(nulls_last=True), "pk")
+    )
+    page = Paginator(clients, 50).get_page(request.GET.get("page"))
+    for client in page:
+        client.deletion_block = get_deletion_block(client)
+    return render(request, "clients/erasure/former_client_list.html", {
+        "page": page,
+        "nav_active": "admin",
     })
 
 
@@ -168,7 +232,12 @@ def erasure_pending_list(request):
         er.is_stuck = is_deadlocked(er)
         er.days_pending = (now - er.requested_at).days
 
+    # Approved deletions wait 24 hours; one still here long after needs help
+    scheduled = _get_visible_requests(request.user, status_filter="scheduled")
+
     return render(request, "clients/erasure/erasure_pending_list.html", {
+        "user_is_pm": bool(_get_user_pm_program_ids(request.user)),
+        "scheduled_requests": scheduled,
         "pending_requests": pending,
         "nav_active": "admin",
     })
@@ -183,6 +252,9 @@ def erasure_request_detail(request, pk):
         return HttpResponseForbidden(_("Access denied."))
 
     er = get_object_or_404(ErasureRequest, pk=pk)
+    if not request.user.is_admin and not _is_involved(request.user, er):
+        return HttpResponseForbidden(_("You do not have access to this request."))
+    may_identify = _may_identify_client(request.user, er)
 
     # Build per-program approval status
     from apps.programs.models import Program
@@ -214,10 +286,11 @@ def erasure_request_detail(request, pk):
 
     # Current data counts (if client still exists)
     current_summary = None
-    active_alerts = []
+    active_alert_count = 0
     if er.client_file:
         current_summary = build_data_summary(er.client_file)
-        active_alerts = Alert.objects.filter(client_file=er.client_file, status="default")
+        active_alert_count = Alert.objects.filter(
+            client_file=er.client_file, status="default").count()
 
     # Deadlock check — admin fallback
     deadlocked = is_deadlocked(er)
@@ -233,12 +306,14 @@ def erasure_request_detail(request, pk):
         "er": er,
         "program_status": program_status,
         "current_summary": current_summary,
-        "active_alerts": active_alerts,
+        "active_alert_count": active_alert_count,
+        "may_identify": may_identify,
+        "may_open_file": may_identify and _has_open_enrolment(er.client_file),
         "deadlocked": deadlocked,
         "admin_can_approve": admin_can_approve,
         "approval_form": approval_form,
         "reject_form": reject_form,
-        "can_download_receipt": er.status == "pending" and er.client_file is not None,
+        "can_download_receipt": er.status in ("pending", "scheduled") and may_identify,
         "receipt_not_downloaded": er.status == "pending" and er.receipt_downloaded_at is None,
         "days_pending": days_pending,
         "nav_active": "admin",
@@ -248,7 +323,7 @@ def erasure_request_detail(request, pk):
 # --- Approve (PM+ or admin fallback) ---
 
 @login_required
-@requires_permission_global("erasure.manage")
+@requires_permission("erasure.manage", allow_admin=True)  # The view checks who may act
 def erasure_approve(request, pk):
     """Record approval for a program within an erasure request."""
     if request.method != "POST":
@@ -272,6 +347,8 @@ def erasure_approve(request, pk):
 
     if program.pk not in user_pm_ids and not is_admin_fb:
         return HttpResponseForbidden(_("You are not a program manager for this program."))
+    if get_blocked_client_ids(request.user).filter(client_file=er.client_file).exists():
+        return HttpResponseForbidden(_("You cannot approve this request."))
 
     form = ErasureApprovalForm(request.POST)
     if not form.is_valid():
@@ -291,11 +368,8 @@ def erasure_approve(request, pk):
         return redirect("erasure_request_detail", pk=pk)
 
     if executed:
-        email_sent = _notify_erasure_completed(er, request)
-        if er.erasure_tier == "full_erasure":
-            messages.success(request, _("All approvals received. %(term)s data is scheduled for permanent erasure in 24 hours. You can cancel during this period.") % {"term": request.get_term("client")})
-        else:
-            messages.success(request, _("All approvals received. %(term)s data has been anonymised.") % {"term": request.get_term("client")})
+        email_sent = _notify_erasure_scheduled(er, request)
+        messages.success(request, _("All approvals received. %(term)s data is scheduled for permanent erasure in 24 hours. You can cancel during this period.") % {"term": request.get_term("client")})
         if not email_sent:
             messages.warning(
                 request,
@@ -411,6 +485,7 @@ def erasure_history(request):
     page_obj = paginator.get_page(page_number)
 
     return render(request, "clients/erasure/erasure_history.html", {
+        "user_is_pm": bool(_get_user_pm_program_ids(request.user)),
         "erasure_requests": page_obj,
         "page_obj": page_obj,
         "nav_active": "admin",
@@ -430,14 +505,10 @@ def erasure_receipt_pdf(request, pk):
     """
     er = get_object_or_404(ErasureRequest, pk=pk)
 
-    # Scope access: only involved PMs, requester, or admins
-    user_pm_ids = set(_get_user_pm_program_ids(request.user))
-    is_involved = (
-        request.user == er.requested_by
-        or bool(set(er.programs_required) & user_pm_ids)
-        or request.user.is_admin
-    )
-    if not is_involved:
+    # The receipt names the client, so only people involved may have it
+    if not _is_involved(request.user, er) or (
+        er.client_file and not _may_identify_client(request.user, er)
+    ):
         return HttpResponseForbidden(_("You do not have access to this receipt."))
 
     from apps.reports.pdf_utils import is_pdf_available, render_pdf
@@ -516,7 +587,6 @@ def _notify_pms_erasure_request(erasure_request, request):
         "erasure_request": erasure_request,
         "requester_name": erasure_request.requested_by_display,
         "erasure_code": erasure_request.erasure_code,
-        "erasure_tier_display": erasure_request.get_erasure_tier_display(),
         "review_url": review_url,
     }
 
@@ -551,8 +621,8 @@ def _notify_pms_erasure_request(erasure_request, request):
         return False
 
 
-def _notify_erasure_completed(erasure_request, request):
-    """Email all involved parties that erasure has been completed."""
+def _notify_erasure_scheduled(erasure_request, request):
+    """Email everyone involved that the deletion is approved and can still be cancelled."""
     from django.core.mail import send_mail
 
     # Collect all involved users: requester + all approvers
@@ -568,22 +638,16 @@ def _notify_erasure_completed(erasure_request, request):
 
     code = erasure_request.erasure_code
     term = request.get_term("client")
-    record_ref = erasure_request.client_record_id or _("%(term)s #%(pk)s") % {"term": term, "pk": erasure_request.client_pk}
-    tier_label = erasure_request.get_erasure_tier_display()
-
-    if erasure_request.erasure_tier == "full_erasure":
-        subject = _("%(term)s Data Erased — %(code)s") % {"term": term, "code": code}
-        action_desc = _("%(term)s data has been permanently erased.") % {"term": term}
-    else:
-        subject = _("%(term)s Data Anonymised — %(code)s") % {"term": term, "code": code}
-        action_desc = _("%(term)s data has been anonymised.") % {"term": term}
+    subject = _("%(term)s Data Deletion Approved — %(code)s") % {"term": term, "code": code}
+    action_desc = _(
+        "%(term)s data will be permanently deleted in 24 hours. "
+        "A program manager or administrator can cancel before then."
+    ) % {"term": term}
 
     body = (
         action_desc
         + "\n\n"
         + _("Erasure code: %(code)s") % {"code": code}
-        + "\n"
-        + _("Erasure level: %(tier)s") % {"tier": tier_label}
         + "\n"
         + _("Reason: %(category)s — %(reason)s") % {
             "category": erasure_request.get_reason_category_display(),
@@ -593,8 +657,6 @@ def _notify_erasure_completed(erasure_request, request):
         + _("Requested by: %(name)s") % {"name": erasure_request.requested_by_display}
         + "\n"
         + _("All program manager approvals were received.")
-        + "\n\n"
-        + _("This action cannot be undone.")
     )
 
     try:
@@ -605,13 +667,13 @@ def _notify_erasure_completed(erasure_request, request):
         return True
     except SMTPException:
         logger.warning(
-            "SMTP error sending erasure completion notification for request %s",
+            "SMTP error sending erasure approval notification for request %s",
             erasure_request.pk, exc_info=True,
         )
         return False
     except Exception:
         logger.warning(
-            "Unexpected error sending erasure completion notification for request %s",
+            "Unexpected error sending erasure approval notification for request %s",
             erasure_request.pk, exc_info=True,
         )
         return False
@@ -657,16 +719,18 @@ def _notify_requester_rejection(erasure_request, rejecting_user, review_notes):
         return False
 
 
-# --- Cancel scheduled Tier 3 erasure ---
+# --- Cancel an approved deletion ---
 
 @login_required
-@requires_permission_global("erasure.manage")
+@requires_permission("erasure.manage", allow_admin=True)  # The view checks who may act
 def erasure_cancel_scheduled(request, pk):
-    """Cancel a scheduled Tier 3 erasure during the 24-hour safety window."""
+    """Cancel an approved deletion that has not run yet."""
     if request.method != "POST":
         return redirect("erasure_request_detail", pk=pk)
 
     er = get_object_or_404(ErasureRequest, pk=pk)
+    if not request.user.is_admin and not _is_involved(request.user, er):
+        return HttpResponseForbidden(_("You cannot cancel this request."))
 
     if er.status != "scheduled":
         messages.error(request, _("This erasure cannot be cancelled — it is not in scheduled status."))
@@ -675,6 +739,9 @@ def erasure_cancel_scheduled(request, pk):
     er.status = "cancelled"
     er.scheduled_execution_at = None
     er.save(update_fields=["status", "scheduled_execution_at"])
+    if er.client_file:
+        er.client_file.erasure_requested = False
+        er.client_file.save(update_fields=["erasure_requested"])
 
     from .erasure import _log_audit
     _log_audit(

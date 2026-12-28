@@ -1048,6 +1048,8 @@ MIDDLEWARE = [
 
 ```
 /erasure/                                           GET         Pending erasure requests
+/erasure/former/                                    GET         Former clients whose files can be deleted
+/erasure/request/<id>/                              GET, POST   Create erasure request (also for former clients)
 /erasure/history/                                   GET         Erasure history
 /erasure/<id>/                                      GET         Erasure request detail
 /erasure/<id>/approve/                              POST        Approve erasure

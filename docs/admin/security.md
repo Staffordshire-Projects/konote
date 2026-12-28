@@ -297,7 +297,7 @@ KoNote intentionally **does not allow deleting participants through normal use**
 | Participant leaves program | **Discharge** them -- status changes to "Discharged" |
 | Participant no longer active | Set status to **"Inactive"** |
 | Entered by mistake | Mark as "Inactive" and add a note explaining the error |
-| Participant requests data deletion (PIPEDA/GDPR) | Use the **Erase Client Data** workflow on the participant detail page. Requires multi-PM approval. See `docs/security-operations.md#erasure-workflow-security`. |
+| Participant requests data deletion (PIPEDA/GDPR) | Use **Request Irreversible Data Erasure** on the participant's Info tab. Requires multi-PM approval. See `docs/security-architecture.md#6-erasure-workflow`. |
 
 Discharged and inactive participants:
 - Do not appear in active participant lists
@@ -305,22 +305,23 @@ Discharged and inactive participants:
 - Keep all notes, plans, and events intact
 - Can be reactivated if the participant returns
 
-**Exception -- legally required erasure:** For PIPEDA/GDPR right-to-erasure requests, KoNote provides a formal erasure workflow. This requires approval from all program managers for the participant's enrolled programs, permanently deletes the participant's data, and preserves an audit record with record counts only (no PII). See `docs/security-operations.md#erasure-workflow-security` for the full state machine and invariants.
+**Exception -- legally required erasure:** For PIPEDA/GDPR right-to-erasure requests, KoNote provides a formal erasure workflow. This requires approval from all program managers for the participant's enrolled programs, permanently deletes the participant's data after a 24-hour wait, and preserves an audit record with record counts only (no PII). See `docs/security-architecture.md#6-erasure-workflow` for the full state machine and invariants.
 
 ### GDPR/PIPEDA Right to Erasure
 
 Some privacy regulations require the ability to permanently delete personal data upon request.
 
-**How it works:** Any staff member can request erasure from a participant's detail page. The request then requires approval from a program manager in each of the participant's enrolled programs. Once all approvals are received, the participant's data is permanently deleted and an audit record is preserved.
+**How it works:** A manager of one of the participant's programs requests it. A manager of each of the participant's programs must approve; the person asking cannot approve their own request. If nobody else can, an administrator approves. The file is deleted 24 hours after the last approval, and an audit record is kept.
 
 **Steps:**
-1. Navigate to the participant's detail page and click **Erase Client Data**
+1. Open the participant's Info tab and choose **Request Irreversible Data Erasure**. For someone who has left all their programs, go to **Manage > Erase Participant Data > Former Participants**
 2. Select a reason category and provide details (do not include participant names)
 3. Submit the request -- program managers are notified by email
 4. Each relevant program manager reviews and approves or rejects
-5. Once all approvals are received, the data is permanently erased
+5. Once all approvals are received, the deletion is scheduled for 24 hours later. Until then a program manager or administrator can cancel it
+6. The ops container deletes the file. If a deletion is marked **Overdue**, check that this container is running
 
-**Important:** This action cannot be undone. Recovery requires a database backup. All erasure requests, approvals, and deletions are logged in the audit trail for PIPEDA compliance.
+**Important:** This action cannot be undone. Everything about the person is deleted, including from reports. Copies in backups disappear as the backups expire (30 days by default). If you restore an older backup, repeat any deletions made since it was taken. A file cannot be deleted before its retention date. All erasure requests, approvals, and deletions are logged in the audit trail for PIPEDA compliance.
 
 ---
 
