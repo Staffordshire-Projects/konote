@@ -125,9 +125,9 @@
 
         <p>{% trans "KoNote supports formal data erasure requests in compliance with PIPEDA:" %}</p>
         <ul>
-            <li>{% blocktrans with client=term.client %}Any staff member can initiate an erasure request for a {{ client }}{% endblocktrans %}</li>
+            <li>{% blocktrans with client=term.client %}A program manager makes the erasure request for a {{ client }}{% endblocktrans %}</li>
             <li>{% blocktrans with client=term.client program_plural=term.program_plural %}All program managers for that {{ client }}'s {{ program_plural }} must approve the request{% endblocktrans %}</li>
-            <li>{% blocktrans with client=term.client %}Once approved, all {{ client }} data is permanently and irreversibly deleted{% endblocktrans %}</li>
+            <li>{% blocktrans with client=term.client %}24 hours after approval, all {{ client }} data is permanently deleted. Copies in backups disappear as the backups expire.{% endblocktrans %}</li>
             <li>{% trans "The audit trail records that an erasure occurred, but no personal information is retained" %}</li>
         </ul>
     </section>

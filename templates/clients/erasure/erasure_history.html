@@ -12,6 +12,7 @@
 <nav aria-label="{% trans 'Erasure request views' %}" style="margin-bottom: 1rem;">
     <a href="{% url 'erasure_pending_list' %}" role="button" class="outline secondary">{% trans "Pending" %}</a>
     <a href="{% url 'erasure_history' %}" class="nav-active outline" role="button">{% trans "History" %}</a>
+    {% if user_is_pm %}<a href="{% url 'erasure_former_clients' %}" role="button" class="outline secondary">{% blocktrans with term=term.client_plural %}Former {{ term }}{% endblocktrans %}</a>{% endif %}
 </nav>
 
 {% if erasure_requests %}
@@ -21,7 +22,6 @@
             <tr>
                 <th scope="col">{% trans "Code" %}</th>
                 <th scope="col">{% trans "Record ID" %}</th>
-                <th scope="col">{% trans "Level" %}</th>
                 <th scope="col">{% trans "Requested By" %}</th>
                 <th scope="col">{% trans "Date" %}</th>
                 <th scope="col">{% trans "Status" %}</th>
@@ -34,7 +34,6 @@
             <tr>
                 <td>{{ er.erasure_code }}</td>
                 <td>{{ er.client_record_id|default:"—" }}</td>
-                <td><small>{{ er.get_erasure_tier_display }}</small></td>
                 <td>{{ er.requested_by_display }}</td>
                 <td>{{ er.requested_at|date:"Y-m-d" }}</td>
                 <td>

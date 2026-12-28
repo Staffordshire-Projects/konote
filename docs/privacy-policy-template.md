@@ -303,13 +303,15 @@ We do not use:
 
 KoNote supports formal data erasure requests in compliance with PIPEDA:
 
-1. **Request** — Any staff member can initiate an erasure request for a client
+1. **Request** — A manager of one of the client's programs makes the erasure request
 2. **Approval** — All program managers for that client's programs must approve the request
-3. **Execution** — Once approved, all client data is permanently and irreversibly deleted, including:
+3. **Execution** — Once approved, and after a 24-hour wait during which it can be cancelled, all client data is permanently and irreversibly deleted, including:
    - Client profile and contact information
    - All notes, plans, events, and alerts
    - All metric recordings and custom field values
-   - Program enrolment records
+   - Program enrolment records, registration forms and group memberships
+
+   Copies in backups disappear as the backups expire, [30] days later.
 4. **Audit Trail** — The audit log records that an erasure occurred (date, who requested, who approved) but retains no personal information about the erased client
 
 Self-approval is prevented — the person requesting erasure cannot also be the sole approver. A single rejection from any program manager cancels the entire request.

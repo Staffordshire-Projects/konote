@@ -12,15 +12,13 @@ from django.utils import timezone
 
 from apps.admin_settings.models import FeatureToggle
 from apps.auth_app.models import User
-from apps.clients.erasure import build_data_summary, _anonymise_client_pii, _purge_narrative_content
+from apps.clients.erasure import build_data_summary, _delete_client_records
 from apps.clients.merge import execute_merge
 from apps.clients.models import ClientFile
 from apps.portal.models import (
-    CorrectionRequest,
     ParticipantJournalEntry,
     ParticipantMessage,
     ParticipantUser,
-    StaffPortalNote,
 )
 import konote.encryption as enc_module
 
@@ -234,37 +232,12 @@ class ErasurePortalTests(TestCase):
         self.assertEqual(summary["portal_journal_entries"], 1)
         self.assertEqual(summary["portal_messages"], 1)
 
-    def test_purge_blanks_portal_content(self):
-        """_purge_narrative_content should blank portal encrypted content."""
-        _purge_narrative_content(self.client_file)
-        entry = ParticipantJournalEntry.objects.get(client_file=self.client_file)
-        self.assertEqual(entry._content_encrypted, b"")
-        msg = ParticipantMessage.objects.get(client_file=self.client_file)
-        self.assertEqual(msg._content_encrypted, b"")
-
-    def test_anonymise_deactivates_portal_account(self):
-        """_anonymise_client_pii should deactivate and scrub the portal account."""
-        _anonymise_client_pii(self.client_file, "ER-TEST-001")
-        self.participant.refresh_from_db()
-        self.assertFalse(self.participant.is_active)
-        self.assertEqual(self.participant._email_encrypted, b"")
-        self.assertEqual(self.participant._totp_secret_encrypted, b"")
-        self.assertEqual(self.participant.display_name, "[Anonymised]")
-        self.assertTrue(self.participant.email_hash.startswith("anonymised-"))
-        self.assertEqual(self.participant.password, "")
-        self.assertEqual(self.participant.password_reset_token_hash, "")
-
-    def test_anonymise_two_accounts_no_unique_clash(self):
-        """Anonymising two clients with portal accounts should not raise IntegrityError."""
-        client2 = ClientFile.objects.create(record_id="ERASE-002", status="active")
-        ParticipantUser.objects.create_participant(
-            email="erase2@example.com",
-            client_file=client2,
-            display_name="Erase Test 2",
-            password="TestPass123!",
-        )
-        _anonymise_client_pii(self.client_file, "ER-TEST-001")
-        _anonymise_client_pii(client2, "ER-TEST-002")  # Should not raise
+    def test_deletion_removes_portal_account_and_content(self):
+        """Deleting the file takes the portal account and its content with it."""
+        _delete_client_records(self.client_file)
+        self.assertFalse(ParticipantUser.objects.filter(pk=self.participant.pk).exists())
+        self.assertFalse(ParticipantJournalEntry.objects.exists())
+        self.assertFalse(ParticipantMessage.objects.exists())
 
 
 @override_settings(

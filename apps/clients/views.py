@@ -1145,7 +1145,7 @@ def _build_client_detail_base_context(request, client, *, active_tab):
 
     from .models import ErasureRequest
     pending_erasure = ErasureRequest.objects.filter(
-        client_file=client, status="pending",
+        client_file=client, status__in=["pending", "scheduled"],
     ).exists()
 
     return {

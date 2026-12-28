@@ -184,36 +184,37 @@ Both are verified as present by `KoNote.E002` and by `ConfigurationDriftTest` in
 ### State Machine
 
 ```
-Request created (by staff+)
-  -> Pending approval (all PMs for client's programs notified by email)
-    -> Each PM: approve or reject
-      -> If any PM rejects -> Request rejected (all parties notified)
-      -> If all PMs approve -> Erasure executed
-        -> RegistrationSubmission PII scrubbed
-        -> ClientFile CASCADE deleted (notes, plans, events, alerts, enrolments, metrics, custom fields)
-        -> ErasureRequest updated (status=approved, client_file=NULL)
-        -> Audit log written (counts only, no PII)
-        -> All parties notified by email
+Request created (by a manager of one of the client's programs)
+  -> Pending approval (managers of the client's programs notified by email)
+    -> Each manager: approve or reject
+      -> If any manager rejects -> Request rejected (requester notified)
+      -> If all approve -> Scheduled for 24 hours later (all notified; can be cancelled)
+        -> ops container runs execute_pending_erasures every hour
+          -> Audit log written (counts only)
+          -> Everything about the client deleted
+          -> ErasureRequest updated (status=approved, client_file=NULL, record number blank)
 ```
 
-### Erasure Tiers
+### What Is Deleted
 
-The system supports three tiers of erasure, determined at request time:
+There is one kind of deletion. Everything linked to the client file goes with it: notes, plans, metrics, events, alerts, messages, enrolments, custom fields and portal account. So do records that a plain delete would leave behind: registration submissions, group and circle memberships, circles left with no participant, merged duplicate files, and exports of that person waiting to be downloaded.
 
-| Tier | Name | What Happens | When Available |
-|------|------|-------------|----------------|
-| 1 | Anonymise | Strip all PII, keep service records intact | Always |
-| 2 | Anonymise + Purge | Strip PII and blank all narrative content | Always |
-| 3 | Full Erasure | CASCADE delete (only tombstone survives) | After retention period expires |
+Copies in backups disappear as the backups expire (`BACKUP_RETENTION_DAYS`, 30 by default). If a backup is restored, any deletion made after it was taken must be repeated.
+
+A file whose retention date is in the future cannot be deleted. A file with no retention date can be; the form asks the manager to check the agency's policy.
+
+Former clients' files do not open under `/participants/`. Managers of a program they were in find them under **Former participants** on the erasure pages.
 
 ### Key Invariants
 
 - **Self-approval prevention:** Requester cannot self-approve their own erasure request. Enforced in `record_approval()` in `apps/clients/erasure.py`.
 - **Single rejection rule:** One rejection = entire request rejected.
 - **Deadlock detection:** If the requester is the only active PM for all remaining unapproved programs, `is_deadlocked()` returns `True`. An admin can then approve as a fallback.
-- **Non-destructive audit:** `ErasureRequest` survives deletion via `on_delete=SET_NULL`. It stores `client_pk`, `client_record_id`, `data_summary` (record counts only), `programs_required`, and `requested_by_display`.
+- **Non-destructive audit:** `ErasureRequest` survives deletion via `on_delete=SET_NULL`. It keeps `client_pk`, `data_summary` (record counts, program names and dates), `programs_required`, and `requested_by_display`.
 - **Audit-first execution:** The audit log entry is written before the data is deleted. If audit logging fails, erasure does not proceed.
 - **What auditors see after erasure:** `ErasureRequest` record with reason, all `ErasureApproval` records (who, when, which program), and `data_summary` with record counts -- no PII.
+- **Who sees the name:** Only managers whose approval is needed and the requester, and never someone blocked from the client. Administrators follow a request by its code.
+- **Overdue deletions:** A deletion that has not run two hours after its time is marked overdue on the erasure pages and counted in the menu badge. A failure is also sent to `ALERT_WEBHOOK_URL`.
 - **Email notifications:** Best-effort (failures are logged but do not block erasure).
 - **Concurrency control:** `record_approval()` uses `select_for_update()` to prevent concurrent double-execution of the same erasure.
 
@@ -221,7 +222,9 @@ The system supports three tiers of erasure, determined at request time:
 
 | File | Purpose |
 |------|---------|
-| `apps/clients/erasure.py` | Core erasure logic: tier dispatch, PII scrubbing, cascade deletion, deadlock detection |
+| `apps/clients/erasure.py` | Core logic: approvals, scheduling, deletion, deadlock detection |
+| `apps/clients/management/commands/execute_pending_erasures.py` | Deletes files whose 24-hour wait is over |
+| `scripts/ops-app-tasks.sh` | Runs that command every hour from the ops container |
 | `apps/clients/erasure_views.py` | Request creation, approval, and rejection views |
 | `apps/clients/models.py` | `ErasureRequest` and `ErasureApproval` models |
 

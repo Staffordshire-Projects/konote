@@ -563,7 +563,7 @@ Add these to your `.env` file for enhanced monitoring:
 # then paste the URL here.
 HEALTHCHECK_PING_URL=https://hc-ping.com/your-uuid-here
 
-# Alert webhook — get notified on backup failure or disk warnings.
+# Alert webhook — get notified on backup failure, failed deletions or disk warnings.
 # Works with ntfy.sh (free), Slack, or UptimeRobot push monitors.
 ALERT_WEBHOOK_URL=https://ntfy.sh/your-topic
 
@@ -586,6 +586,14 @@ sudo docker compose logs --tail 20 ops
 ```
 
 You should see the crontab schedule and "Ops sidecar ready. Starting crond."
+
+This container also deletes client files whose deletion was approved 24 hours earlier. If it stops, approved deletions wait and are marked **Overdue** in KoNote. To check that it can reach the application:
+
+```bash
+sudo docker compose exec ops /usr/local/bin/ops-app-tasks.sh
+```
+
+This deletes any files that are already due. It should end with a line such as "Executed 0 pending erasure(s)."
 
 ### Disaster recovery: restoring from a backup
 

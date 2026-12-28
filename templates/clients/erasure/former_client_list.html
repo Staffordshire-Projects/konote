@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktrans with term=term.client_plural %}Former {{ term }}{% endblocktrans %}{% endblock %}
+
+{% block content %}
+<hgroup>
+    <h1>{% blocktrans with term=term.client_plural %}Former {{ term }}{% endblocktrans %}</h1>
+    <p>{% trans "People who have left all their programs, including one you manage. Delete a file once your agency no longer has to keep it." %}</p>
+</hgroup>
+
+<nav aria-label="{% trans 'Erasure request views' %}" style="margin-bottom: 1rem;">
+    <a href="{% url 'erasure_pending_list' %}" role="button" class="outline secondary">{% trans "Pending" %}</a>
+    <a href="{% url 'erasure_history' %}" role="button" class="outline secondary">{% trans "History" %}</a>
+    <a href="{% url 'erasure_former_clients' %}" class="nav-active outline" role="button" aria-current="page">{% blocktrans with term=term.client_plural %}Former {{ term }}{% endblocktrans %}</a>
+</nav>
+
+{% if page.object_list %}
+<figure>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">{% trans "Name" %}</th>
+                <th scope="col">{% trans "Record ID" %}</th>
+                <th scope="col">{% trans "Keep until" %}</th>
+                <th scope="col">{% trans "Action" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in page %}
+            <tr>
+                <td>{{ client }}</td>
+                <td>{{ client.record_id|default:"—" }}</td>
+                <td>{% if client.retention_expires %}{{ client.retention_expires|date:"Y-m-d" }}{% else %}{% trans "No date set" %}{% endif %}</td>
+                <td>{% if client.deletion_block %}{% trans "Must still be kept" %}{% else %}<a href="{% url 'erasure_request_create' client_id=client.pk %}" aria-label="{% blocktrans with name=client %}Request deletion for {{ name }}{% endblocktrans %}">{% trans "Request deletion" %}</a>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</figure>
+{% if page.has_other_pages %}
+<nav aria-label="{% trans 'Pages' %}">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% trans "Previous" %}</a>{% endif %}
+    {{ page.number }} / {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% trans "Next" %}</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p role="status">{% trans "There are none right now." %}</p>
+{% endif %}
+{% endblock %}

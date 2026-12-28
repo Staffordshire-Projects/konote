@@ -1,4 +1,6 @@
 """Client file and custom field models."""
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -917,6 +919,9 @@ class ErasureRequest(models.Model):
     Stores enough non-PII metadata to serve as a permanent audit record.
     """
 
+    # The deletion job runs every hour, so allow it two tries
+    OVERDUE_AFTER = timedelta(hours=2)
+
     STATUS_CHOICES = [
         ("pending", _("Pending Approval")),
         ("anonymised", _("Approved — Data Anonymised")),
@@ -971,8 +976,8 @@ class ErasureRequest(models.Model):
 
     # Erasure tier and tracking code
     erasure_tier = models.CharField(
-        max_length=20, choices=TIER_CHOICES, default="anonymise",
-        help_text="Level of data erasure: anonymise (default), purge notes, or full delete.",
+        max_length=20, choices=TIER_CHOICES, default="full_erasure",
+        help_text="New requests are always full deletions. The other values are kept for history.",
     )
     erasure_code = models.CharField(
         max_length=20, unique=True, blank=True, default="",
@@ -998,6 +1003,15 @@ class ErasureRequest(models.Model):
         app_label = "clients"
         db_table = "erasure_requests"
         ordering = ["-requested_at"]
+
+    @property
+    def is_overdue(self):
+        """True when an approved deletion should have run by now and has not."""
+        return (
+            self.status == "scheduled"
+            and self.scheduled_execution_at is not None
+            and self.scheduled_execution_at < timezone.now() - self.OVERDUE_AFTER
+        )
 
     def save(self, *args, **kwargs):
         if not self.erasure_code:

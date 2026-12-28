@@ -9,25 +9,22 @@
     <p>
         {% if er.client_record_id %}{{ er.client_record_id }} — {% endif %}
         <span class="badge badge-{{ er.status }}">{{ er.get_status_display }}</span>
-        — {{ er.get_erasure_tier_display }}
     </p>
 </hgroup>
 
 {% if er.status == "pending" %}
 <article aria-label="{% trans 'Erasure consequence' %}" style="border-left: 4px solid var(--kn-danger-fg); background: var(--kn-danger-bg);">
     <p>
-    {% if er.erasure_tier == "anonymise" %}
-    {% trans "Their name and contact details will be blanked. Anonymous service records stay in reports. This cannot be undone." %}
-    {% elif er.erasure_tier == "anonymise_purge" %}
-    {% trans "All individual information will be removed. Only anonymous counts remain in reports. This cannot be undone." %}
-    {% elif er.erasure_tier == "full_erasure" %}
+    {% if er.erasure_tier == "full_erasure" %}
     {% trans "Everything about this person will be permanently deleted, including from reports. This cannot be undone." %}
+    {% else %}
+    {% trans "This request uses an option that is no longer offered. Cancel it and make a new request." %}
     {% endif %}
     </p>
 </article>
 {% endif %}
 
-{% if receipt_not_downloaded %}
+{% if receipt_not_downloaded and may_identify %}
 <article aria-label="{% trans 'Receipt warning' %}" style="border-left: 4px solid var(--kn-warning-fg); background: var(--kn-warning-bg);">
     <strong>{% trans "PDF receipt has not been downloaded." %}</strong>
     {% trans "Download the PDF receipt before approving. Once erased, client details cannot be recovered from the system." %}
@@ -37,6 +34,9 @@
 {% if er.status == "scheduled" %}
 <article aria-label="{% trans 'Scheduled erasure notice' %}" style="border-left: 4px solid var(--kn-warning-fg); background: var(--kn-warning-bg);">
     <strong>{% trans "Scheduled for Permanent Erasure" %}</strong>
+    {% if er.is_overdue %}
+    <p role="alert"><strong>{% trans "Overdue: this deletion should have run by now." %}</strong> {% trans "Ask the person who looks after your server to check that the ops container is running." %}</p>
+    {% endif %}
     <p>{% blocktrans with scheduled=er.scheduled_execution_at|date:"Y-m-d H:i" %}This participant's data is scheduled for permanent erasure on {{ scheduled }}. During this 24-hour safety window, any program manager or admin can cancel.{% endblocktrans %}</p>
     <form method="post" action="{% url 'erasure_cancel_scheduled' pk=er.pk %}" data-confirm="{% trans 'Cancel this scheduled erasure? The participant data will be preserved.' %}">
         {% csrf_token %}
@@ -45,15 +45,10 @@
 </article>
 {% endif %}
 
-{% if active_alerts and er.status == "pending" %}
+{% if active_alert_count and er.status == "pending" %}
 <article aria-label="{% trans 'Active alerts' %}" class="warning">
     <strong>{% trans "Active Alerts" %}</strong>
-    <p>{% trans "This client has active alerts. Consider reviewing them before approving." %}</p>
-    <ul>
-        {% for alert in active_alerts %}
-        <li>{{ alert.content|truncatewords:20 }} <small>({{ alert.created_at|date:"Y-m-d" }})</small></li>
-        {% endfor %}
-    </ul>
+    <p>{% trans "This participant has active alerts. Review them before proceeding." %}</p>
 </article>
 {% endif %}
 
@@ -84,13 +79,14 @@
         <dt>{% trans "Erasure Code" %}</dt>
         <dd>{{ er.erasure_code }}</dd>
 
-        <dt>{% trans "Erasure Level" %}</dt>
-        <dd>{{ er.get_erasure_tier_display }}</dd>
-
         <dt>{% trans "Participant" %}</dt>
         <dd>
-            {% if er.client_file %}
+            {% if may_open_file %}
             <a href="{% url 'clients:client_detail' client_id=er.client_file.pk %}">{{ er.client_file }}</a>
+            {% elif may_identify %}
+            {{ er.client_file }}
+            {% elif er.client_file %}
+            {% trans "Name shown only to the managers involved" %}
             {% elif er.status == "anonymised" %}
             {% blocktrans with pk=er.client_pk %}Participant #{{ pk }} (anonymised){% endblocktrans %}
             {% else %}

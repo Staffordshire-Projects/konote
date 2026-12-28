@@ -25055,3 +25055,118 @@ msgstr "Ce dossier appartient à un programme où vous ne travaillez pas."
 
 msgid "Export the records you can open for %(name)s."
 msgstr "Exporter les éléments que vous pouvez consulter pour %(name)s."
+
+#, python-format
+msgid "This file must be kept until %(date)s, the end of its retention period."
+msgstr "Ce dossier doit être conservé jusqu'au %(date)s, la fin de sa période de conservation."
+
+msgid "This program's approval is not needed for this request."
+msgstr "L'approbation de ce programme n'est pas nécessaire pour cette demande."
+
+msgid "This request uses an option that is no longer offered. Cancel it and make a new request."
+msgstr "Cette demande utilise une option qui n'est plus offerte. Annulez-la et faites une nouvelle demande."
+
+#, python-format
+msgid "%(term)s Data Deletion Approved — %(code)s"
+msgstr "%(term)s : suppression des données approuvée — %(code)s"
+
+#, python-format
+msgid "%(term)s data will be permanently deleted in 24 hours. A program manager or administrator can cancel before then."
+msgstr "%(term)s : les données seront supprimées définitivement dans 24 heures. Un gestionnaire de programme ou un administrateur peut annuler d'ici là."
+
+msgid "You cannot approve this request."
+msgstr "Vous ne pouvez pas approuver cette demande."
+
+msgid "You do not have access to this request."
+msgstr "Vous n'avez pas accès à cette demande."
+
+msgid "I understand all data for this participant will be permanently deleted once all program managers approve."
+msgstr "Je comprends que toutes les données de ce participant seront supprimées définitivement une fois que tous les gestionnaires de programme auront approuvé."
+
+msgid "I have verified this erasure request is authorised and documented (e.g., participant request, retention policy, privacy officer approval)."
+msgstr "J'ai vérifié que cette demande est autorisée et documentée (p. ex. demande du participant, politique de conservation, approbation du responsable de la protection des renseignements personnels)."
+
+msgid "I understand all program managers will be notified and must approve before erasure proceeds."
+msgstr "Je comprends que tous les gestionnaires de programme seront avisés et doivent approuver avant la suppression."
+
+#, python-format
+msgid "Former %(term)s"
+msgstr "Anciens dossiers : %(term)s"
+
+msgid "Approved, waiting to be deleted"
+msgstr "Approuvées, en attente de suppression"
+
+msgid "Ask the person who looks after your server to check that the ops container is running."
+msgstr "Demandez à la personne responsable de votre serveur de vérifier que le conteneur ops fonctionne."
+
+msgid "Name shown only to the managers involved"
+msgstr "Nom visible seulement par les gestionnaires concernés"
+
+msgid "Overdue: this deletion should have run by now."
+msgstr "En retard : cette suppression aurait déjà dû être effectuée."
+
+#, python-format
+msgid "This participant's data is scheduled for permanent erasure on %(scheduled)s. During this 24-hour safety window, any program manager or admin can cancel."
+msgstr "La suppression définitive des données de ce participant est prévue le %(scheduled)s. Pendant ce délai de sécurité de 24 heures, un gestionnaire de programme ou un administrateur peut annuler."
+
+#, python-format
+msgid "Participant #%(pk)s (deleted)"
+msgstr "Participant no %(pk)s (supprimé)"
+
+msgid "Check your agency's policy on how long records must be kept before you continue."
+msgstr "Avant de continuer, vérifiez la politique de votre organisme sur la durée de conservation des dossiers."
+
+msgid "Copies in backups disappear as the backups expire, 30 days later unless your agency has changed this. Files kept outside KoNote must be deleted separately."
+msgstr "Les copies dans les sauvegardes disparaissent à l'expiration de celles-ci, 30 jours plus tard sauf si votre organisme a modifié ce délai. Les fichiers conservés hors de KoNote doivent être supprimés séparément."
+
+msgid "If the date is wrong, correct it on the participant's file first."
+msgstr "Si la date est erronée, corrigez-la d'abord dans le dossier du participant."
+
+msgid "Once all program managers approve, all records about this participant are deleted after 24 hours, including from reports. Only the number of records is kept."
+msgstr "Une fois que tous les gestionnaires de programme ont approuvé, tous les renseignements sur ce participant sont supprimés après 24 heures, y compris des rapports. Seul le nombre de dossiers est conservé."
+
+#, python-format
+msgid "24 hours after approval, all %(client)s data is permanently deleted. Copies in backups disappear as the backups expire."
+msgstr "24 heures après l'approbation, toutes les données (%(client)s) sont supprimées définitivement. Les copies dans les sauvegardes disparaissent à l'expiration de celles-ci."
+
+#, python-format
+msgid "A program manager makes the erasure request for a %(client)s"
+msgstr "Un gestionnaire de programme fait la demande de suppression (%(client)s)"
+
+msgid "Keep until"
+msgstr "À conserver jusqu'au"
+
+msgid "Must still be kept"
+msgstr "Doit encore être conservé"
+
+msgid "No date set"
+msgstr "Aucune date"
+
+msgid "Pages"
+msgstr "Pages"
+
+msgid "People who have left all their programs, including one you manage. Delete a file once your agency no longer has to keep it."
+msgstr "Personnes qui ont quitté tous leurs programmes, dont un que vous gérez. Supprimez un dossier lorsque votre organisme n'est plus tenu de le conserver."
+
+msgid "Request deletion"
+msgstr "Demander la suppression"
+
+#, python-format
+msgid "Request deletion for %(name)s"
+msgstr "Demander la suppression du dossier de %(name)s"
+
+msgid "There are none right now."
+msgstr "Il n'y en a aucun pour le moment."
+
+msgid "A new client data erasure request has been submitted and requires your approval."
+msgstr "Une nouvelle demande de suppression de données a été soumise et requiert votre approbation."
+
+msgid "Review and approve or reject this request:"
+msgstr "Examinez cette demande, puis approuvez-la ou rejetez-la :"
+
+msgid "Client Erasure Request"
+msgstr "Demande de suppression de dossier"
+
+#, python-format
+msgid "Client #%(pk)s"
+msgstr "Dossier no %(pk)s"

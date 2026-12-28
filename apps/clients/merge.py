@@ -306,7 +306,7 @@ def _validate_merge_preconditions(kept, archived):
         errors.append(_("The secondary participant has a confidential program enrolment and cannot be merged."))
 
     # Check for pending erasure requests
-    pending_statuses = ["pending"]
+    pending_statuses = ["pending", "scheduled"]
     if ErasureRequest.objects.filter(
         client_file__in=[kept, archived],
         status__in=pending_statuses,

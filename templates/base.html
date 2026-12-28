@@ -223,6 +223,10 @@
                         <li role="none"><a role="menuitem" href="{% url 'clients:bulk_discharge_wizard' %}">{% blocktrans with client=term.client_plural|default:"Participants" %}Discharge {{ client }}{% endblocktrans %}</a></li>
                         <li role="separator" aria-hidden="true"><hr style="margin: 0.25rem 0;"></li>
                         {% endif %}
+                        {% has_permission "erasure.manage" as can_manage_erasure %}
+                        {% if can_manage_erasure %}
+                        <li role="none"><a role="menuitem" href="{% url 'erasure_pending_list' %}">{% blocktrans with term=term.client|default:"Participant" %}Erase {{ term }} Data{% endblocktrans %}{% if pending_erasure_count %} <span class="badge badge-warning">{{ pending_erasure_count }}</span>{% endif %}</a></li>
+                        {% endif %}
                         <li role="none"><a role="menuitem" href="{% url 'reports:team_meeting_view' %}">{% trans "Team Activity" %}</a></li>
                         {% has_permission "suggestion_theme.view" as can_see_themes %}
                         {% if can_see_themes %}
