@@ -53,19 +53,4 @@ def has_permission(context, permission_key):
     elif highest_role == "":
         return False
 
-    level = can_access(highest_role, permission_key)
-    if level != DENY:
-        return True
-
-    # Check per-user explicit grants for specific permissions.
-    # Mirrors apps.reports.utils.can_create_evaluation_export — keep in sync.
-    if permission_key == "report.evaluation_export":
-        return getattr(user, "evaluation_export_granted", False)
-
-    # LTE — strictly separate from evaluation_export. Mirrors
-    # apps.reports.utils.can_create_lte_export — keep in sync. Admin
-    # bypass does not apply; the grant is per-user.
-    if permission_key == "report.evaluation_export_small_population":
-        return getattr(user, "lte_export_granted", False)
-
-    return False
+    return can_access(highest_role, permission_key) != DENY
