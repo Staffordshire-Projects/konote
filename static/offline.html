@@ -40,8 +40,8 @@
     <main id="main-content" tabindex="-1" class="offline-card">
         <div class="offline-icon" aria-hidden="true">&#x1F4E1;</div>
         <h1 id="offline-title">You're offline</h1>
-        <p id="offline-body-1">It looks like your internet connection was lost. Your data is safe and any unsaved work is stored locally.</p>
-        <p id="offline-body-2">Check your connection and try again.</p>
+        <p id="offline-body-1">KoNote cannot be reached, so what you just did was not saved. Keep this page open.</p>
+        <p id="offline-body-2">Once you are connected, press Try again. If the browser asks whether to send the form again, say yes.</p>
         <button id="offline-retry" type="button" onclick="window.location.reload()">Try again</button>
     </main>
     <script>
@@ -52,16 +52,16 @@
             title: 'Hors ligne — KoNote',
             skip: 'Aller au contenu principal',
             heading: 'Vous êtes hors ligne',
-            body1: 'Il semble que votre connexion Internet ait été interrompue. Vos données sont en sécurité et tout travail non enregistré reste stocké localement.',
-            body2: 'Vérifiez votre connexion et réessayez.',
+            body1: 'KoNote est inaccessible. Ce que vous venez de faire n'a donc pas été enregistré. Gardez cette page ouverte.',
+            body2: 'Une fois la connexion rétablie, appuyez sur Réessayer. Si le navigateur demande s'il faut renvoyer le formulaire, acceptez.',
             retry: 'Réessayer'
         } : {
             lang: 'en',
             title: 'Offline — KoNote',
             skip: 'Skip to main content',
             heading: "You're offline",
-            body1: 'It looks like your internet connection was lost. Your data is safe and any unsaved work is stored locally.',
-            body2: 'Check your connection and try again.',
+            body1: 'KoNote cannot be reached, so what you just did was not saved. Keep this page open.',
+            body2: 'Once you are connected, press Try again. If the browser asks whether to send the form again, say yes.',
             retry: 'Try again'
         };
 

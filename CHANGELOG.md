@@ -42,6 +42,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changing the encryption key now covers every encrypted field. Some were missed before.
 - The program audit log shows participant page views again.
 
+**Unsaved notes**
+- What a worker types in a note is kept as a draft in KoNote, encrypted and visible only to them. Before, it stayed in the browser, where the next person at the computer could find it. Drafts that earlier versions left in a browser are deleted when KoNote is next opened there.
+- A note is no longer lost when the sign-in runs out or the connection drops. The page says what happened and keeps the text. Unfinished notes are listed on the home page for 7 days.
+- The quick note page can save calls, texts and emails again. It now asks for their outcome; before, it refused to save and did not say why.
+- Typing now counts as activity, so KoNote does not sign out someone who is still writing. Work in one tab keeps the others signed in.
+
 **Backups**
 - A failed or damaged backup now raises an alarm. Before, some failures were silent. The setup script asks for a free outside alarm address, so you are also told when the whole server is down.
 - Every backup can be copied to separate Canadian storage, encrypted with a key that is not on the server. Run `scripts/setup-offsite-backup.sh`. The health report says if this is not set up.

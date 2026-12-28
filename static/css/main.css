@@ -3052,6 +3052,11 @@ article[aria-label="notification"].fading-out {
     }
 }
 
+/* Quick note: calls, texts and emails need an outcome */
+form:has([name="interaction_type"]:is([value="session"], [value="home_visit"], [value="admin"], [value="other"]):checked) .quick-note-outcome {
+    display: none;
+}
+
 /* ---- Utility: secondary text colour ---- */
 .secondary {
     color: var(--kn-text-muted);
@@ -3764,12 +3769,10 @@ article[aria-label="notification"].fading-out {
     padding-right: var(--kn-space-base);
 }
 
-.autosave-indicator.saving {
-    color: var(--kn-primary);
-}
-
-.autosave-indicator.saved {
-    color: var(--kn-success-fg);
+.autosave-indicator.draft-problem {
+    color: var(--pico-del-color);
+    font-size: 0.9rem;
+    font-weight: 600;
 }
 
 .autosave-indicator[hidden] {

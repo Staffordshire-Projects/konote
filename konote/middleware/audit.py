@@ -61,6 +61,10 @@ class AuditMiddleware:
         if response.status_code >= 400:
             return response
 
+        # Views set this for requests that change no record
+        if getattr(request, "skip_audit", False):
+            return response
+
         # Log state-changing requests
         if request.method in AUDITABLE_METHODS:
             self._log_request(request, response, action=request.method.lower())

@@ -1,6 +1,6 @@
 // KoNote — Minimal service worker for offline fallback only.
 // NOT a full PWA — only caches the offline page.
-var CACHE_NAME = "konote-offline-v2";
+var CACHE_NAME = "konote-offline-v3";
 var OFFLINE_URL = "/static/offline.html";
 
 self.addEventListener("install", function(event) {

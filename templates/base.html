@@ -289,7 +289,7 @@
     {% endif %}
 
     <div id="offline-banner" class="offline-banner" hidden role="alert">
-        {% trans "You appear to be offline. Your changes may not be saved." %}
+        {% trans "You appear to be offline. Keep this page open until you are connected again." %}
         <button type="button" class="offline-retry">{% trans "Try again" %}</button>
     </div>
 
@@ -397,15 +397,17 @@
         oneHourAgo: "{% trans '1 hour ago' %}",
         hoursAgo: "{% trans '{n} hours ago' %}",
         earlier: "{% trans 'earlier' %}",
-        draftFound: "{% trans 'Draft found' %}",
         unsavedWork: "{% trans 'You have unsaved work from {time}.' %}",
-        restoreDraft: "{% trans 'Restore draft' %}",
         discard: "{% trans 'Discard' %}",
+        discardConfirm: "{% trans 'Delete this draft? This cannot be undone.' %}",
         draftRestored: "{% trans 'Draft restored' %}",
         saving: "{% trans 'Saving…' %}",
         saved: "{% trans 'Saved' %}",
-        draftSaved: "{% trans 'Draft saved locally' %}",
-        unsavedWarning: "{% trans 'You have unsaved changes. Are you sure you want to leave?' %}",
+        draftSaved: "{% trans 'Draft kept. Press Save when the note is finished.' %}",
+        draftOffline: "{% trans 'Not saved: KoNote cannot be reached. Keep this page open. Your text is still here.' %}",
+        draftSignedOut: "{% trans 'Not saved: you have been signed out. Keep this page open and sign in from a new tab. Then press Save again.' %}",
+        draftOtherUser: "{% trans 'Not saved: someone else is signed in to KoNote in this browser. Copy your text before you close this page.' %}",
+        formOffline: "{% trans 'Not saved: there is no connection. Keep this page open and try again when you are connected.' %}",
         loading: "{% trans 'Loading…' %}",
         resultsLoaded: "{% trans 'Results loaded.' %}",
         selected: "{% trans 'selected' %}",
@@ -434,6 +436,7 @@
     </script>
     <!-- App JS — CSRF handling, error handlers -->
     <script src="{% static 'js/app.js' %}"></script>
+    <script src="{% static 'js/drafts.js' %}"></script>
     <!-- Follow-up date picker — quick-pick chips for date inputs -->
     <script src="{% static 'js/followup-picker.js' %}"></script>
 

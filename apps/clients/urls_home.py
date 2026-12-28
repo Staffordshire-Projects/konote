@@ -17,8 +17,8 @@ def home(request):
     from apps.clients.models import ClientFile, ClientProgramEnrolment
     from apps.clients.views import _get_accessible_clients, _get_accessible_programs, get_client_queryset
     from apps.events.models import Alert
-    from apps.notes.models import ProgressNote
-    from apps.programs.access import get_blocked_client_ids, get_user_program_ids, in_programs
+    from apps.notes.models import NoteDraft, ProgressNote
+    from apps.programs.access import get_blocked_client_ids, get_client_or_403, get_user_program_ids, in_programs
     from apps.programs.models import UserProgramRole
 
     # --- Admin-only users have no program roles and cannot see participants ---
@@ -178,11 +178,18 @@ def home(request):
                 request.user, user_program_ids, base_client_ids,
             )
 
+    unfinished_notes = [
+        draft for draft in NoteDraft.current().filter(user=request.user).select_related("client_file")[:10]
+        if get_client_or_403(request, draft.client_file_id)
+    ]
+
     record_shown(i["client"].pk for i in [*recent_clients, *needs_attention])
+    record_shown(draft.client_file_id for draft in unfinished_notes)
     return render(request, "clients/home.html", {
         "results": [],
         "query": "",
         "recent_clients": recent_clients,
+        "unfinished_notes": unfinished_notes,
         "active_count": active_count,
         "total_count": total_count,
         "active_alerts": active_alerts,

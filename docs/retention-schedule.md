@@ -26,6 +26,7 @@
 | 14 | **Error logs** (application logs) | 30 days | Sufficient for troubleshooting; no PII in error logs by design | __________ |
 | 15 | **AI-generated drafts** (outcome insights, suggestions) | Not retained after staff review | AI output is transient — staff copy what they need into notes/reports. No AI output is stored permanently. | __________ |
 | 16 | **Erasure request records** (audit trail of data deletion) | Permanent | PIPEDA requires evidence that erasure requests were processed. The audit log records the request and approval but retains no PII about the erased client. | __________ |
+| 17 | **Unsaved notes** (drafts of progress notes) | 7 days after the last change | Kept only so that work is not lost. Encrypted, visible only to their author, and deleted when the note is saved or the client file is erased. | Fixed in KoNote |
 
 ---
 
