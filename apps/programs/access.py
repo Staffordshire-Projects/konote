@@ -29,6 +29,37 @@ def get_user_program_ids(user, active_program_ids=None):
     )
 
 
+def get_blocked_client_ids(user):
+    """Return a subquery of client IDs this user is blocked from.
+
+    ClientAccessBlock (DV safety, conflict of interest) overrides program
+    roles. Views for one client check it in get_client_or_403(); any view
+    that lists several clients, or anything about them, must exclude these.
+    """
+    from apps.clients.models import ClientAccessBlock
+
+    return ClientAccessBlock.objects.filter(
+        user=user, is_active=True,
+    ).values("client_file_id")
+
+
+def get_visible_program_ids(user, client, active_program_ids=None):
+    """Return the program IDs whose work this user may see for this client.
+
+    Always limited to the user's own programs. When cross-program sharing is
+    off for the client, narrows to the single viewing program, the same rule
+    apply_consent_filter() uses for notes.
+    """
+    from apps.clients.dashboard_views import _get_feature_flags
+
+    program_ids = set(get_user_program_ids(user, active_program_ids))
+    agency_shares = _get_feature_flags().get("cross_program_note_sharing", True)
+    if should_share_across_programs(client, agency_shares):
+        return program_ids
+    viewing_program = _resolve_viewing_program(user, client, active_program_ids)
+    return {viewing_program.pk} if viewing_program else set()
+
+
 def get_accessible_programs(user, active_program_ids=None):
     """Return Program queryset the user can access.
 
@@ -111,10 +142,7 @@ def get_program_from_client(request, client_id, **kwargs):
     client = get_object_or_404(ClientFile, pk=client_id)
     # Negative access list (DV safety, conflict of interest) overrides
     # program roles for every view that finds its program through a client.
-    from apps.clients.models import ClientAccessBlock
-    if ClientAccessBlock.objects.filter(
-        user=request.user, client_file=client, is_active=True,
-    ).exists():
+    if get_blocked_client_ids(request.user).filter(client_file=client).exists():
         raise ValueError("Access to this client has been restricted.")
     program = get_author_program(request.user, client, permission_key)
     if program is None:
@@ -145,8 +173,7 @@ def get_client_or_403(request, client_id):
     user = request.user
 
     # Check negative access list FIRST — overrides all other access
-    from apps.clients.models import ClientAccessBlock
-    if ClientAccessBlock.objects.filter(user=user, client_file=client, is_active=True).exists():
+    if get_blocked_client_ids(user).filter(client_file=client).exists():
         return None
 
     # Demo/real data separation

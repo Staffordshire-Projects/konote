@@ -20,7 +20,8 @@ from django.urls import reverse
 
 from apps.auth_app.decorators import requires_permission, requires_permission_global
 from apps.clients.models import ClientFile
-from apps.clients.views import _get_user_program_ids, get_client_queryset
+from apps.clients.views import _get_accessible_clients, _get_user_program_ids
+from apps.programs.access import get_blocked_client_ids
 from apps.programs.models import UserProgramRole
 
 from .forms import (
@@ -45,6 +46,15 @@ from .models import (
 # ---------------------------------------------------------------------------
 # Helper functions for program_role_required decorator
 # ---------------------------------------------------------------------------
+
+
+def _visible_memberships(group, user, **filters):
+    """Group members, leaving out any client this user is blocked from."""
+    return list(
+        GroupMembership.objects.filter(group=group, **filters)
+        .exclude(client_file_id__isnull=False, client_file_id__in=get_blocked_client_ids(user))
+        .select_related("client_file")
+    )
 
 
 def _get_program_from_group(request, group_id, **kwargs):
@@ -238,9 +248,7 @@ def group_detail(request, group_id):
         })
 
     # Active members
-    memberships = list(GroupMembership.objects.filter(
-        group=group, status="active",
-    ).select_related("client_file"))
+    memberships = _visible_memberships(group, request.user, status="active")
 
     ui_flags = _get_group_ui_flags()
     relationship_map = _get_visible_circle_relationships(
@@ -357,9 +365,7 @@ def session_log(request, group_id):
         return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
             "group_label": _get_group_label(request).lower(),
         })
-    members = list(GroupMembership.objects.filter(
-        group=group, status="active",
-    ).select_related("client_file"))
+    members = _visible_memberships(group, request.user, status="active")
     ui_flags = _get_group_ui_flags()
     relationship_map = _get_visible_circle_relationships(
         request,
@@ -456,8 +462,9 @@ def membership_add(request, group_id):
 
             if client_file_id:
                 # Security: only allow adding clients the user can see
-                base_qs = get_client_queryset(request.user)
-                client = get_object_or_404(base_qs, pk=client_file_id)
+                client = get_object_or_404(
+                    _get_accessible_clients(request.user), pk=client_file_id,
+                )
                 # Check for duplicate membership
                 if GroupMembership.objects.filter(
                     group=group, client_file=client, status="active",
@@ -485,8 +492,8 @@ def membership_add(request, group_id):
                 messages.error(request, error)
             return redirect("groups:group_detail", group_id=group.pk)
 
-    # GET -- show the add-member form (filtered by demo/real separation)
-    clients = get_client_queryset(request.user).filter(status="active").order_by("pk")
+    # GET -- show the add-member form
+    clients = _get_accessible_clients(request.user).filter(status="active").order_by("pk")
     return render(request, "groups/membership_add.html", {
         "group": group,
         "clients": clients,
@@ -661,9 +668,15 @@ def attendance_report(request, group_id):
         .order_by("session_date")
     )
 
+    # All active + any historically-attending members
+    all_memberships = _visible_memberships(group, request.user)
+
     # Get all attendance records for these sessions
     attendance_qs = (
-        GroupSessionAttendance.objects.filter(group_session__in=sessions)
+        GroupSessionAttendance.objects.filter(
+            group_session__in=sessions,
+            membership__in=[m.pk for m in all_memberships],
+        )
         .select_related("membership", "membership__client_file", "group_session")
     )
     ui_flags = _get_group_ui_flags()
@@ -674,9 +687,6 @@ def attendance_report(request, group_id):
     session_list = list(sessions)
 
     # Initialise from all active + any historically-attending members
-    all_memberships = list(GroupMembership.objects.filter(
-        group=group,
-    ).select_related("client_file"))
     relationship_map = _get_visible_circle_relationships(
         request,
         [m.client_file_id for m in all_memberships if m.client_file_id],

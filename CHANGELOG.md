@@ -8,7 +8,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+**Who sees what**
+- Search, group rosters, the "Add Member" list, the note form, the participant PDF, quotes in Outcome Insights and the Sessions by Participant report now show only participants and programs the worker already has access to.
+- A worker blocked from a participant no longer sees that person in lists, search, the home page, messages, meetings, groups or approvals.
+- The "Related note" list is gone from the event form. Links made earlier are kept.
+
+**Everyday work**
+- Groups can be created and edited again.
+- The progress, working-relationship and engagement choices appear again in detailed notes, and "No change" is saved.
+- A goal in a detailed note can be opened with the keyboard.
+
+**Installer**
+- Running the setup script again keeps the existing encryption key and no longer creates or shows a new one.
+- The script stops with a clear message if KoNote does not start or the administrator account cannot be created.
+
 ### Changed
+
+**"Metric Alerts" is now "Safety Alerts"**
+- The old description promised automatic warnings from scores. KoNote has never done that: staff write these alerts themselves.
 
 **Demographics collapsed by default**
 - Sensitive demographic fields (gender identity, racial identity, LGBTQ+ status, Indigenous identity) are now collapsed behind a disclosure toggle on the participant Info tab. Staff can expand with one click when needed, but the data is no longer displayed every time a file is opened.

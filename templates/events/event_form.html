@@ -97,17 +97,6 @@
     <small class="badge badge-danger" role="alert">{{ form.description.errors.0 }}</small>
     {% endif %}
 
-    {# Related note field (hidden if not relevant) #}
-    {% if form.related_note.field.queryset.exists %}
-    <label for="{{ form.related_note.id_for_label }}">
-        {{ form.related_note.label }}
-    </label>
-    {{ form.related_note }}
-    {% if form.related_note.errors %}
-    <small class="badge badge-danger" role="alert">{{ form.related_note.errors.0 }}</small>
-    {% endif %}
-    {% endif %}
-
     {# SRE fields — shown only when user has sre.flag permission #}
     {% if can_flag_sre %}
     <fieldset id="sre-fieldset" style="border-left: 3px solid #dc3545; padding-left: 1rem; margin-top: 1rem;">

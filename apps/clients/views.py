@@ -50,6 +50,7 @@ def get_client_queryset(user):
 from apps.programs.access import (
     get_user_program_ids as _get_user_program_ids,
     get_accessible_programs as _get_accessible_programs,
+    get_blocked_client_ids,
     get_program_from_client as _get_program_from_client,
     should_share_across_programs,
     _resolve_viewing_program,
@@ -65,6 +66,7 @@ def _get_accessible_clients(user, active_program_ids=None):
 
     Security: Filters by user.is_demo to enforce demo/real data separation.
     Demo users only see demo clients; real users only see real clients.
+    Clients the user is blocked from (ClientAccessBlock) are left out.
 
     If active_program_ids is provided (CONF9), narrows to those programs only.
     """
@@ -77,7 +79,11 @@ def _get_accessible_clients(user, active_program_ids=None):
     ).values_list("client_file_id", flat=True)
     # Filter by demo status using the helper function
     base_queryset = get_client_queryset(user)
-    return base_queryset.filter(pk__in=client_ids).prefetch_related("enrolments__program")
+    return (
+        base_queryset.filter(pk__in=client_ids)
+        .exclude(pk__in=get_blocked_client_ids(user))
+        .prefetch_related("enrolments__program")
+    )
 
 
 def _get_last_contact_dates(client_ids):
@@ -1849,6 +1855,7 @@ def client_search(request):
         return render(request, "clients/search.html", context)
 
     clients = _get_accessible_clients(request.user)
+    user_program_ids = _get_user_program_ids(request.user)
 
     # Parse date filters
     date_from_parsed = None
@@ -1877,7 +1884,12 @@ def client_search(request):
         if date_to_parsed and client.created_at.date() > date_to_parsed:
             continue
 
-        programs = [e.program for e in client.enrolments.all() if e.status in ServiceEpisode.ACCESSIBLE_STATUSES]
+        # Only show, and filter by, programs the user has access to.
+        # Prevents leaking confidential program names (same as client_list).
+        programs = [
+            e.program for e in client.enrolments.all()
+            if e.status in ServiceEpisode.ACCESSIBLE_STATUSES and e.program_id in user_program_ids
+        ]
 
         # Apply program filter
         if program_filter:

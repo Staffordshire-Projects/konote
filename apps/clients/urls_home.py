@@ -17,6 +17,7 @@ def home(request):
     from apps.clients.views import _get_accessible_clients, _get_accessible_programs, get_client_queryset
     from apps.events.models import Alert
     from apps.notes.models import ProgressNote
+    from apps.programs.access import get_blocked_client_ids
     from apps.programs.models import UserProgramRole
 
     # --- Admin-only users have no program roles and cannot see participants ---
@@ -28,12 +29,13 @@ def home(request):
         return redirect("admin_settings:dashboard")
 
     # --- Recently viewed clients (stored in session) ---
-    # Security: Filter by user's demo status to enforce data separation
+    # Security: only clients the user can still open (demo separation,
+    # current program roles, access blocks)
     recent_ids = request.session.get("recent_clients", [])
     recent_clients = []
     if recent_ids:
-        base_queryset = get_client_queryset(request.user)
-        clients_by_id = {c.pk: c for c in base_queryset.filter(pk__in=recent_ids)}
+        still_accessible = _get_accessible_clients(request.user)
+        clients_by_id = {c.pk: c for c in still_accessible.filter(pk__in=recent_ids)}
         # Preserve order
         for cid in recent_ids:
             if cid in clients_by_id:
@@ -97,6 +99,8 @@ def home(request):
             follow_up_date__lte=timezone.now().date(),
             follow_up_completed_at__isnull=True,
             status="default",
+        ).exclude(
+            client_file_id__in=get_blocked_client_ids(request.user),
         ).select_related("client_file").order_by("follow_up_date")[:10]
         follow_up_count = pending_follow_ups.count()
 

@@ -95,6 +95,8 @@ def generate_session_report(program, date_from, date_to, user=None):
             status="default",
         )
         .filter(date_filter)
+        # Only this program's own sessions. Legacy notes have no program.
+        .filter(Q(author_program=program) | Q(author_program__isnull=True))
         .select_related("client_file", "author", "template")
         .order_by("client_file_id", "created_at")
     )

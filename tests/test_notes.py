@@ -1478,14 +1478,14 @@ class TestMetricCadence(TestCase):
     def test_metric_without_cadence_always_shown(self):
         """Metric with no cadence setting appears every session."""
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, set())
         metric_names = [mf.metric_def.name for mf in forms[0]["metric_forms"]]
         self.assertIn("Always Metric", metric_names)
 
     def test_cadence_metric_shown_on_first_note(self):
         """Metric with cadence=3 appears when no previous notes exist."""
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, set())
         metric_names = [mf.metric_def.name for mf in forms[0]["metric_forms"]]
         self.assertIn("Test Cadence Metric", metric_names)
 
@@ -1504,7 +1504,7 @@ class TestMetricCadence(TestCase):
         )
 
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, set())
         metric_names = [mf.metric_def.name for mf in forms[0]["metric_forms"]]
         self.assertNotIn("Test Cadence Metric", metric_names)
         # Should be in skipped_metrics
@@ -1533,7 +1533,7 @@ class TestMetricCadence(TestCase):
             )
 
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, set())
         metric_names = [mf.metric_def.name for mf in forms[0]["metric_forms"]]
         self.assertIn("Test Cadence Metric", metric_names)
 
@@ -1552,7 +1552,7 @@ class TestMetricCadence(TestCase):
         )
 
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, set())
         skipped = forms[0].get("skipped_metrics", [])
         cadence_skipped = [s for s in skipped if s["name"] == "Test Cadence Metric"]
         self.assertEqual(len(cadence_skipped), 1)

@@ -186,6 +186,25 @@ class SystemHealthCheck(models.Model):
         obj.save(update_fields=["last_failure_at", "consecutive_failures", "last_failure_reason"])
 
 
+class StaffMessageQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Messages this user may read across all clients.
+
+        Only clients in the user's programs, never a client the user is
+        blocked from, and only messages for this user or for any worker.
+        """
+        from apps.clients.models import ClientProgramEnrolment
+        from apps.programs.access import get_blocked_client_ids, get_user_program_ids
+
+        client_ids = ClientProgramEnrolment.objects.filter(
+            program_id__in=get_user_program_ids(user), status="active",
+        ).values("client_file_id")
+        return self.filter(
+            models.Q(for_user=user) | models.Q(for_user__isnull=True),
+            client_file_id__in=client_ids,
+        ).exclude(client_file_id__in=get_blocked_client_ids(user))
+
+
 class StaffMessage(models.Model):
     """Staff-to-staff messages about participants — operational, not clinical.
 
@@ -233,6 +252,8 @@ class StaffMessage(models.Model):
         default=False,
         help_text=_("Flag this message as urgent — shown at top of inbox"),
     )
+
+    objects = StaffMessageQuerySet.as_manager()
 
     class Meta:
         app_label = "communications"

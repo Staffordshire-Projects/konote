@@ -371,25 +371,10 @@ def unread_messages(request):
     cache_key = f"unread_message_count_{request.user.pk}"
     count = cache.get(cache_key)
     if count is None:
-        from django.db import models as db_models
-
-        from apps.clients.models import ClientProgramEnrolment
         from apps.communications.models import StaffMessage
-        from apps.programs.access import get_user_program_ids
 
-        user_program_ids = set(get_user_program_ids(request.user))
-        accessible_client_ids = set(
-            ClientProgramEnrolment.objects.filter(
-                program_id__in=user_program_ids,
-                status="active",
-            ).values_list("client_file_id", flat=True)
-        )
-
-        count = StaffMessage.objects.filter(
-            client_file_id__in=accessible_client_ids,
+        count = StaffMessage.objects.visible_to(request.user).filter(
             status="unread",
-        ).filter(
-            db_models.Q(for_user=request.user) | db_models.Q(for_user__isnull=True)
         ).count()
         cache.set(cache_key, count, 60)  # 1 min cache
     return {"unread_message_count": count if count > 0 else None}
