@@ -35,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A goal in a detailed note can be opened with the keyboard.
 
 **Installer**
+- The setup script asks whether this is a demo site or a live site. A live site has no demo login. Sites already installed keep their setting; to turn the demo login off, set `DEMO_MODE=false` in `.env` and restart.
 - Running the setup script again keeps the existing encryption key and no longer creates or shows a new one.
 - The script stops with a clear message if KoNote does not start or the administrator account cannot be created.
 

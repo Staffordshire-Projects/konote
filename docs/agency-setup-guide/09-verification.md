@@ -11,10 +11,9 @@ Nothing new — this document is a testing checklist. Before the agency starts e
    - Recommended: also include the system administrator and someone in the front desk role (if applicable)
    - Default: Developer + agency project lead + one staff member
 
-2. **Do you want to keep demo mode active after go-live?**
-   - **Yes** → demo login buttons remain on the login page. Useful for ongoing training — staff can explore with sample data without affecting real records. Demo data is invisible to real users regardless.
-   - **No** → cleaner login page with no demo buttons. Set `DEMO_MODE=false` in environment variables.
-   - Default: Keep demo mode on for training purposes
+2. **Is demo mode off on the live site?**
+   - Set `DEMO_MODE=false` in `.env` and restart. The demo buttons disappear from the login page, and demo data stays invisible to real users.
+   - For ongoing training, use a separate demo site. Demo accounts need no password, so anyone who opens the login page can use them.
 
 3. **Has the Data Handling Acknowledgement (Document 10) been reviewed and signed?**
    - The signed acknowledgement is a go-live prerequisite
