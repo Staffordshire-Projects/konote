@@ -29,7 +29,6 @@ class ParticipantUserAdmin(admin.ModelAdmin):
         "created_at",
     ]
     list_filter = ["is_active", "mfa_method", "preferred_language"]
-    search_fields = ["display_name"]
     readonly_fields = [
         "id",
         "email_hash",

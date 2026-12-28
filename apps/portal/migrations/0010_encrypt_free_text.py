@@ -8,6 +8,10 @@ from konote.encrypt_columns import encrypt_columns
 from konote.fields import EncryptedCharField, EncryptedTextField
 
 FIELDS = [
+    ("participantuser", "display_name", EncryptedCharField(
+        max_length=255,
+        help_text="Preferred name shown in the portal UI.",
+    )),
     ("correctionrequest", "staff_response", EncryptedTextField(
         blank=True,
         default="",

@@ -183,7 +183,7 @@ Every significant action is logged to a separate audit database.
 
 **What gets logged:**
 - Login/Logout (user, timestamp, IP, success/failure)
-- Participant file views (who viewed which participant)
+- Every page that shows a participant, including lists and reports (who saw which participant)
 - Create/Update/Delete (what changed, old/new values)
 - Exports (who exported what)
 - Admin actions (settings changes, user management)
@@ -191,7 +191,7 @@ Every significant action is logged to a separate audit database.
 **View audit logs:**
 1. Log in as Admin
 2. Click **Manage** -> **Audit Logs**
-3. Filter by date, user, or action type
+3. Filter by date, user, action type, or participant record ID
 
 **Query audit database directly:**
 ```sql

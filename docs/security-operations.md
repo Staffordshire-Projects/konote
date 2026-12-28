@@ -153,7 +153,8 @@ Every significant action in KoNote is logged to a separate audit database. This 
 | Action | Logged Data |
 |--------|-------------|
 | Login/Logout | User, timestamp, IP address, success/failure |
-| Client view | Who viewed which client, when |
+| Page views | Every page or report that showed a participant: who, when, which page and which participants. This includes lists, search results, group rosters and exports. Search words are not logged. |
+| Refused access | Attempts to open the file of a participant the worker may not see |
 | Create/Update/Delete | What changed, old values, new values |
 | Exports | Who exported what data, recipient |
 | Admin actions | Settings changes, user management |
@@ -186,6 +187,9 @@ This scoping was introduced in PR #88. The `@requires_permission("audit.view")` 
 2. Click **Manage** in the navigation
 3. Select **Audit Logs**
 4. Use filters to narrow by date, user, or action type
+5. To see who has seen one person's file, type their record ID in the participant filter
+
+"Show technical details" adds the page address and the file numbers it showed. The file number is the number in the address of the participant's page.
 
 **As a Program Manager:**
 
@@ -219,12 +223,12 @@ WHERE user_display = 'jsmith@agency.org'
 ORDER BY event_timestamp DESC;
 ```
 
-**Client record access in last 7 days:**
+**Participant files shown in last 7 days** (for one file, add `AND metadata->>'clients_shown' LIKE '%,123,%'`)**:**
 ```sql
-SELECT event_timestamp, user_display, resource_id
+SELECT event_timestamp, user_display, metadata->>'path', metadata->>'clients_shown'
 FROM audit_auditlog
 WHERE action = 'view'
-  AND resource_type = 'client'
+  AND metadata ? 'clients_shown'
   AND event_timestamp > NOW() - INTERVAL '7 days'
 ORDER BY event_timestamp DESC;
 ```

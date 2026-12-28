@@ -26,15 +26,23 @@ Fernet uses AES-128 by design -- this is part of the Fernet specification and ca
 
 ### Encrypted Fields
 
-| Model | Fields | Purpose |
-|-------|--------|---------|
-| `ClientFile` | `first_name`, `middle_name`, `last_name`, `preferred_name`, `birth_date` | Client identity |
-| `ClientDetailValue` | `value` (when field definition has `is_sensitive=True`) | Sensitive custom fields |
-| `ProgressNote` | `notes_text`, `summary`, `participant_reflection` | Clinical content |
-| `ProgressNoteTarget` | `notes` | Target-specific notes |
-| `RegistrationSubmission` | `first_name`, `last_name`, `email`, `phone` | Registration PII |
+| Area | Encrypted |
+|------|-----------|
+| Participant file | All names, birth date, phone, email, consent notes, reasons for a status change, every intake answer |
+| Access and safety | Reasons for blocking a worker, for safety-flag removal requests, for temporary access and for deletion requests |
+| Goals | Names, descriptions, participant's own words, action steps, earlier versions, reasons for a status change |
+| Notes | All text, including notes on each goal, the summary and the participant's reflections |
+| Events and meetings | Title, description, location, safety alerts |
+| Messages | Subject and content |
+| Groups and circles | Session notes, circle names, names of members who have no file |
+| Registration forms | Names, contact details, answers, review notes |
+| Surveys | Answers and respondent name |
+| Participant portal | Display name, email, journal, messages, resource links, correction requests and replies |
+| Staff accounts | Email, two-step sign-in secret |
 
-**Storage pattern:** Each encrypted field is stored as a `BinaryField` (e.g. `_first_name_encrypted`). A Python `@property` accessor handles transparent encryption on write and decryption on read:
+New fields use `EncryptedTextField` or `EncryptedCharField` from `konote/fields.py`, which encrypt when saving and decrypt when loading. The key change command and the security audit find every encrypted field by themselves, so a new one needs no other change.
+
+**Older storage pattern:** Earlier fields are stored as a `BinaryField` (e.g. `_first_name_encrypted`). A Python `@property` accessor handles transparent encryption on write and decryption on read:
 
 ```python
 @property
@@ -49,7 +57,8 @@ def first_name(self, value):
 ### What Is NOT Encrypted (and Why)
 
 - **Metric values** -- Numeric or categorical data (e.g. "3", "improved", "yes/no"). Without client identity (which is encrypted), metric values are not personally identifiable. Encrypting them would break reporting and aggregation queries.
-- **Program names, outcome definitions, target descriptions** -- Organisational data, not PII.
+- **Program names, group names, plan section names, outcome definitions and templates** -- Organisational data. Do not put a participant's name in them.
+- **Record IDs** -- Do not build them from a name or birth date.
 - **Dates, timestamps, status fields** -- Required for database queries and filtering.
 - **User accounts** -- Except email addresses, which are encrypted.
 

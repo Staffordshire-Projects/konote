@@ -25266,3 +25266,9 @@ msgid ""
 "Leave this field out of reports about groups of people. All answers are "
 "encrypted."
 msgstr ""
+
+msgid "Files shown"
+msgstr "Dossiers affichés"
+
+msgid "Record ID or file number"
+msgstr "Identifiant ou numéro de dossier"

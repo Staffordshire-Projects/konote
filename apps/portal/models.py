@@ -86,7 +86,7 @@ class ParticipantUser(AbstractBaseUser):
     )
     _email_encrypted = models.BinaryField(default=b"", blank=True)
 
-    display_name = models.CharField(
+    display_name = EncryptedCharField(
         max_length=255,
         help_text="Preferred name shown in the portal UI.",
     )
