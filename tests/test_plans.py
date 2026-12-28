@@ -623,7 +623,7 @@ class TestMetricReview(TestCase):
     def test_new_metric_no_review_banner(self):
         """Metric assigned today (< 90 days) should not show review banner."""
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, {self.program.pk})
         # Find the metric form for our PTM
         mf = forms[0]["metric_forms"][0]
         self.assertFalse(mf.review_due)
@@ -634,7 +634,7 @@ class TestMetricReview(TestCase):
         self.ptm.save(update_fields=["assigned_date"])
 
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, {self.program.pk})
         mf = forms[0]["metric_forms"][0]
         self.assertTrue(mf.review_due)
 
@@ -645,7 +645,7 @@ class TestMetricReview(TestCase):
         self.ptm.save(update_fields=["assigned_date", "last_reviewed_date"])
 
         from apps.notes.views import _build_target_forms
-        forms = _build_target_forms(self.client_file)
+        forms = _build_target_forms(self.client_file, {self.program.pk})
         mf = forms[0]["metric_forms"][0]
         self.assertFalse(mf.review_due)
 

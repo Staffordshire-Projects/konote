@@ -33,7 +33,7 @@
             <label>{{ metric_form.value.label }}</label>
             <div class="scale-pills">
             {% for radio in metric_form.value %}
-                {% if radio.choice_value %}
+                {% if radio.data.value %}
                 <label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
                 {% endif %}
             {% endfor %}

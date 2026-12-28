@@ -18,6 +18,7 @@ from apps.programs.access import (
     apply_consent_filter,
     build_program_display_context,
     get_author_program,
+    get_blocked_client_ids,
     get_client_or_403,
     get_program_from_client,
     get_user_program_ids,
@@ -643,6 +644,8 @@ def alert_recommendation_queue(request):
     pending = AlertCancellationRecommendation.objects.filter(
         status="pending",
         alert__author_program_id__in=reviewer_program_ids,
+    ).exclude(
+        alert__client_file_id__in=get_blocked_client_ids(request.user),
     ).select_related(
         "alert", "alert__client_file", "alert__author_program", "recommended_by",
     ).order_by("-created_at")
@@ -887,6 +890,7 @@ def meeting_list(request):
     now = timezone.now()
     upcoming_cutoff = now + timedelta(days=30)
     recent_cutoff = now - timedelta(days=7)
+    blocked_client_ids = get_blocked_client_ids(request.user)
 
     upcoming_meetings = (
         Meeting.objects.filter(
@@ -895,6 +899,7 @@ def meeting_list(request):
             event__start_timestamp__gte=now,
             event__start_timestamp__lte=upcoming_cutoff,
         )
+        .exclude(event__client_file_id__in=blocked_client_ids)
         .select_related("event", "event__client_file")
         .order_by("event__start_timestamp")
     )
@@ -905,6 +910,7 @@ def meeting_list(request):
             event__start_timestamp__gte=recent_cutoff,
             event__start_timestamp__lt=now,
         )
+        .exclude(event__client_file_id__in=blocked_client_ids)
         .select_related("event", "event__client_file")
         .order_by("-event__start_timestamp")
     )
@@ -1003,6 +1009,7 @@ def calendar_feed(request, token):
             attendees=feed_token.user,
             status="scheduled",
         )
+        .exclude(event__client_file_id__in=get_blocked_client_ids(feed_token.user))
         .select_related("event", "event__client_file")
         .order_by("event__start_timestamp")
     )

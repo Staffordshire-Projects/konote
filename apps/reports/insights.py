@@ -281,6 +281,12 @@ def collect_quotes(program=None, client_file=None, date_from=None, date_to=None,
         targets_qs = targets_qs.filter(
             progress_note__client_file__enrolments__program=program,
             progress_note__client_file__enrolments__status="active",
+        ).filter(
+            # Only this program's own work, never another program's words
+            Q(progress_note__author_program=program)
+            | Q(progress_note__author_program__isnull=True),
+            Q(plan_target__plan_section__program=program)
+            | Q(plan_target__plan_section__program__isnull=True),
         )
     if date_from:
         targets_qs = targets_qs.filter(_effective_date__date__gte=date_from)
@@ -343,10 +349,16 @@ def collect_quotes(program=None, client_file=None, date_from=None, date_to=None,
         )
         if client_file:
             notes_qs = notes_qs.filter(client_file=client_file)
+        if program_ids is not None:
+            notes_qs = notes_qs.filter(
+                Q(author_program_id__in=program_ids) | Q(author_program__isnull=True),
+            )
         if program:
             notes_qs = notes_qs.filter(
                 client_file__enrolments__program=program,
                 client_file__enrolments__status="active",
+            ).filter(
+                Q(author_program=program) | Q(author_program__isnull=True),
             )
         if date_from:
             notes_qs = notes_qs.filter(_effective_date__date__gte=date_from)

@@ -13558,9 +13558,6 @@ msgstr "%(label)s %(action_taken)s."
 msgid "Custom Participant Fields"
 msgstr "Champs personnalisés des participants"
 
-msgid "Metric Alerts"
-msgstr "Alertes sur les indicateurs"
-
 msgid "Event Tracking"
 msgstr "Suivi des évènements"
 
@@ -13614,11 +13611,8 @@ msgstr ""
 "Ajouter des champs de données supplémentaires aux dossiers des participants "
 "(source de financement, date de référence, etc.)."
 
-msgid "Notify staff when outcome metrics hit configurable thresholds."
-msgstr ""
-"Notifier le personnel lorsque les mesures de résultats atteignent des seuils"
-" configurables.Aviser le personnel lorsque les indicateurs de résultats "
-"atteignent des seuils configurables."
+msgid "Staff can post a safety alert on a participant file. KoNote does not create alerts from scores."
+msgstr "Le personnel peut inscrire une alerte de sécurité au dossier d'un participant. KoNote ne crée pas d'alertes à partir des résultats."
 
 msgid ""
 "Record significant events like intake, discharge, crisis, and milestones on "
@@ -13736,11 +13730,8 @@ msgstr ""
 "Les champs personnalisés apparaissent dans les formulaires d'inscriptionLes "
 "champs personnalisés apparaissent dans les formulaires d'inscription"
 
-msgid "Alert badges appear on participant files when metrics cross thresholds"
-msgstr ""
-"Les badges d'alerte apparaissent sur les dossiers des participants quand les"
-" mesures dépassent les seuilsDes badges d'alerte apparaissent sur les "
-"dossiers des participants lorsque les indicateurs franchissent les seuils"
+msgid "Alerts entered by staff appear on participant files"
+msgstr "Les alertes inscrites par le personnel apparaissent au dossier des participants"
 
 msgid "Staff see alert counts on the dashboard"
 msgstr "Le personnel voit le nombre d'alertes sur le tableau de bord"
@@ -13883,11 +13874,11 @@ msgstr "Les sections de champs personnalisés sont masquées"
 msgid "Existing field data is preserved"
 msgstr "Les données de champs existantes sont préservées"
 
-msgid "Alert badges and notifications are hidden"
-msgstr "Les badges d'alerte et les notifications sont masqués"
+msgid "Alerts are hidden from menus"
+msgstr "Les alertes sont masquées dans les menus"
 
-msgid "Threshold configurations are preserved"
-msgstr "Les configurations de seuils sont préservées"
+msgid "Existing alerts are preserved"
+msgstr "Les alertes existantes sont conservées"
 
 msgid "Event recording is hidden"
 msgstr "L'enregistrement des évènements est masqué"

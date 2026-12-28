@@ -432,21 +432,8 @@ def mark_message_read(request, client_id, message_id):
 
     remaining_unread = None
     if request.headers.get("HX-Request"):
-        from apps.clients.models import ClientProgramEnrolment
-        from apps.programs.access import get_user_program_ids
-
-        user_program_ids = set(get_user_program_ids(request.user))
-        accessible_client_ids = set(
-            ClientProgramEnrolment.objects.filter(
-                program_id__in=user_program_ids,
-                status="active",
-            ).values_list("client_file_id", flat=True)
-        )
-        remaining_unread = StaffMessage.objects.filter(
-            client_file_id__in=accessible_client_ids,
+        remaining_unread = StaffMessage.objects.visible_to(request.user).filter(
             status="unread",
-        ).filter(
-            db_models.Q(for_user=request.user) | db_models.Q(for_user__isnull=True)
         ).count()
         cache.set(f"unread_message_count_{request.user.pk}", remaining_unread, 60)
 
@@ -475,22 +462,8 @@ def mark_message_read(request, client_id, message_id):
 def my_messages(request):
     """Dashboard showing all unread messages for the current user."""
     from .models import StaffMessage
-    from apps.programs.access import get_user_program_ids
-    from apps.clients.models import ClientProgramEnrolment
 
-    user_program_ids = set(get_user_program_ids(request.user))
-    accessible_client_ids = set(
-        ClientProgramEnrolment.objects.filter(
-            program_id__in=user_program_ids,
-            status="active",
-        ).values_list("client_file_id", flat=True)
-    )
-
-    user_messages_qs = StaffMessage.objects.filter(
-        client_file_id__in=accessible_client_ids,
-    ).filter(
-        db_models.Q(for_user=request.user) | db_models.Q(for_user__isnull=True)
-    )
+    user_messages_qs = StaffMessage.objects.visible_to(request.user)
 
     staff_messages = user_messages_qs.filter(
         status="unread",

@@ -5,6 +5,7 @@ import json
 import uuid
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -16,6 +17,7 @@ from apps.clients.models import ClientDetailValue, ClientProgramEnrolment
 from apps.events.models import Event
 from apps.notes.models import MetricValue, ProgressNote
 from apps.plans.models import PlanSection, PlanTarget, PlanTargetMetric
+from apps.programs.access import get_visible_program_ids
 
 from .csv_utils import sanitise_csv_row, sanitise_filename
 from .forms import IndividualClientExportForm
@@ -57,20 +59,30 @@ def client_progress_pdf(request, client_id):
     if client is None:
         return HttpResponseForbidden("You do not have access to this client.")
 
+    # Same limits as the plan and notes pages: only programs this user may
+    # see for this client, plus legacy records that have no program.
+    visible_program_ids = get_visible_program_ids(
+        request.user, client, getattr(request, "active_program_ids", None),
+    )
+    own_section = Q(program_id__in=visible_program_ids) | Q(program__isnull=True)
+    own_record = Q(author_program_id__in=visible_program_ids) | Q(author_program__isnull=True)
+
     # Program enrolments
     enrolments = ClientProgramEnrolment.objects.filter(
-        client_file=client, status="active"
+        client_file=client, status="active", program_id__in=visible_program_ids,
     ).select_related("program")
 
     # Plan sections and targets
     sections = PlanSection.objects.filter(
-        client_file=client, status="default"
+        own_section, client_file=client, status="default",
     ).prefetch_related("targets")
 
     # Build metric tables: for each target, collect metric values
     metric_tables = []
     targets = PlanTarget.objects.filter(
-        client_file=client, status__in=PlanTarget.ACTIVE_STATUSES
+        Q(plan_section__program_id__in=visible_program_ids)
+        | Q(plan_section__program__isnull=True),
+        client_file=client, status__in=PlanTarget.ACTIVE_STATUSES,
     ).prefetch_related("metrics")
 
     for target in targets:
@@ -81,6 +93,8 @@ def client_progress_pdf(request, client_id):
         for ptm in ptm_links:
             metric_def = ptm.metric_def
             values = MetricValue.objects.filter(
+                Q(progress_note_target__progress_note__author_program_id__in=visible_program_ids)
+                | Q(progress_note_target__progress_note__author_program__isnull=True),
                 metric_def=metric_def,
                 progress_note_target__plan_target=target,
                 progress_note_target__progress_note__client_file=client,
@@ -118,12 +132,12 @@ def client_progress_pdf(request, client_id):
 
     # Recent progress notes (last 20)
     notes = ProgressNote.objects.filter(
-        client_file=client, status="default"
+        own_record, client_file=client, status="default",
     ).select_related("author")[:20]
 
     # Recent events (last 20)
     events = Event.objects.filter(
-        client_file=client, status="default"
+        own_record, client_file=client, status="default",
     ).select_related("event_type")[:20]
 
     context = {

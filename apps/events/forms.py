@@ -74,7 +74,7 @@ class EventForm(forms.ModelForm):
         model = Event
         fields = [
             "title", "description", "all_day", "start_timestamp", "end_timestamp",
-            "event_type", "related_note", "is_sre", "sre_category",
+            "event_type", "is_sre", "sre_category",
         ]
         widgets = {
             "start_timestamp": forms.DateTimeInput(attrs={"type": "datetime-local"}),
@@ -102,7 +102,6 @@ class EventForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["event_type"].queryset = EventType.objects.filter(status="active")
         self.fields["end_timestamp"].required = False
-        self.fields["related_note"].required = False
         self.fields["start_timestamp"].required = False  # Conditional based on all_day
         self.fields["sre_category"].queryset = SRECategory.objects.filter(is_active=True)
         self.fields["sre_category"].required = False

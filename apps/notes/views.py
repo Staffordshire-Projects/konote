@@ -195,14 +195,21 @@ def _get_circle_choices_for_client(client, user=None):
     return [(m.circle_id, m.circle.name) for m in memberships]
 
 
-def _build_target_forms(client, post_data=None, auto_calc=None):
+def _build_target_forms(client, program_ids, post_data=None, auto_calc=None):
     """Build TargetNoteForm + MetricValueForms for each active plan target.
+
+    Only goals in ``program_ids`` (or in no program) are offered, the same
+    goals the user sees on the plan page.
 
     Returns a list of dicts:
       [{"target": PlanTarget, "note_form": TargetNoteForm, "metric_forms": [MetricValueForm, ...]}]
     """
     targets = (
         PlanTarget.objects.filter(client_file=client, status="default")
+        .filter(
+            Q(plan_section__program_id__in=program_ids)
+            | Q(plan_section__program__isnull=True)
+        )
         .select_related("plan_section")
         .order_by("plan_section__sort_order", "sort_order")
     )
@@ -699,6 +706,9 @@ def note_create(request, client_id):
 
     auto_calc = _compute_auto_calc_values(client)
     circle_choices = _get_circle_choices_for_client(client, request.user)
+    visible_program_ids = get_user_program_ids(
+        request.user, getattr(request, "active_program_ids", None),
+    )
 
     # Alliance prompt rotation — determine which prompt set to show
     from django.utils.translation import get_language
@@ -713,7 +723,7 @@ def note_create(request, client_id):
 
     if request.method == "POST":
         form = FullNoteForm(request.POST, circle_choices=circle_choices or None, alliance_anchors=alliance_anchors)
-        target_forms = _build_target_forms(client, request.POST, auto_calc=auto_calc)
+        target_forms = _build_target_forms(client, visible_program_ids, request.POST, auto_calc=auto_calc)
 
         # Validate all forms
         all_valid = form.is_valid()
@@ -889,7 +899,7 @@ def note_create(request, client_id):
             return redirect("notes:note_list", client_id=client.pk)
     else:
         form = FullNoteForm(initial={"session_date": timezone.localdate()}, circle_choices=circle_choices or None, alliance_anchors=alliance_anchors)
-        target_forms = _build_target_forms(client, auto_calc=auto_calc)
+        target_forms = _build_target_forms(client, visible_program_ids, auto_calc=auto_calc)
 
     # Build template → default_interaction_type mapping for JS auto-fill
     template_defaults = {}

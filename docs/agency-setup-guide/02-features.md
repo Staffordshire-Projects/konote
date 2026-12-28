@@ -36,9 +36,9 @@ KoNote is modular — you enable only the features your agency needs and disable
    - No → disable if you prefer to review data in tables or reports only
    - Default: On
 
-7. **Do you want staff to be alerted when outcome metrics hit certain thresholds?**
-   - Yes → enable "Metric Alerts" (automatic notifications when a participant's score crosses a threshold)
-   - No → disable if staff review metrics manually
+7. **Do you want staff to post safety alerts on participant files?**
+   - Yes → enable "Safety Alerts" (a worker writes the alert; KoNote does not watch scores or create alerts by itself)
+   - No → disable if safety concerns are recorded elsewhere
    - Default: Off
 
 8. **Do you need formatted outcome reports for funders?**
@@ -82,10 +82,10 @@ KoNote is modular — you enable only the features your agency needs and disable
 
 ## Common Configurations
 
-- **Financial coaching agency (small, no portal):** Programs On, Custom Fields On, Groups Off, Events On, Quick Notes On, Charts On, Metric Alerts Off, Program Reports On, Consent On, Email Off, SMS Off, Portal Off, Surveys Off, AI Off
-- **Community counselling agency:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Metric Alerts Off, Program Reports On, Consent On, Email On, SMS Off, Portal Off, Surveys Off, AI Off
-- **Youth drop-in centre:** Programs On, Custom Fields Off, Groups On, Events On, Quick Notes On, Charts Off, Metric Alerts Off, Program Reports Off, Consent Off, Email Off, SMS Off, Portal Off, Surveys Off, AI Off
-- **Multi-service agency with portal:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Metric Alerts On, Program Reports On, Consent On, Email On, SMS On, Portal On (with Journal and Messaging), Surveys On, AI Off
+- **Financial coaching agency (small, no portal):** Programs On, Custom Fields On, Groups Off, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email Off, SMS Off, Portal Off, Surveys Off, AI Off
+- **Community counselling agency:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email On, SMS Off, Portal Off, Surveys Off, AI Off
+- **Youth drop-in centre:** Programs On, Custom Fields Off, Groups On, Events On, Quick Notes On, Charts Off, Safety Alerts Off, Program Reports Off, Consent Off, Email Off, SMS Off, Portal Off, Surveys Off, AI Off
+- **Multi-service agency with portal:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts On, Program Reports On, Consent On, Email On, SMS On, Portal On (with Journal and Messaging), Surveys On, AI Off
 
 ## Output Format
 
@@ -130,7 +130,7 @@ program_reports
 - Event Tracking: On (track intake, discharge, milestones)
 - Quick Notes: On (coaches log phone calls between sessions)
 - Analysis Charts: On (visual progress tracking for coaching reviews)
-- Metric Alerts: Off (coaches review metrics during sessions, not through alerts)
+- Safety Alerts: Off (KoNote does not create alerts from scores; coaches review metrics during sessions)
 - Program Reports: On (quarterly funder reports required)
 - Consent Requirement: On (standard PIPEDA practice)
 - Email Messaging: Off (for now — may enable later for appointment reminders)

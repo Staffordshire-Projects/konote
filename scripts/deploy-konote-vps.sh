@@ -237,8 +237,30 @@ else
 fi
 
 # ==============================================================================
+# Check for an existing installation
+# ==============================================================================
+# The keys in an existing .env are the ones that open the agency's data.
+# On a second run, never generate, save or display different ones.
+ENV_EXISTS=no
+if [[ "$DRY_RUN" == false ]]; then
+    ENV_EXISTS=$(run_remote "sudo test -f ${DEPLOY_DIR}/.env && echo yes || echo no")
+fi
+if [[ "$ENV_EXISTS" != "yes" && "$ENV_EXISTS" != "no" ]]; then
+    err_msg "Could not tell whether KoNote is already installed on ${HOST}. Nothing was changed."
+    exit 1
+fi
+if [[ "$ENV_EXISTS" == "yes" && "$FORCE_ENV" == false ]]; then
+    NEW_KEYS=false
+else
+    NEW_KEYS=true
+fi
+
+# ==============================================================================
 # Generate credentials (locally)
 # ==============================================================================
+ADMIN_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
+
+if [[ "$NEW_KEYS" == true ]]; then
 step_msg "Generating credentials locally..."
 
 SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
@@ -246,7 +268,6 @@ FIELD_ENCRYPTION_KEY=$(python3 -c "from cryptography.fernet import Fernet; print
 EMAIL_HASH_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 AUDIT_POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
-ADMIN_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
 
 ok_msg "All credentials generated (Django secret, encryption key, email hash key, 2 DB passwords, admin password)"
 
@@ -276,6 +297,10 @@ CREDS
 chmod 600 "$CREDS_FILE"
 ok_msg "Credentials saved to ${CREDS_FILE}"
 warn_msg "Save this file in your password manager, then delete it"
+else
+    step_msg "Existing installation found — keeping its keys"
+    info_msg "No new keys were created. The keys you saved the first time still apply."
+fi
 
 # Capture version for health reports (local repo commit being deployed)
 DEPLOY_VERSION=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
@@ -348,9 +373,7 @@ fi
 STEP=4
 step_msg "Step ${STEP}/${TOTAL}: Creating .env configuration file..."
 
-ENV_EXISTS=$(run_remote "test -f ${DEPLOY_DIR}/.env && echo yes || echo no")
-
-if [[ "$ENV_EXISTS" == "yes" && "$FORCE_ENV" == false ]]; then
+if [[ "$NEW_KEYS" == false ]]; then
     warn_msg ".env file already exists at ${DEPLOY_DIR}/.env"
     warn_msg "Use --force-env to overwrite (this will regenerate ALL credentials)"
     info_msg "Skipping .env creation — using existing file"
@@ -455,9 +478,10 @@ else
     ELAPSED=0
 
     while [[ $ELAPSED -lt $MAX_WAIT ]]; do
-        HEALTH=$(run_remote "sudo docker compose -f ${DEPLOY_DIR}/docker-compose.yml ps --format json 2>/dev/null | grep -o '\"Health\":\"[^\"]*\"' | head -1" || true)
+        # Ask only the web container. The databases are healthy long before it is.
+        HEALTH=$(run_remote "cd ${DEPLOY_DIR} && sudo docker compose ps web --format json 2>/dev/null | grep -o '\"Health\":\"[^\"]*\"' | head -1" || true)
 
-        if echo "$HEALTH" | grep -q "healthy"; then
+        if [[ "$HEALTH" == '"Health":"healthy"' ]]; then
             ok_msg "Web container is healthy (${ELAPSED}s)"
             break
         fi
@@ -471,10 +495,10 @@ else
     done
 
     if [[ $ELAPSED -ge $MAX_WAIT ]]; then
-        warn_msg "Health check timed out after ${MAX_WAIT}s"
-        warn_msg "The container may still be starting (first build can take 5+ minutes)"
+        err_msg "KoNote did not start within ${MAX_WAIT}s. Setup is not finished."
         info_msg "Check logs: ssh ${SSH_TARGET} 'cd ${DEPLOY_DIR} && sudo docker compose logs -f web'"
-        info_msg "Continuing with remaining steps..."
+        info_msg "Then run this script again. It keeps the existing keys."
+        exit 1
     fi
 fi
 
@@ -483,6 +507,7 @@ fi
 # ==============================================================================
 STEP=7
 step_msg "Step ${STEP}/${TOTAL}: Creating admin user '${ADMIN_USER}'..."
+ADMIN_CREATED=false
 
 if [[ "$DRY_RUN" == true ]]; then
     info_msg "[DRY RUN] Would create admin user"
@@ -497,11 +522,13 @@ else
         web python manage.py createsuperuser --noinput 2>&1" || true)
 
     if echo "$ADMIN_CREATE_RESULT" | grep -qi "already taken\|already exists\|duplicate"; then
-        warn_msg "Admin user '${ADMIN_USER}' already exists — skipping"
-    elif echo "$ADMIN_CREATE_RESULT" | grep -qi "error\|traceback"; then
-        warn_msg "Admin creation had issues: ${ADMIN_CREATE_RESULT}"
-        info_msg "You can create the admin manually: ssh ${SSH_TARGET} 'cd ${DEPLOY_DIR} && sudo docker compose exec web python manage.py createsuperuser'"
+        warn_msg "Admin user '${ADMIN_USER}' already exists — password not changed"
+    elif ! echo "$ADMIN_CREATE_RESULT" | grep -qi "created successfully"; then
+        err_msg "Could not create the admin user: ${ADMIN_CREATE_RESULT}"
+        info_msg "Create it by hand: ssh -t ${SSH_TARGET} 'cd ${DEPLOY_DIR} && sudo docker compose exec web python manage.py createsuperuser'"
+        exit 1
     else
+        ADMIN_CREATED=true
         ok_msg "Admin user '${ADMIN_USER}' created"
     fi
 fi
@@ -577,8 +604,13 @@ echo ""
 echo -e "  ${GREEN}URL:${NC}           https://${DOMAIN}"
 echo -e "  ${GREEN}Admin user:${NC}    ${ADMIN_USER}"
 echo -e "  ${GREEN}Admin email:${NC}   ${ADMIN_EMAIL}"
-echo -e "  ${GREEN}Admin pass:${NC}    ${ADMIN_PASSWORD}"
+if [[ "$DRY_RUN" == true || "$ADMIN_CREATED" == true ]]; then
+    echo -e "  ${GREEN}Admin pass:${NC}    ${ADMIN_PASSWORD}"
+else
+    echo -e "  ${GREEN}Admin pass:${NC}    unchanged"
+fi
 echo ""
+if [[ "$NEW_KEYS" == true ]]; then
 echo -e "${RED}${BOLD}  ┌──────────────────────────────────────────────────────────┐${NC}"
 echo -e "${RED}${BOLD}  │  WARNING: SAVE THESE CREDENTIALS NOW                     │${NC}"
 echo -e "${RED}${BOLD}  │                                                          │${NC}"
@@ -592,8 +624,12 @@ echo -e "${RED}${BOLD}  │  Save it in your password manager NOW.              
 echo -e "${RED}${BOLD}  │  Print a backup copy and store it securely.              │${NC}"
 echo -e "${RED}${BOLD}  └──────────────────────────────────────────────────────────┘${NC}"
 echo ""
+else
+    echo -e "  ${YELLOW}Encryption key: unchanged. Keep the key you saved at the first setup.${NC}"
+    echo ""
+fi
 echo -e "  ${YELLOW}Post-deploy checklist:${NC}"
-echo -e "    1. Save ALL credentials above in your password manager"
+echo -e "    1. Save any credentials shown above in your password manager"
 echo -e "    2. Verify DNS: nslookup ${DOMAIN} (should return ${HOST})"
 echo -e "    3. Log in at https://${DOMAIN} and set org name + terminology"
 echo -e "    4. Set up UptimeRobot monitoring: https://uptimerobot.com/"

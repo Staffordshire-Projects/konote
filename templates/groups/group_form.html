@@ -16,14 +16,14 @@
     <fieldset>
         {% for radio in form.group_type %}
         <label class="type-card" style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem; margin-bottom: 0.75rem; border: 2px solid var(--pico-muted-border-color); border-radius: 8px; cursor: pointer;">
-            <input type="radio" name="{{ form.group_type.html_name }}" value="{{ radio.choice_value }}"
-                   {% if radio.is_checked %}checked{% endif %}
+            <input type="radio" name="{{ form.group_type.html_name }}" value="{{ radio.data.value }}"
+                   {% if radio.data.selected %}checked{% endif %}
                    style="margin-top: 0.25rem;">
             <span>
-                {% if radio.choice_value == "group" %}
+                {% if radio.data.value == "group" %}
                 <strong>{% blocktrans with group_term=term.group|default:"Group" %}A recurring {{ group_term }}{% endblocktrans %}</strong>
                 <br><small class="secondary">{% trans "For regular meetings — like a support group, workshop series, or drop-in program. You'll track attendance and record what happens each session." %}</small>
-                {% elif radio.choice_value == "project" %}
+                {% elif radio.data.value == "project" %}
                 <strong>{% trans "A project" %}</strong>
                 <br><small class="secondary">{% trans "For goal-oriented work with a deadline — like a community event, fundraiser, or advocacy initiative. You'll track milestones and progress toward outcomes." %}</small>
                 {% endif %}
@@ -44,8 +44,8 @@
         <legend><strong>{% trans "Type" %}</strong></legend>
         {% for radio in form.group_type %}
         <label style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem;">
-            <input type="radio" name="{{ form.group_type.html_name }}" value="{{ radio.choice_value }}"
-                   {% if radio.is_checked %}checked{% endif %}
+            <input type="radio" name="{{ form.group_type.html_name }}" value="{{ radio.data.value }}"
+                   {% if radio.data.selected %}checked{% endif %}
                    style="margin-top: 0.25rem;">
             <span>{{ radio.choice_label }}</span>
         </label>
