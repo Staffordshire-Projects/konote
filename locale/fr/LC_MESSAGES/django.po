@@ -25266,6 +25266,8 @@ msgid ""
 "Leave this field out of reports about groups of people. All answers are "
 "encrypted."
 msgstr ""
+"Exclure ce champ des rapports sur des groupes de personnes. Toutes les "
+"réponses sont chiffrées."
 
 msgid "Files shown"
 msgstr "Dossiers affichés"
