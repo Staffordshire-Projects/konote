@@ -7,6 +7,7 @@ from apps.programs.models import Program, UserProgramRole
 from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_RECEPTIONIST, ROLE_STAFF
 from konote.middleware.program_access import ProgramAccessMiddleware
+from konote.fields import raw_encrypted_values
 import konote.encryption as enc_module
 
 
@@ -592,9 +593,9 @@ class SensitiveFieldReceptionistAccessTest(TestCase):
         from apps.clients.models import ClientDetailValue
         cdv = ClientDetailValue.objects.get(client_file=self.client_file, field_def=self.emergency_field)
         self.assertEqual(cdv.get_value(), "Dad: 555-9999")
-        # Verify it's actually encrypted (not stored in plain 'value' field)
-        self.assertEqual(cdv.value, "")
-        self.assertNotEqual(cdv._value_encrypted, b"")
+        with raw_encrypted_values():
+            stored = ClientDetailValue.objects.get(pk=cdv.pk).value
+        self.assertNotIn(cdv.get_value().encode(), stored)
 
     def test_receptionist_cannot_edit_sensitive_field_with_none_access(self):
         """Front desk staff cannot edit sensitive fields if front_desk_access='none'."""

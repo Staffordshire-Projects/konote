@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.auth_app.constants import ROLE_EXECUTIVE, ROLE_PROGRAM_MANAGER, ROLE_RANK, ROLE_RECEPTIONIST
 from apps.auth_app.decorators import _get_user_highest_role, _get_user_highest_role_any
+from konote.viewed_clients import record_shown
 
 
 @login_required
@@ -177,6 +178,7 @@ def home(request):
                 request.user, user_program_ids, base_client_ids,
             )
 
+    record_shown(i["client"].pk for i in [*recent_clients, *needs_attention])
     return render(request, "clients/home.html", {
         "results": [],
         "query": "",

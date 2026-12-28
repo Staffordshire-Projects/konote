@@ -54,6 +54,7 @@ logger = logging.getLogger(__name__)
 
 
 from konote.utils import get_client_ip as _get_client_ip
+from konote.viewed_clients import record_shown
 
 
 def _notify_admins_elevated_export(link, request):
@@ -2307,6 +2308,7 @@ def session_report_form(request):
     client_count = report_data["summary"]["total_unique_participants"]
 
     if include_names:
+        record_shown(s["client_id"] for s in report_data["sessions"])
         csv_content, filename = generate_session_report_csv(report_data)
     else:
         csv_content, filename = generate_session_report_summary_csv(report_data)

@@ -77,7 +77,6 @@ KoNote Security Audit
   [PASS] ENC001 Encryption key configured — Valid Fernet key
   [PASS] ENC002 Encryption round-trip successful
   [PASS] ENC003 No plaintext in encrypted fields — Scanned 147 records
-  [PASS] ENC004 Sensitive custom fields encrypted — 2 sensitive fields checked
 
 [RBAC] Access Control Checks
   [PASS] RBAC001 Non-admin users have program roles

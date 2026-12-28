@@ -1085,7 +1085,6 @@ def note_cancel(request, note_id):
                 resource_type="progress_note",
                 resource_id=note.pk,
                 is_demo_context=getattr(user, "is_demo", False),
-                metadata={"reason": form.cleaned_data["status_reason"]},
             )
             # Expire any pending portal alliance request for this note
             try:

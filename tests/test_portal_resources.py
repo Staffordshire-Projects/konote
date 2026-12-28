@@ -330,11 +330,8 @@ class StaffClientResourceTests(TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(
-            ClientResourceLink.objects.filter(
-                client_file=self.client_file, title="Local Food Bank",
-            ).exists()
-        )
+        resource = ClientResourceLink.objects.get(client_file=self.client_file)
+        self.assertEqual(resource.title, "Local Food Bank")
 
     def test_staff_can_deactivate_client_resource(self):
         """Staff can soft-delete a client resource link."""

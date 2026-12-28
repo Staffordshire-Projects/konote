@@ -26,6 +26,7 @@ from .models import (
     ErasureRequest,
 )
 from .validators import normalize_phone_number
+from konote.viewed_clients import record_shown
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +171,7 @@ def find_merge_candidates(user):
                         "match_type": "name_dob",
                     })
 
+    record_shown(pk for pair in seen_pairs for pk in pair)
     return {
         "phone": phone_pairs,
         "name_dob": name_dob_pairs,
@@ -188,6 +190,8 @@ def build_comparison(client_a, client_b):
     from apps.groups.models import GroupMembership
     from apps.notes.models import ProgressNote
     from apps.plans.models import PlanSection, PlanTarget
+
+    record_shown([client_a.pk, client_b.pk])
 
     # PII field comparison
     pii_fields = []
@@ -451,7 +455,6 @@ def execute_merge(kept, archived, pii_choices, field_resolutions, user, ip_addre
                     client_file=kept, field_def_id=cdv.field_def_id,
                 )
                 kept_cdv.value = cdv.value
-                kept_cdv._value_encrypted = cdv._value_encrypted
                 kept_cdv.save()
             # Delete archived's CDV (resolves unique constraint)
             cdv.delete()

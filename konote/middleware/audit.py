@@ -5,6 +5,7 @@ import re
 from django.utils import timezone
 
 from konote.utils import get_client_ip
+from konote.viewed_clients import format_client_ids, tracking
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,8 @@ class AuditMiddleware:
 
     Logs:
     - All state-changing requests (POST/PUT/PATCH/DELETE)
-    - Client record views (GET /participants/<id>) for compliance
+    - Every page or file that shows a client, with the clients shown
+      (see konote/viewed_clients.py)
     - Failed access attempts (403) on client records — critical for DV audit trails
 
     Captures: user, action, path, IP address, timestamp, confidential context.
@@ -37,7 +39,9 @@ class AuditMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        response = self.get_response(request)
+        with tracking() as client_ids:
+            response = self.get_response(request)
+        request.shown_client_ids = client_ids
 
         # Log portal participant access
         if hasattr(request, "participant_user") and request.participant_user:
@@ -49,7 +53,7 @@ class AuditMiddleware:
             return response
 
         # Log failed access attempts on client records (403) — DV audit signal
-        if response.status_code == 403 and self._is_client_view(request.path):
+        if response.status_code == 403 and self._extract_client_id(request) is not None:
             self._log_request(request, response, action="access_denied")
             return response
 
@@ -61,26 +65,29 @@ class AuditMiddleware:
         if request.method in AUDITABLE_METHODS:
             self._log_request(request, response, action=request.method.lower())
 
-        # Log client record views for compliance (PIPEDA, healthcare regs)
-        elif request.method == "GET" and self._is_client_view(request.path):
+        # Log every page that shows a client (PIPEDA, healthcare regs)
+        elif request.method == "GET" and (client_ids or self._extract_client_id(request) is not None):
             self._log_request(request, response, action="view")
 
         return response
 
-    def _is_client_view(self, path):
-        """Check if path is a client record view."""
+    def _extract_client_id(self, request):
+        """The client named in the address, whichever part of KoNote it is."""
         for pattern in CLIENT_VIEW_PATTERNS:
-            if pattern.match(path):
-                return True
-        return False
-
-    def _extract_client_id_from_path(self, path):
-        """Extract client ID from a client view URL pattern."""
-        for pattern in CLIENT_VIEW_PATTERNS:
-            match = pattern.match(path)
+            match = pattern.match(request.path)
             if match:
                 return int(match.group(1))
-        return None
+        match = getattr(request, "resolver_match", None)
+        client_id = match.kwargs.get("client_id") if match else None
+        return client_id if isinstance(client_id, int) else None
+
+    def _any_confidential(self, client_ids):
+        """Whether any of these clients is in a confidential program."""
+        from apps.clients.models import ClientProgramEnrolment
+
+        return ClientProgramEnrolment.objects.filter(
+            client_file_id__in=client_ids, program__is_confidential=True, status="active",
+        ).exists()
 
     def _check_confidential_context(self, client_id):
         """Check if client is enrolled in any confidential program.
@@ -138,8 +145,16 @@ class AuditMiddleware:
             from apps.audit.models import AuditLog
 
             # Check confidential context for client views
-            client_id = self._extract_client_id_from_path(request.path)
+            client_id = self._extract_client_id(request)
+            shown = set(getattr(request, "shown_client_ids", ()))
+            if client_id:
+                shown.add(client_id)
+            elif len(shown) == 1:
+                client_id = next(iter(shown))
             is_confidential, conf_program_id = self._check_confidential_context(client_id)
+            if len(shown) > 1 and not is_confidential:
+                # A list with anyone from a confidential program counts too
+                is_confidential = self._any_confidential(shown)
 
             # Get user role for audit accountability
             user_role = self._get_user_role(request.user, client_id) if client_id else None
@@ -148,6 +163,8 @@ class AuditMiddleware:
                 "path": request.path,
                 "status_code": response.status_code,
             }
+            if shown:
+                metadata["clients_shown"] = format_client_ids(shown)
             if user_role:
                 metadata["user_role"] = user_role
 

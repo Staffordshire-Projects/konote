@@ -21,6 +21,7 @@ from apps.auth_app.models import User
 from apps.programs.models import Program, UserProgramRole
 from apps.clients.models import ClientFile, ClientProgramEnrolment
 import konote.encryption as enc_module
+from konote.fields import raw_encrypted_values
 from apps.auth_app.constants import ROLE_STAFF
 
 
@@ -166,12 +167,9 @@ class SensitiveCustomFieldTest(TestCase):
 
         # Refresh and verify storage
         cdv.refresh_from_db()
-
-        # Plaintext field should be empty
-        self.assertEqual(cdv.value, "")
-
-        # Encrypted field should be populated
-        self.assertTrue(cdv._value_encrypted)
+        with raw_encrypted_values():
+            stored = ClientDetailValue.objects.get(pk=cdv.pk).value
+        self.assertNotIn(cdv.get_value().encode(), stored)
 
         # Should decrypt correctly
         self.assertEqual(cdv.get_value(), "123-456-789")

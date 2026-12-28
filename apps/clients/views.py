@@ -19,6 +19,7 @@ from apps.auth_app.permissions import DENY, PERMISSIONS, can_access
 from apps.notes.models import ProgressNote
 from apps.programs.models import Program, UserProgramRole
 from konote.utils import get_client_ip
+from konote.viewed_clients import record_shown
 
 from .forms import ClientContactForm, ClientFileForm, ClientTransferForm, ConsentRecordForm, ConsentWithdrawalForm, CustomFieldDefinitionForm, CustomFieldGroupForm, CustomFieldValuesForm, DischargeForm, OnHoldForm
 from .helpers import get_client_tab_counts, get_document_folder_url
@@ -420,6 +421,7 @@ def client_list(request):
         # Caseload: show all (typically small). Oversight: paginate at 25.
         oversight_paginator = Paginator(oversight_data, 25)
         oversight_page = oversight_paginator.get_page(request.GET.get("page"))
+        record_shown(i["client"].pk for i in [*caseload_data, *oversight_page])
 
         # Role subtitle: "Staff in X · Manager for Y"
         staff_label = ", ".join(
@@ -443,6 +445,7 @@ def client_list(request):
         client_data.sort(key=_sort_fn, reverse=_sort_reverse)
         paginator = Paginator(client_data, 25)
         context["page"] = paginator.get_page(request.GET.get("page"))
+        record_shown(i["client"].pk for i in context["page"])
 
     # HTMX request — return only the appropriate partial
     if request.headers.get("HX-Request"):
@@ -709,6 +712,11 @@ def client_edit(request, client_id):
     return render(request, "clients/form.html", {"form": form, "editing": True, "client": client, "breadcrumbs": breadcrumbs})
 
 
+def _with_reason(event, typed):
+    """Combine a standard status-change reason with what the worker typed."""
+    return f"{event}: {typed}" if typed else event
+
+
 @login_required
 @requires_permission("client.transfer", _get_program_from_client)
 def client_transfer(request, client_id):
@@ -738,6 +746,7 @@ def client_transfer(request, client_id):
                 current_program_ids & accessible_program_ids - selected_ids
             )
 
+            transfer_reason = form.cleaned_data.get("transfer_reason", "")
             # Finish removed programs (only within user's accessible programs)
             now = timezone.now()
             for enrolment in ClientProgramEnrolment.objects.filter(
@@ -753,7 +762,10 @@ def client_transfer(request, client_id):
                     ServiceEpisodeStatusChange.objects.create(
                         episode=enrolment,
                         status="finished",
-                        reason="Transferred to another program" if is_transfer else "Removed from program",
+                        reason=_with_reason(
+                            "Transferred to another program" if is_transfer else "Removed from program",
+                            transfer_reason,
+                        ),
                         changed_by=request.user,
                     )
                     removed.append(enrolment.program_id)
@@ -768,7 +780,10 @@ def client_transfer(request, client_id):
                         ServiceEpisodeStatusChange.objects.create(
                             episode=episode,
                             status="active",
-                            reason="Enrolled via transfer" if is_transfer else "Enrolled",
+                            reason=_with_reason(
+                                "Enrolled via transfer" if is_transfer else "Enrolled",
+                                transfer_reason,
+                            ),
                             changed_by=request.user,
                         )
                     added.append(program_id)
@@ -796,7 +811,6 @@ def client_transfer(request, client_id):
                         "transfer": True,
                         "programs_added": added,
                         "programs_removed": removed,
-                        "reason": form.cleaned_data.get("transfer_reason", ""),
                     },
                 )
             messages.success(
@@ -883,7 +897,6 @@ def client_discharge(request, client_id):
                     "discharge": True,
                     "program_id": program_id,
                     "end_reason": form.cleaned_data["end_reason"],
-                    "status_reason": form.cleaned_data.get("status_reason", ""),
                 },
             )
 
@@ -1947,6 +1960,7 @@ def client_search(request):
     user_role = _get_user_highest_role(request.user)
     can_create = PERMISSIONS.get(user_role, {}).get("client.create", DENY) != DENY
 
+    record_shown(i["client"].pk for i in results[:50])
     context = {"results": results[:50], "query": query, "can_create": can_create}
 
     # HTMX request — return only the partial

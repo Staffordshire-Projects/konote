@@ -17,8 +17,8 @@ Full rotation process:
     4. Restart the application so it picks up the new key.
 
 Models and fields affected:
-    Every model field named ``_<name>_encrypted`` (a BinaryField written with
-    konote.encryption.encrypt_field) is found automatically and re-encrypted.
+    Every EncryptedTextField or EncryptedCharField, and every BinaryField whose
+    name ends in ``_encrypted``, is found automatically and re-encrypted.
     This includes client names, progress notes, plan targets, events, alerts,
     portal messages, survey answers and more.
 """
@@ -26,6 +26,8 @@ Models and fields affected:
 from cryptography.fernet import Fernet, InvalidToken
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+
+from konote.fields import EncryptedFieldMixin, raw_encrypted_values
 
 
 KEY_OPTION_FLAGS = {"--old-key", "--new-key"}
@@ -36,8 +38,8 @@ KNOWN_OPTION_FLAGS = KEY_OPTION_FLAGS | {"--dry-run"}
 def _get_encrypted_models():
     """Find every model field that holds Fernet-encrypted data.
 
-    Encrypted fields follow one naming rule: a BinaryField called
-    ``_<name>_encrypted`` written with ``konote.encryption.encrypt_field``.
+    These are the fields in ``konote.fields`` and any BinaryField whose name
+    ends in ``_encrypted``, written with ``konote.encryption.encrypt_field``.
     Discovering them automatically means a newly encrypted field can never
     be left behind on the old key (which would make it unreadable).
     """
@@ -51,9 +53,8 @@ def _get_encrypted_models():
             continue
         field_names = [
             f.name for f in opts.concrete_fields
-            if isinstance(f, db_models.BinaryField)
-            and f.name.startswith("_")
-            and f.name.endswith("_encrypted")
+            if isinstance(f, EncryptedFieldMixin)
+            or (isinstance(f, db_models.BinaryField) and f.name.endswith("_encrypted"))
         ]
         if field_names:
             found.append((model, field_names))
@@ -157,7 +158,7 @@ class Command(BaseCommand):
         if dry_run:
             self.stdout.write(self.style.WARNING("=== DRY RUN — no changes will be saved ===\n"))
 
-        with transaction.atomic():
+        with transaction.atomic(), raw_encrypted_values():
             for model_class, field_names in encrypted_models:
                 model_label = model_class._meta.label
                 total = model_class.objects.count()

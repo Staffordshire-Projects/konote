@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedCharField
 
 
 class Communication(models.Model):
@@ -74,7 +75,7 @@ class Communication(models.Model):
         help_text=_("Contact attempt result — used for funder reporting"),
     )
 
-    subject = models.CharField(max_length=255, blank=True, default="")
+    subject = EncryptedCharField(max_length=255, blank=True, default="")
 
     # Encrypted content — may contain clinical details
     _content_encrypted = models.BinaryField(null=True, blank=True)
