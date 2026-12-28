@@ -18,8 +18,9 @@ from contextvars import ContextVar
 
 from django.core.exceptions import FieldError
 from django.db import models
+from django.db.models.query_utils import DeferredAttribute
 
-from konote.encryption import DecryptionError, decrypt_field, encrypt_field
+from konote.encryption import UNREADABLE, DecryptionError, decrypt_field, encrypt_field
 
 _raw_reads = ContextVar("konote_raw_encrypted_reads", default=False)
 
@@ -38,7 +39,7 @@ class UnreadableText(str):
     """Shown when text cannot be decrypted. Saving it keeps the ciphertext."""
 
     def __new__(cls, ciphertext):
-        self = super().__new__(cls, "[DECRYPTION ERROR]")
+        self = super().__new__(cls, UNREADABLE)
         self.ciphertext = ciphertext
         return self
 
@@ -46,8 +47,21 @@ class UnreadableText(str):
         return (self.ciphertext,)
 
 
+class _KeepUnreadable(DeferredAttribute):
+    """Attribute that keeps unreadable text until a new value is typed."""
+
+    def __set__(self, instance, value):
+        name = self.field.attname
+        kept = instance.__dict__.get(name)
+        if isinstance(kept, UnreadableText) and type(value) is str and value in ("", UNREADABLE):
+            return
+        instance.__dict__[name] = value
+
+
 class EncryptedFieldMixin:
     """Encrypt on save, decrypt on load. Bytes are treated as ciphertext."""
+
+    descriptor_class = _KeepUnreadable
 
     def get_internal_type(self):
         return "BinaryField"
@@ -91,3 +105,28 @@ class EncryptedTextField(EncryptedFieldMixin, models.TextField):
 
 class EncryptedCharField(EncryptedFieldMixin, models.CharField):
     """A CharField whose column is encrypted. max_length applies to the text."""
+
+
+def encrypted_fields():
+    """Every encrypted field in KoNote, as ``[(model, [field names])]``.
+
+    These are the fields above, any BinaryField whose name ends in
+    ``_encrypted``, and the stored keys of agencies on a shared server. They
+    are found automatically so that a new field is never left out of a key
+    change.
+    """
+    from django.apps import apps
+
+    found = []
+    for model in apps.get_models():
+        opts = model._meta
+        if opts.proxy or not opts.managed:
+            continue
+        names = [
+            f.name for f in opts.concrete_fields
+            if isinstance(f, EncryptedFieldMixin)
+            or (isinstance(f, models.BinaryField) and f.name.endswith(("_encrypted", "encrypted_key")))
+        ]
+        if names:
+            found.append((model, names))
+    return found

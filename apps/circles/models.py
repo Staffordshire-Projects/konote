@@ -91,7 +91,7 @@ class Circle(models.Model):
 
     @name.setter
     def name(self, value):
-        self._name_encrypted = encrypt_field(value)
+        self._name_encrypted = encrypt_field(value, self._name_encrypted)
 
     def __str__(self):
         return self.name or f"Circle #{self.pk}"
@@ -160,7 +160,7 @@ class CircleMembership(models.Model):
 
     @member_name.setter
     def member_name(self, value):
-        self._member_name_encrypted = encrypt_field(value)
+        self._member_name_encrypted = encrypt_field(value, self._member_name_encrypted)
 
     @property
     def display_name(self):

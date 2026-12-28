@@ -138,7 +138,7 @@ class Communication(models.Model):
 
     @content.setter
     def content(self, value):
-        self._content_encrypted = encrypt_field(value)
+        self._content_encrypted = encrypt_field(value, self._content_encrypted)
 
 
 class SystemHealthCheck(models.Model):
@@ -285,4 +285,4 @@ class StaffMessage(models.Model):
 
     @content.setter
     def content(self, value):
-        self._content_encrypted = encrypt_field(value)
+        self._content_encrypted = encrypt_field(value, self._content_encrypted)

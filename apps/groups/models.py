@@ -169,7 +169,7 @@ class GroupSession(models.Model):
 
     @notes.setter
     def notes(self, value):
-        self._notes_encrypted = encrypt_field(value or "")
+        self._notes_encrypted = encrypt_field(value or "", self._notes_encrypted)
 
     def __str__(self):
         return f"{self.group.name} — {self.session_date}"
@@ -248,7 +248,7 @@ class GroupSessionHighlight(models.Model):
 
     @notes.setter
     def notes(self, value):
-        self._notes_encrypted = encrypt_field(value or "")
+        self._notes_encrypted = encrypt_field(value or "", self._notes_encrypted)
 
     def __str__(self):
         return f"Highlight: {self.membership} — {self.group_session}"

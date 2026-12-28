@@ -37,7 +37,8 @@ def check_encryption_key(app_configs, **kwargs):
         # Validate it's a valid Fernet key
         try:
             from cryptography.fernet import Fernet
-            Fernet(key.encode() if isinstance(key, str) else key)
+            for one_key in (key if isinstance(key, str) else key.decode()).split(","):
+                Fernet(one_key.strip().encode())
         except Exception as e:
             errors.append(
                 Error(

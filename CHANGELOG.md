@@ -42,6 +42,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changing the encryption key now covers every encrypted field. Some were missed before.
 - The program audit log shows participant page views again.
 
+**Backups**
+- A failed or damaged backup now raises an alarm. Before, some failures were silent. The setup script asks for a free outside alarm address, so you are also told when the whole server is down.
+- Every backup can be copied to separate Canadian storage, encrypted with a key that is not on the server. Run `scripts/setup-offsite-backup.sh`. The health report says if this is not set up.
+- One script puts a backup back: `scripts/restore-backup.sh`. The guides had three sets of steps that did not agree.
+- The weekly test restore now checks both databases and compares the number of records in every table.
+- "2 AM" now means Eastern time. It was universal time. Set `KONOTE_TIMEZONE` in `.env` to change it.
+
+**Changing the encryption key**
+- Staff can keep working while the key is changed. The steps have changed: list both keys and restart first. See Security Operations.
+- Saving a record that shows "[DECRYPTION ERROR]" no longer replaces the real text.
+- A few unreadable values no longer stop KoNote from starting. A wrong key still does.
+- The advice to change the key every 90 days is gone.
+
 **Installer**
 - The setup script asks whether this is a demo site or a live site. A live site has no demo login. Sites already installed keep their setting; to turn the demo login off, set `DEMO_MODE=false` in `.env` and restart.
 - Running the setup script again keeps the existing encryption key and no longer creates or shows a new one.

@@ -264,7 +264,7 @@ class ProgressNote(models.Model):
 
     @notes_text.setter
     def notes_text(self, value):
-        self._notes_text_encrypted = encrypt_field(value)
+        self._notes_text_encrypted = encrypt_field(value, self._notes_text_encrypted)
 
     @property
     def summary(self):
@@ -276,7 +276,7 @@ class ProgressNote(models.Model):
 
     @summary.setter
     def summary(self, value):
-        self._summary_encrypted = encrypt_field(value)
+        self._summary_encrypted = encrypt_field(value, self._summary_encrypted)
 
     @property
     def participant_reflection(self):
@@ -288,7 +288,7 @@ class ProgressNote(models.Model):
 
     @participant_reflection.setter
     def participant_reflection(self, value):
-        self._participant_reflection_encrypted = encrypt_field(value)
+        self._participant_reflection_encrypted = encrypt_field(value, self._participant_reflection_encrypted)
 
     @property
     def participant_suggestion(self):
@@ -300,7 +300,7 @@ class ProgressNote(models.Model):
 
     @participant_suggestion.setter
     def participant_suggestion(self, value):
-        self._participant_suggestion_encrypted = encrypt_field(value)
+        self._participant_suggestion_encrypted = encrypt_field(value, self._participant_suggestion_encrypted)
 
     ENGAGEMENT_CHOICES = [
         ("disengaged", _("Not participating")),
@@ -460,7 +460,7 @@ class ProgressNoteTarget(models.Model):
 
     @notes.setter
     def notes(self, value):
-        self._notes_encrypted = encrypt_field(value)
+        self._notes_encrypted = encrypt_field(value, self._notes_encrypted)
 
     @property
     def client_words(self):
@@ -472,7 +472,7 @@ class ProgressNoteTarget(models.Model):
 
     @client_words.setter
     def client_words(self, value):
-        self._client_words_encrypted = encrypt_field(value)
+        self._client_words_encrypted = encrypt_field(value, self._client_words_encrypted)
 
     class Meta:
         app_label = "notes"

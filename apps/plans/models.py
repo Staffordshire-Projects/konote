@@ -544,7 +544,7 @@ class PlanTarget(models.Model):
 
     @name.setter
     def name(self, value):
-        self._name_encrypted = encrypt_field(value)
+        self._name_encrypted = encrypt_field(value, self._name_encrypted)
 
     @property
     def description(self):
@@ -555,7 +555,7 @@ class PlanTarget(models.Model):
 
     @description.setter
     def description(self, value):
-        self._description_encrypted = encrypt_field(value)
+        self._description_encrypted = encrypt_field(value, self._description_encrypted)
 
     @property
     def status_reason(self):
@@ -566,7 +566,7 @@ class PlanTarget(models.Model):
 
     @status_reason.setter
     def status_reason(self, value):
-        self._status_reason_encrypted = encrypt_field(value)
+        self._status_reason_encrypted = encrypt_field(value, self._status_reason_encrypted)
 
     @property
     def client_goal(self):
@@ -577,7 +577,7 @@ class PlanTarget(models.Model):
 
     @client_goal.setter
     def client_goal(self, value):
-        self._client_goal_encrypted = encrypt_field(value)
+        self._client_goal_encrypted = encrypt_field(value, self._client_goal_encrypted)
 
     @property
     def action_steps(self):
@@ -588,7 +588,7 @@ class PlanTarget(models.Model):
 
     @action_steps.setter
     def action_steps(self, value):
-        self._action_steps_encrypted = encrypt_field(value)
+        self._action_steps_encrypted = encrypt_field(value, self._action_steps_encrypted)
 
     class Meta:
         app_label = "plans"
@@ -622,7 +622,7 @@ class PlanTargetRevision(models.Model):
 
     @name.setter
     def name(self, value):
-        self._name_encrypted = encrypt_field(value)
+        self._name_encrypted = encrypt_field(value, self._name_encrypted)
 
     @property
     def description(self):
@@ -633,7 +633,7 @@ class PlanTargetRevision(models.Model):
 
     @description.setter
     def description(self, value):
-        self._description_encrypted = encrypt_field(value)
+        self._description_encrypted = encrypt_field(value, self._description_encrypted)
 
     @property
     def status_reason(self):
@@ -644,7 +644,7 @@ class PlanTargetRevision(models.Model):
 
     @status_reason.setter
     def status_reason(self, value):
-        self._status_reason_encrypted = encrypt_field(value)
+        self._status_reason_encrypted = encrypt_field(value, self._status_reason_encrypted)
 
     @property
     def client_goal(self):
@@ -655,7 +655,7 @@ class PlanTargetRevision(models.Model):
 
     @client_goal.setter
     def client_goal(self, value):
-        self._client_goal_encrypted = encrypt_field(value)
+        self._client_goal_encrypted = encrypt_field(value, self._client_goal_encrypted)
 
     class Meta:
         app_label = "plans"

@@ -179,7 +179,7 @@ class ParticipantUser(AbstractBaseUser):
 
     @email.setter
     def email(self, value):
-        self._email_encrypted = encrypt_field(value)
+        self._email_encrypted = encrypt_field(value, self._email_encrypted)
 
     # --- Encrypted property: totp_secret ---
 
@@ -406,7 +406,7 @@ class ParticipantJournalEntry(models.Model):
 
     @content.setter
     def content(self, value):
-        self._content_encrypted = encrypt_field(value)
+        self._content_encrypted = encrypt_field(value, self._content_encrypted)
 
 
 # ---------------------------------------------------------------------------
@@ -468,7 +468,7 @@ class ParticipantMessage(models.Model):
 
     @content.setter
     def content(self, value):
-        self._content_encrypted = encrypt_field(value)
+        self._content_encrypted = encrypt_field(value, self._content_encrypted)
 
 
 # ---------------------------------------------------------------------------
@@ -516,7 +516,7 @@ class StaffPortalNote(models.Model):
 
     @content.setter
     def content(self, value):
-        self._content_encrypted = encrypt_field(value)
+        self._content_encrypted = encrypt_field(value, self._content_encrypted)
 
 
 # ---------------------------------------------------------------------------
@@ -604,7 +604,7 @@ class CorrectionRequest(models.Model):
 
     @description.setter
     def description(self, value):
-        self._description_encrypted = encrypt_field(value)
+        self._description_encrypted = encrypt_field(value, self._description_encrypted)
 
 
 # ---------------------------------------------------------------------------

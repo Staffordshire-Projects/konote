@@ -142,7 +142,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @email.setter
     def email(self, value):
-        self._email_encrypted = encrypt_field(value)
+        self._email_encrypted = encrypt_field(value, self._email_encrypted)
 
     # Encrypted MFA secret property
     @property

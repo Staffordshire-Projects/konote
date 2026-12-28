@@ -303,25 +303,9 @@ python manage.py test_document_url --record-id "TEST-001"
 
 ### Key Rotation
 
-If the encryption key is compromised or needs rotation:
+See [Rotating the Encryption Key](docs/security-operations.md#rotating-the-encryption-key). Follow the steps in that order: list both keys, restart, move the data, and only then remove the old key.
 
-```bash
-# 1. Generate new key
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-
-# 2. Dry run (verify counts)
-python manage.py rotate_encryption_key --old-key <OLD> --new-key <NEW> --dry-run
-
-# 3. Rotate (re-encrypts all data)
-python manage.py rotate_encryption_key --old-key <OLD> --new-key <NEW>
-
-# 4. Update environment variable
-# Set FIELD_ENCRYPTION_KEY to the new key
-
-# 5. Restart application
-```
-
-The rotation command finds every `_*_encrypted` field automatically, so newly encrypted fields are always included. (Before this change it used a hand-written list that missed plan targets, alerts, events, portal messages and others.)
+The command finds every encrypted field automatically, repeats until no data is left on the old key, and fails if any value cannot be opened.
 
 ---
 

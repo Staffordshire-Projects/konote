@@ -190,7 +190,8 @@ class Command(BaseCommand):
         # Verify it's a valid Fernet key
         try:
             from cryptography.fernet import Fernet
-            Fernet(key.encode() if isinstance(key, str) else key)
+            for one_key in key.split(","):
+                Fernet(one_key.strip().encode())
             return True, "Encryption key configured and valid"
         except Exception as e:
             return False, f"Invalid encryption key: {e}"

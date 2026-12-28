@@ -387,30 +387,48 @@ Store your encryption key separately from database backups. Good options:
 
 ### Rotating the Encryption Key
 
-**Do not rotate your encryption key unless you have a specific reason.** Key rotation re-encrypts every encrypted field in the database, which carries its own risks. An error during rotation could result in data loss.
+Change the key when someone who had it leaves, or if it may have been seen by the wrong person. There is no need to change it on a schedule.
 
-**When to rotate:**
+Staff can keep working. The old key stays in use until everything has moved to the new one.
 
-- **When staff with key access leave the organisation** — Immediately
-- **After a suspected security incident** — Immediately
-- **When changing hosting providers** — During migration
+1. **Make a backup.**
 
-**How to rotate:**
+   ```bash
+   cd /opt/konote
+   sudo docker compose exec ops /usr/local/bin/ops-backup.sh
+   ```
 
-```bash
-# 1. Generate a new key
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+2. **Make a new key** and save it in your password manager, beside the old one.
 
-# 2. Run the rotation command (re-encrypts all data with new key)
-python manage.py rotate_encryption_key --old-key="YOUR_OLD_KEY" --new-key="YOUR_NEW_KEY"
+   ```bash
+   sudo docker compose exec web python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
 
-# 3. Update your .env file with the new key
-# 4. Restart the application
-# 5. Verify the application works
-# 6. Securely delete the old key
-```
+3. **List both keys** in `.env`, the new one first, with a comma between them and no spaces. Then restart.
 
-**Important:** Test key rotation in a staging environment first.
+   ```ini
+   FIELD_ENCRYPTION_KEY=NEW_KEY,OLD_KEY
+   ```
+
+   ```bash
+   sudo docker compose up -d
+   ```
+
+4. **Move the data.** This can be stopped and run again.
+
+   ```bash
+   sudo docker compose exec web python manage.py rotate_encryption_key
+   ```
+
+   Continue only when it says "Everything now uses the new key". If it lists values that cannot be opened, they were already unreadable: look for an older key.
+
+5. **Remove the old key** from `.env`, so only the new one is left, and run `sudo docker compose up -d`. Sign in and check that names are readable.
+
+6. **Make another backup**, with the command in step 1.
+
+**Keep the old key** in your password manager, labelled with its dates, for as long as you keep backups made with it. Without it those backups cannot be read.
+
+**A new key does not protect old backups.** If the old key and a backup may both have been taken, treat it as a privacy breach. See [Incident Response](#incident-response).
 
 ---
 

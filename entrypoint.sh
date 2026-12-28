@@ -56,6 +56,18 @@ echo "Audit migrations complete."
 echo "Locking down audit database permissions..."
 KONOTE_AUDIT_OWNER_MODE=1 python manage.py lockdown_audit_db 2>&1 || echo "WARNING: Audit lockdown failed (see error above). Audit logs may not be write-protected."
 
+# Stop here if the encryption key is not the one this data was saved with,
+# before anything below adds records under the wrong key
+echo ""
+echo "Verifying encrypted field integrity..."
+python manage.py check_encrypted_data 2>&1 || {
+    if [ "${KONOTE_MODE:-production}" = "production" ]; then
+        echo "ERROR: Encryption verification failed. Refusing to start."
+        exit 1
+    fi
+    echo "WARNING: Encryption verification failed (non-production — continuing)."
+}
+
 # Seed runs all sub-commands in the right order:
 # metrics, features, settings, event types, note templates, intake fields,
 # demo data (if DEMO_MODE), and demo client field values.
@@ -94,58 +106,6 @@ echo ""
 echo "Running security checks..."
 python manage.py startup_check
 # If startup_check exits non-zero, the script stops here (set -e)
-
-# Verify encrypted fields are readable (catches FERNET_KEY mismatches after migration)
-echo ""
-echo "Verifying encrypted field integrity..."
-python manage.py shell -c "
-import sys
-
-bad_total = 0
-checked_total = 0
-
-# Check SurveyResponse.respondent_name
-from apps.surveys.models import SurveyResponse
-bad = 0
-checked = 0
-for r in SurveyResponse.objects.exclude(_respondent_name_encrypted=b'').iterator():
-    checked += 1
-    if r.respondent_name_display == '[DECRYPTION ERROR]':
-        bad += 1
-if bad:
-    print(f'FAIL: {bad}/{checked} survey respondent names cannot be decrypted.')
-else:
-    print(f'OK: {checked} encrypted respondent name(s) verified.' if checked else 'OK: No encrypted respondent names to verify.')
-bad_total += bad
-checked_total += checked
-
-# Check ClientFile.first_name and last_name
-from apps.clients.models import ClientFile
-bad = 0
-checked = 0
-for c in ClientFile.objects.exclude(_first_name_encrypted=b'').exclude(_first_name_encrypted__isnull=True).iterator():
-    checked += 1
-    if c.first_name == '[DECRYPTION ERROR]' or c.last_name == '[DECRYPTION ERROR]':
-        bad += 1
-if bad:
-    print(f'FAIL: {bad}/{checked} client names cannot be decrypted.')
-else:
-    print(f'OK: {checked} encrypted client name(s) verified.' if checked else 'OK: No encrypted client names to verify.')
-bad_total += bad
-checked_total += checked
-
-if bad_total:
-    print(f'TOTAL: {bad_total}/{checked_total} encrypted fields failed decryption.')
-    print('The FIELD_ENCRYPTION_KEY may not match the key used during migration.')
-    sys.exit(1)
-print(f'All {checked_total} encrypted field(s) verified successfully.' if checked_total else 'No encrypted fields to verify.')
-" 2>&1 || {
-    if [ "${KONOTE_MODE:-production}" = "production" ]; then
-        echo "ERROR: Encryption verification failed. Refusing to start."
-        exit 1
-    fi
-    echo "WARNING: Encryption verification failed (non-production — continuing)."
-}
 
 PORT=${PORT:-8000}
 echo "Starting gunicorn on port $PORT"

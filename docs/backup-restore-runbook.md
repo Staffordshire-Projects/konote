@@ -332,26 +332,13 @@ When you rotate the key:
 
 | Scenario | What Happens |
 |----------|-------------|
-| You rotate the key, then restore a pre-rotation backup | The old key is needed. Set `FIELD_ENCRYPTION_KEY` to the old key (or comma-separated: `old,current`) |
+| You rotate the key, then restore a pre-rotation backup | The old key is needed. Set `FIELD_ENCRYPTION_KEY` to the old key (or comma-separated: `current,old`) |
 | You rotate the key, then take a new backup | The new backup uses the new key. The old key is no longer needed for *this* backup |
 | You have backups from different time periods with different keys | Label each backup with which key was active at that time |
 
 **Best practice:** After every key rotation, take a fresh backup immediately. This ensures your most recent backup matches your current key.
 
-**How to rotate:**
-
-```powershell
-# 1. Generate a new key
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-
-# 2. Run rotation (re-encrypts all data — do a dry run first)
-python manage.py rotate_encryption_key --old-key="YOUR_OLD_KEY" --new-key="YOUR_NEW_KEY" --dry-run
-python manage.py rotate_encryption_key --old-key="YOUR_OLD_KEY" --new-key="YOUR_NEW_KEY"
-
-# 3. Update FIELD_ENCRYPTION_KEY in your environment to the new key only
-# 4. Restart the application
-# 5. Take a fresh backup immediately
-```
+**How to rotate:** See [Rotating the Encryption Key](security-operations.md#rotating-the-encryption-key). Follow the steps in that order: list both keys, restart, move the data, and only then remove the old key.
 
 ### What to Do If You Have a Backup But Lost the Key
 
@@ -528,19 +515,13 @@ You **cannot recover:**
 
 **Recovery:**
 
-1. **Rotate the key immediately** — this re-encrypts all PII with a new key:
-   ```powershell
-   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-   # Save the output — this is your new key
+1. **Change the key now.** See [Rotating the Encryption Key](security-operations.md#rotating-the-encryption-key). Follow the steps in that order: list both keys, restart, move the data, and only then remove the old key.
 
-   python manage.py rotate_encryption_key --old-key="COMPROMISED_KEY" --new-key="NEW_KEY"
-   ```
+2. **Save the new key** in your password manager.
 
-2. **Update the key** in all environments (`.env`, password manager, etc.)
+3. **Take a fresh backup** — so future restores use the new key.
 
-3. **Restart the application** to pick up the new key
-
-4. **Take a fresh backup immediately** — so future restores use the new key
+4. **Treat old backups as readable** by whoever has the old key. Check who could have reached them.
 
 5. **Revoke access** to the old key wherever it was stored
 

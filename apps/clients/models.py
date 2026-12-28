@@ -120,7 +120,7 @@ class ClientFile(models.Model):
 
     @first_name.setter
     def first_name(self, value):
-        self._first_name_encrypted = encrypt_field(value)
+        self._first_name_encrypted = encrypt_field(value, self._first_name_encrypted)
 
     @property
     def preferred_name(self):
@@ -132,7 +132,7 @@ class ClientFile(models.Model):
 
     @preferred_name.setter
     def preferred_name(self, value):
-        self._preferred_name_encrypted = encrypt_field(value)
+        self._preferred_name_encrypted = encrypt_field(value, self._preferred_name_encrypted)
 
     @property
     def is_consent_withdrawn(self):
@@ -157,7 +157,7 @@ class ClientFile(models.Model):
 
     @middle_name.setter
     def middle_name(self, value):
-        self._middle_name_encrypted = encrypt_field(value)
+        self._middle_name_encrypted = encrypt_field(value, self._middle_name_encrypted)
 
     @property
     def last_name(self):
@@ -169,7 +169,7 @@ class ClientFile(models.Model):
 
     @last_name.setter
     def last_name(self, value):
-        self._last_name_encrypted = encrypt_field(value)
+        self._last_name_encrypted = encrypt_field(value, self._last_name_encrypted)
 
     @property
     def birth_date(self):
@@ -181,7 +181,7 @@ class ClientFile(models.Model):
 
     @birth_date.setter
     def birth_date(self, value):
-        self._birth_date_encrypted = encrypt_field(str(value) if value else "")
+        self._birth_date_encrypted = encrypt_field(str(value) if value else "", self._birth_date_encrypted)
 
     @property
     def phone(self):
@@ -192,7 +192,7 @@ class ClientFile(models.Model):
 
     @phone.setter
     def phone(self, value):
-        self._phone_encrypted = encrypt_field(value)
+        self._phone_encrypted = encrypt_field(value, self._phone_encrypted)
 
     @property
     def email(self):
@@ -203,7 +203,7 @@ class ClientFile(models.Model):
 
     @email.setter
     def email(self, value):
-        self._email_encrypted = encrypt_field(value)
+        self._email_encrypted = encrypt_field(value, self._email_encrypted)
 
     @property
     def initials(self):

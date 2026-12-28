@@ -376,7 +376,7 @@ class SurveyResponse(models.Model):
 
     @respondent_name_display.setter
     def respondent_name_display(self, val):
-        self._respondent_name_encrypted = encrypt_field(val)
+        self._respondent_name_encrypted = encrypt_field(val, self._respondent_name_encrypted)
 
 
 class SurveyAnswer(models.Model):
@@ -411,7 +411,7 @@ class SurveyAnswer(models.Model):
 
     @value.setter
     def value(self, val):
-        self._value_encrypted = encrypt_field(val)
+        self._value_encrypted = encrypt_field(val, self._value_encrypted)
 
 
 class SurveyLink(models.Model):
@@ -483,7 +483,7 @@ class PartialAnswer(models.Model):
 
     @value.setter
     def value(self, val):
-        self.value_encrypted = encrypt_field(val)
+        self.value_encrypted = encrypt_field(val, self.value_encrypted)
 
     class Meta:
         app_label = "surveys"

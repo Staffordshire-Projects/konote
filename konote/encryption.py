@@ -11,9 +11,10 @@ Multi-tenancy support:
     migration from single-tenant), the master key is used directly. This
     ensures backward compatibility.
 
-Key rotation:
+Changing the key:
     Set FIELD_ENCRYPTION_KEY to a comma-separated list of keys — the first
-    key encrypts new data, all keys can decrypt existing data.
+    key encrypts new data, all keys can decrypt existing data. Then run
+    ``manage.py rotate_encryption_key`` before removing the old key.
 
 Usage in models:
     from konote.encryption import encrypt_field, decrypt_field
@@ -45,6 +46,10 @@ _fernet = None
 
 # Thread-local cache of per-tenant Fernet instances (keyed by schema_name)
 _tenant_fernet_cache = threading.local()
+
+
+# Shown in place of text that cannot be decrypted
+UNREADABLE = "[DECRYPTION ERROR]"
 
 
 class DecryptionError(Exception):
@@ -155,8 +160,19 @@ def _get_fernet():
     return _get_master_fernet()
 
 
-def encrypt_field(plaintext):
-    """Encrypt a string value. Returns bytes for storage in BinaryField."""
+def encrypt_field(plaintext, current=None):
+    """Encrypt a string value. Returns bytes for storage in BinaryField.
+
+    Pass the stored ciphertext as ``current`` when replacing a value. If it
+    cannot be decrypted, a form shows UNREADABLE or an empty box. Saving that
+    form must not destroy text that the right key can still open, so the
+    ciphertext is kept until someone types a new value.
+    """
+    if current and (not plaintext or plaintext == UNREADABLE):
+        try:
+            decrypt_field(current)
+        except DecryptionError:
+            return bytes(current)
     if plaintext is None or plaintext == "":
         return b""
     f = _get_fernet()

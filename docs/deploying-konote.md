@@ -573,7 +573,7 @@ You should see no errors about `FIELD_ENCRYPTION_KEY`, `SECRET_KEY`, or `CSRF`.
 | `seed` | Automatic at startup unless `KONOTE_SKIP_SEED=true` | Create metrics, features, settings, event types, templates, intake fields; demo data if `DEMO_MODE` | No |
 | `startup_check` | Automatic (startup) | Validate encryption key, SECRET_KEY, middleware; block startup in production if critical checks fail | No |
 | `cleanup_expired_exports` | Manual/cron (daily) | Remove expired export links and orphan files from disk | Yes (`--dry-run`) |
-| `rotate_encryption_key` | Manual (as needed) | Re-encrypt all PII with a new Fernet key | Yes (`--dry-run`) |
+| `rotate_encryption_key` | Manual (as needed) | Move all encrypted data to a new key, while staff keep working | Yes (`--dry-run`) |
 | `check_translations` | Manual/CI | Validate .po/.mo files for duplicates, coverage, staleness | No (`--strict` for CI) |
 | `security_audit` | Manual/CI | Audit encryption, RBAC, audit logging, configuration | Yes (`--json`, `--fail-on-warn`) |
 | `lockdown_audit_db` | Manual (post-setup) | Restrict audit DB user to INSERT/SELECT only | No |

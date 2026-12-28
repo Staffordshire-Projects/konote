@@ -211,7 +211,7 @@ class RegistrationSubmission(models.Model):
 
     @first_name.setter
     def first_name(self, value):
-        self._first_name_encrypted = encrypt_field(value)
+        self._first_name_encrypted = encrypt_field(value, self._first_name_encrypted)
 
     @property
     def last_name(self):
@@ -222,7 +222,7 @@ class RegistrationSubmission(models.Model):
 
     @last_name.setter
     def last_name(self, value):
-        self._last_name_encrypted = encrypt_field(value)
+        self._last_name_encrypted = encrypt_field(value, self._last_name_encrypted)
 
     @property
     def email(self):
@@ -233,7 +233,7 @@ class RegistrationSubmission(models.Model):
 
     @email.setter
     def email(self, value):
-        self._email_encrypted = encrypt_field(value)
+        self._email_encrypted = encrypt_field(value, self._email_encrypted)
         if value:
             self.email_hash = self._compute_email_hash(value.lower().strip())
         else:
@@ -257,7 +257,7 @@ class RegistrationSubmission(models.Model):
 
     @phone.setter
     def phone(self, value):
-        self._phone_encrypted = encrypt_field(value)
+        self._phone_encrypted = encrypt_field(value, self._phone_encrypted)
 
     # --- Encrypted property: field_values (JSON) ---
 
