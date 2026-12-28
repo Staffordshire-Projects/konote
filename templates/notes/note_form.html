@@ -111,7 +111,7 @@
             <label>{% trans "How are things going?" %}</label>
             <div class="descriptor-pills">
             {% for radio in tf.note_form.progress_descriptor %}
-                {% if radio.choice_value %}
+                {% if radio.data.value %}
                 <label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
                 {% endif %}
             {% endfor %}
@@ -156,7 +156,7 @@
                     <label id="{{ mf.value.id_for_label }}_label">{{ mf.value.label }}</label>
                     <div class="achievement-pills" role="radiogroup" aria-labelledby="{{ mf.value.id_for_label }}_label">
                     {% for radio in mf.value %}
-                        {% if radio.choice_value %}
+                        {% if radio.data.value %}
                         <label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
                         {% endif %}
                     {% endfor %}
@@ -176,7 +176,7 @@
                     <label>{{ mf.value.label }}</label>
                     <div class="scale-pills">
                     {% for radio in mf.value %}
-                        {% if radio.choice_value %}
+                        {% if radio.data.value %}
                         <label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
                         {% endif %}
                     {% endfor %}
@@ -251,7 +251,7 @@
                     </small>
                     <div class="alliance-pills" role="radiogroup" aria-label="{% trans 'Working relationship rating' %}">
                     {% for radio in form.alliance_rating %}
-                        {% if radio.choice_value %}
+                        {% if radio.data.value %}
                         <label class="alliance-anchor">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
                         {% endif %}
                     {% endfor %}
@@ -262,7 +262,7 @@
                     <div class="alliance-rater-row">
                         <small>{% trans "Who rated?" %}</small>
                         {% for radio in form.alliance_rater %}
-                            {% if radio.choice_value %}
+                            {% if radio.data.value %}
                             <label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
                             {% endif %}
                         {% endfor %}
@@ -296,8 +296,8 @@
                     <legend>{% trans "Engagement" %}</legend>
                     <div class="engagement-pills" role="radiogroup" aria-label="{% trans 'Participant engagement level' %}">
                     {% for radio in form.engagement_observation %}
-                        {% if radio.choice_value %}
-                        <label class="{% if radio.choice_value == 'no_interaction' %}pill-separated{% endif %}">
+                        {% if radio.data.value %}
+                        <label class="{% if radio.data.value == 'no_interaction' %}pill-separated{% endif %}">
                             {{ radio.tag }}<span>{{ radio.choice_label }}</span>
                         </label>
                         {% endif %}
@@ -400,6 +400,9 @@ document.querySelectorAll(".target-card-header").forEach(function (header) {
     header.addEventListener("keydown", function (e) {
         if ((e.key === "Enter" || e.key === " ") && !e.target.closest(".no-change-btn")) {
             e.preventDefault();
+            // app.js also turns Enter/Space into a click on role="button",
+            // which would close the card again straight away.
+            e.stopPropagation();
             toggle();
         }
     });
