@@ -7,7 +7,6 @@ from django.utils import timezone
 
 from apps.admin_settings.models import CidsCodeList, TaxonomyMapping
 from apps.reports.pii_scrub import scrub_pii
-from konote import ai
 
 
 SUBJECT_TYPES = [
@@ -213,40 +212,6 @@ def generate_subject_suggestions(subject_type, subject, list_name, max_suggestio
         subject_type, subject, list_name, max_suggestions=max_suggestions,
     )
 
-    candidate_entries = [
-        {
-            "code": item["code"],
-            "label": item["label"],
-            "reason": item["reason"],
-        }
-        for item in heuristic[: min(len(heuristic), 5)]
-    ]
-    ai_suggestions = None
-    if ai.is_ai_available() and candidate_entries:
-        ai_suggestions = ai.suggest_taxonomy_mappings(
-            subject_type=subject_type,
-            subject_title=get_subject_display(subject_type, subject),
-            subject_text=subject_text,
-            taxonomy_list_name=list_name,
-            candidates=candidate_entries,
-            max_suggestions=max_suggestions,
-        )
-
-    if ai_suggestions:
-        ranked = []
-        by_code = {item["code"]: item for item in heuristic}
-        for idx, item in enumerate(ai_suggestions, start=1):
-            base = by_code.get(item.get("code"), {})
-            ranked.append({
-                "code": item.get("code", base.get("code", "")),
-                "label": item.get("label", base.get("label", "")),
-                "confidence": item.get("confidence", base.get("confidence", 0.5)),
-                "reason": item.get("reason", base.get("reason", "")),
-                "rank": idx,
-                "source": "ai_suggested",
-            })
-        return ranked
-
     return [
         {**item, "source": "system_suggested"}
         for item in heuristic
@@ -322,13 +287,7 @@ def generate_batch_suggestions(subject_type, list_name, user=None, max_items=25,
 
 
 def answer_taxonomy_question(mapping, question, history=None):
-    """Answer an admin question about a mapping suggestion.
-
-    Falls back to a deterministic explanation if AI is unavailable.
-    """
-    subject = mapping.subject_object
-    subject_type = mapping.subject_type
-    subject_text = get_subject_text(subject_type, subject)
+    """Explain a mapping suggestion to an admin."""
     alternatives = [
         {
             "code": item.taxonomy_code,
@@ -340,26 +299,6 @@ def answer_taxonomy_question(mapping, question, history=None):
             .exclude(pk=mapping.pk)
             .order_by("mapping_status", "taxonomy_code")[:5]
     ]
-
-    if ai.is_ai_available():
-        answer = ai.answer_taxonomy_review_question(
-            subject_type=subject_type,
-            subject_title=get_subject_display(subject_type, subject),
-            subject_text=subject_text,
-            taxonomy_system=mapping.taxonomy_system,
-            taxonomy_list_name=mapping.taxonomy_list_name,
-            current_mapping={
-                "code": mapping.taxonomy_code,
-                "label": mapping.taxonomy_label,
-                "reason": mapping.rationale,
-                "confidence": mapping.confidence_score,
-            },
-            alternatives=alternatives,
-            question=question,
-            history=history or [],
-        )
-        if answer:
-            return answer
 
     answer_lines = [
         f"Current suggestion: {mapping.taxonomy_code} — {mapping.taxonomy_label}.",

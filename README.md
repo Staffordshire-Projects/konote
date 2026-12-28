@@ -153,7 +153,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 
 ### Suggestion Tracking & Outcome Insights
 - Capture participant suggestions and reflections in every progress note
-- Automated theme identification from feedback (keyword matching and AI-generated)
+- Automated theme identification from feedback (keyword matching)
 - Responsiveness tracking — themes move through open → in progress → addressed
 - Executive dashboard shows top themes per program
 
@@ -169,12 +169,6 @@ For the research basis behind these design choices, see [Design Principles](docs
 - Funder profiles with custom age bins, demographic merging, and small-cell suppression
 - Audit log viewer for compliance (program-scoped for managers)
 - Weekly export summary emails for privacy oversight
-
-### AI Assist (Optional)
-- **AI Goal Builder** — conversational goal-setting on the plan page; multi-turn dialogue helps staff and participants define measurable targets
-- AI-suggested metrics, outcome statement improvements, and note structure
-- Outcome Insights narrative generation from qualitative data
-- Known names and common number formats are removed before text goes to an AI service, but other identifying details can remain. All AI features need a feature toggle and an API key
 
 ### Dashboard Roles
 - **Coach view** — active clients, priority items, recent notes, upcoming meetings

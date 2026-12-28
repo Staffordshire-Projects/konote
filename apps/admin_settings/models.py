@@ -64,7 +64,7 @@ TERM_HELP_TEXT = {
     "worker_plural": _lazy("Used in: admin user list, program role assignments, reports"),
     "file": _lazy("Used in: participant detail page header, breadcrumbs, note headers"),
     "file_plural": _lazy("Used in: navigation menu, search results heading"),
-    "plan": _lazy("Used in: participant file tabs, plan page header, goal builder"),
+    "plan": _lazy("Used in: participant file tabs, plan page header"),
     "plan_plural": _lazy("Used in: navigation menu, dashboard summaries"),
     "section": _lazy("Used in: plan structure, template builder, report grouping"),
     "section_plural": _lazy("Used in: plan editor sidebar, template management"),

@@ -5,7 +5,6 @@ from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.utils import timezone as tz
 from django.utils.translation import gettext as _, gettext_lazy as _lazy
-from urllib.parse import urlparse
 
 from apps.auth_app.decorators import admin_required, demo_read_only
 
@@ -309,35 +308,6 @@ DEFAULT_FEATURES = {
         "depends_on": [],
         "used_by": [],
     },
-    "ai_assist_tools_only": {
-        "label": _lazy("AI Tools (no participant data)"),
-        "description": _lazy("AI helps staff write SMART outcomes, suggest metrics, categorise into CIDS, and generate narrative summaries from aggregate data. No participant data is ever sent to AI."),
-        "when_on": [
-            _lazy("AI Goal Builder appears on the plan page"),
-            _lazy("AI metric suggestions and narrative generation are available"),
-            _lazy("No participant data is sent to AI services"),
-        ],
-        "when_off": [
-            _lazy("All AI-powered tools are hidden"),
-            _lazy("No data is sent to AI services"),
-        ],
-        "depends_on": [],
-        "used_by": ["ai_assist_participant_data"],
-    },
-    "ai_assist_participant_data": {
-        "label": _lazy("AI Participant Insights"),
-        "description": _lazy("AI summarises themes from de-identified participant feedback. Individual responses are de-identified before processing, but content is sent to an external AI service."),
-        "when_on": [
-            _lazy("Outcome Insights uses AI to summarise participant feedback themes"),
-            _lazy("De-identified participant responses are sent to an external AI service"),
-        ],
-        "when_off": [
-            _lazy("AI insight summarisation is disabled"),
-            _lazy("No participant data is sent to AI services"),
-        ],
-        "depends_on": ["ai_assist_tools_only"],
-        "used_by": [],
-    },
     "groups": {
         "label": _lazy("Groups"),
         "description": _lazy("Group sessions and attendance tracking."),
@@ -460,83 +430,7 @@ DEFAULT_FEATURES = {
 }
 
 # Features that default to enabled (most default to disabled)
-FEATURES_DEFAULT_ENABLED = {"require_client_consent", "portal_journal", "portal_messaging", "cross_program_note_sharing", "portal_resources", "ai_assist_tools_only"}
-
-
-def _build_ai_processing_summary(current_flags):
-    """Return operator-facing status details for AI processing modes."""
-    from django.conf import settings as django_settings
-
-    tools_enabled = current_flags.get("ai_assist_tools_only", "ai_assist_tools_only" in FEATURES_DEFAULT_ENABLED)
-    participant_enabled = current_flags.get("ai_assist_participant_data", False)
-    openrouter_key = bool(getattr(django_settings, "OPENROUTER_API_KEY", ""))
-    openrouter_model = getattr(django_settings, "OPENROUTER_MODEL", "")
-    insights_api_base = (getattr(django_settings, "INSIGHTS_API_BASE", "") or "").strip()
-    insights_model = getattr(django_settings, "INSIGHTS_MODEL", "")
-    allowed_hosts = getattr(django_settings, "INSIGHTS_ALLOWED_HOSTS", []) or []
-
-    participant_provider_mode = _("Disabled")
-    participant_provider_detail = _("Participant-data AI is turned off.")
-    residency_note = _("No participant text is sent to AI services.")
-
-    if participant_enabled:
-        if insights_api_base:
-            parsed = urlparse(insights_api_base)
-            hostname = (parsed.hostname or "").lower()
-            is_local = hostname in {"localhost", "127.0.0.1", "::1"} or hostname.endswith(".local")
-            if is_local:
-                participant_provider_mode = _("Self-hosted local provider")
-                participant_provider_detail = _(
-                    "Participant-data AI uses a self-hosted OpenAI-compatible endpoint at %(host)s with model %(model)s."
-                ) % {
-                    "host": hostname or insights_api_base,
-                    "model": insights_model or _("configured model"),
-                }
-                residency_note = _("Participant text stays on infrastructure managed by your KoNote operator.")
-            else:
-                participant_provider_mode = _("Approved remote custom provider")
-                participant_provider_detail = _(
-                    "Participant-data AI uses the approved remote host %(host)s with model %(model)s."
-                ) % {
-                    "host": hostname or insights_api_base,
-                    "model": insights_model or _("configured model"),
-                }
-                if allowed_hosts:
-                    residency_note = _(
-                        "Only hosts in INSIGHTS_ALLOWED_HOSTS may be used for participant-data AI."
-                    )
-                else:
-                    residency_note = _("This provider is remote. Confirm residency and contractual requirements separately.")
-        elif openrouter_key:
-            participant_provider_mode = _("OpenRouter fallback")
-            participant_provider_detail = _(
-                "Participant-data AI falls back to OpenRouter using model %(model)s because no custom insights provider is configured."
-            ) % {"model": openrouter_model or _("configured model")}
-            residency_note = _("Participant text is processed by an external provider; confirm your agency policy before enabling this mode.")
-        else:
-            participant_provider_mode = _("Enabled but unavailable")
-            participant_provider_detail = _(
-                "Participant-data AI is enabled in feature toggles, but no usable provider credentials are configured."
-            )
-            residency_note = _("No participant-data AI requests can run until a provider is configured.")
-
-    tools_provider_mode = _("Unavailable")
-    tools_provider_detail = _("Tools-only AI is unavailable because no OpenRouter API key is configured.")
-    if openrouter_key:
-        tools_provider_mode = _("OpenRouter")
-        tools_provider_detail = _(
-            "Tools-only AI uses OpenRouter with model %(model)s and sends only non-participant metadata."
-        ) % {"model": openrouter_model or _("configured model")}
-
-    return {
-        "tools_enabled": tools_enabled,
-        "participant_enabled": participant_enabled,
-        "tools_provider_mode": tools_provider_mode,
-        "tools_provider_detail": tools_provider_detail,
-        "participant_provider_mode": participant_provider_mode,
-        "participant_provider_detail": participant_provider_detail,
-        "residency_note": residency_note,
-    }
+FEATURES_DEFAULT_ENABLED = {"require_client_consent", "portal_journal", "portal_messaging", "cross_program_note_sharing", "portal_resources"}
 
 
 @login_required
@@ -576,11 +470,9 @@ def features(request):
             "is_enabled": current_flags.get(key, default_state),
         })
 
-    ai_processing_summary = _build_ai_processing_summary(current_flags)
 
     return render(request, "admin_settings/features.html", {
         "feature_rows": feature_rows,
-        "ai_processing_summary": ai_processing_summary,
     })
 
 
@@ -645,22 +537,6 @@ def feature_toggle_action(request, feature_key):
         defaults={"is_enabled": new_state},
     )
     cache.delete("feature_toggles")
-
-    # Audit log when ai_assist_participant_data is toggled
-    if feature_key == "ai_assist_participant_data":
-        from apps.audit.models import AuditLog
-        AuditLog.objects.using("audit").create(
-            event_timestamp=tz.now(),
-            user_id=request.user.pk,
-            user_display=getattr(request.user, "display_name", str(request.user)),
-            action="update",
-            resource_type="feature_toggle",
-            resource_id=0,
-            metadata={
-                "feature_key": "ai_assist_participant_data",
-                "new_state": "enabled" if new_state else "disabled",
-            },
-        )
 
     return render(request, "admin_settings/_feature_toggle_success.html", {
         "feature_key": feature_key,

@@ -316,9 +316,6 @@
     {% elif not can_view_notes %}
     <p class="insights-privacy-note">
         {% trans "Individual quotes are not shown in the executive view to protect participant confidentiality. Trends and aggregate data are shown above." %}
-        {% if ai_enabled %}
-        {% trans "Use the AI summary below for a narrative overview of participant feedback." %}
-        {% endif %}
     </p>
     {% elif structured.participant_count < min_participants %}
     <p class="insights-privacy-note">
@@ -435,26 +432,6 @@
     {% if interp_engagement %}<p class="insight-interpretation">{{ interp_engagement }}</p>{% endif %}
     {% endif %}
 </details>
-{% endif %}
-
-{# ══════════════════════════════════════════════════════════════════ #}
-{# ── Section 6: AI Narrative ────────────────────────────────────── #}
-{# ══════════════════════════════════════════════════════════════════ #}
-{% if ai_enabled %}
-<hr>
-<div id="ai-insights-container">
-    <button
-        hx-post="{% url 'ai:outcome_insights' %}"
-        hx-target="#ai-insights-container"
-        hx-swap="innerHTML"
-        hx-indicator="#loading-bar"
-        hx-vals='{"program_id": "{{ program.pk }}", "date_from": "{{ date_from }}", "date_to": "{{ date_to }}"}'
-        class="outline"
-    >
-        {% trans "Draft report summary" %}
-    </button>
-    <small class="muted">{% trans "Uses AI to generate a narrative draft with cited quotes. Review before including in reports." %}</small>
-</div>
 {% endif %}
 
 {% endif %}{# end sparse vs trend #}

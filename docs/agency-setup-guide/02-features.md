@@ -75,17 +75,14 @@ KoNote is modular — you enable only the features your agency needs and disable
     - Default: Off
     - Note: Surveys work on their own, but if the participant portal is also enabled, participants can fill in surveys through the portal.
 
-14. **Do you want AI-powered features like goal suggestions and narrative generation?**
-    - Yes → enable "AI Assist" (requires an OpenRouter API key — a service that connects to language models)
-    - No → disable if you prefer fully manual workflows or have concerns about AI and participant data
     - Default: Off
 
 ## Common Configurations
 
-- **Financial coaching agency (small, no portal):** Programs On, Custom Fields On, Groups Off, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email Off, SMS Off, Portal Off, Surveys Off, AI Off
-- **Community counselling agency:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email On, SMS Off, Portal Off, Surveys Off, AI Off
-- **Youth drop-in centre:** Programs On, Custom Fields Off, Groups On, Events On, Quick Notes On, Charts Off, Safety Alerts Off, Program Reports Off, Consent Off, Email Off, SMS Off, Portal Off, Surveys Off, AI Off
-- **Multi-service agency with portal:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts On, Program Reports On, Consent On, Email On, SMS On, Portal On (with Journal and Messaging), Surveys On, AI Off
+- **Financial coaching agency (small, no portal):** Programs On, Custom Fields On, Groups Off, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email Off, SMS Off, Portal Off, Surveys Off
+- **Community counselling agency:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email On, SMS Off, Portal Off, Surveys Off
+- **Youth drop-in centre:** Programs On, Custom Fields Off, Groups On, Events On, Quick Notes On, Charts Off, Safety Alerts Off, Program Reports Off, Consent Off, Email Off, SMS Off, Portal Off, Surveys Off
+- **Multi-service agency with portal:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts On, Program Reports On, Consent On, Email On, SMS On, Portal On (with Journal and Messaging), Surveys On
 
 ## Output Format
 
@@ -113,7 +110,6 @@ messaging_email
   requires: SMTP email server configuration
 
 program_reports
-  enhanced_by: ai_assist (AI narrative generation)
 ```
 
 ## Dependencies
@@ -137,6 +133,5 @@ program_reports
 - SMS Messaging: Off (participants prefer phone calls)
 - Participant Portal: Off (planned for Phase 2 after staff are comfortable)
 - Surveys: Off (feedback collected through coaching conversations)
-- AI Assist: Off (agency wants to evaluate AI policy first)
 
 **Rationale:** This configuration keeps the interface focused on what coaches use daily — notes, plans, and metrics — without cluttering it with group tracking, surveys, or messaging features they do not need yet. Program Reports are on because the funder requires quarterly outcome reports.

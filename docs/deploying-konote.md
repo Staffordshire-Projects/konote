@@ -129,7 +129,7 @@ This means you only need to set the **essential** variables — KoNote handles t
 
 If something is missing, the startup check will tell you exactly what's wrong and give platform-specific hints on how to fix it.
 
-For a complete list of all configuration options (exports, email, demo mode, AI features), see the comments in `.env.example`.
+For a complete list of all configuration options (exports, email, demo mode), see the comments in `.env.example`.
 
 ### Optional Startup Behaviour
 

@@ -1,5 +1,4 @@
 """Tests for Plan CRUD — sections, targets, metrics, and RBAC enforcement."""
-from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 from django.test import TestCase, Client, override_settings
@@ -723,38 +722,14 @@ class GoalCreateTest(PlanCRUDBaseTest):
 
 
 class TestGoalCreateView(PlanCRUDBaseTest):
-    """Tests for the goal_create view, including ai_enabled context."""
+    """Tests for the goal_create view."""
 
-    @patch("apps.plans.views._can_edit_plan", return_value=True)
-    @patch("konote.ai_views._ai_participant_data_enabled", return_value=True)
-    def test_goal_create_ai_enabled(self, _mock_ai_enabled, _mock_can_edit_plan):
-        """Test goal_create view with AI enabled."""
+    def test_goal_create_page(self):
         self.http.login(username="counsellor", password="pass")
-        url = reverse("plans:goal_create", args=[self.client_file.pk])
-        response = self.http.get(url)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("ai_enabled", response.context)
-        self.assertTrue(response.context["ai_enabled"])
-        self.assertContains(response, "Suggest a draft")
-        self.assertContains(response, "Or fill in the form manually")
-        self.assertNotContains(response, "Need help drafting this")
-        self.assertContains(response, "Tips for writing a good")
-        self.assertNotContains(response, "Tips for writing a good goal")
+        response = self.http.get(reverse("plans:goal_create", args=[self.client_file.pk]))
+        self.assertContains(response, 'id="goal-form"')
+        self.assertContains(response, 'name="client_goal"', count=1)
         self.assertContains(response, "You can revise this Target later")
-        self.assertContains(response, "Saving your Target")
-        self.assertContains(response, "id=\"goal-form\" novalidate hidden")
-        self.assertContains(response, 'name="client_goal"')
-
-    @patch("apps.plans.views._can_edit_plan", return_value=True)
-    @patch("konote.ai_views._ai_participant_data_enabled", return_value=False)
-    def test_goal_create_ai_disabled(self, _mock_ai_enabled, _mock_can_edit_plan):
-        """Test goal_create view with AI disabled."""
-        self.http.login(username="counsellor", password="pass")
-        url = reverse("plans:goal_create", args=[self.client_file.pk])
-        response = self.http.get(url)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("ai_enabled", response.context)
-        self.assertFalse(response.context["ai_enabled"])
 
     def test_target_metrics_page_shows_primary_metric_guidance(self):
         """Metric assignment page emphasizes a single primary metric and direct search."""

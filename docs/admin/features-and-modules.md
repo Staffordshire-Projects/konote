@@ -26,7 +26,6 @@ KoNote is modular. Enable only the features your agency needs, and disable the r
 | **Portal Messaging** | Participant portal -- messages to worker feature | On |
 | **Surveys** | Structured feedback forms with trigger rules and shareable links | Off |
 | **Participant Portal** | Secure portal where participants view goals, progress, and journal | Off |
-| **AI Assist** | AI-powered features like goal builder and narrative generation | Off |
 | **Groups** | Group sessions and attendance tracking | On |
 | **Quick Notes** | Lightweight contact logging (phone, text, email) | On |
 | **Analysis Charts** | Progress visualisation charts on participant files | On |
@@ -53,7 +52,6 @@ surveys
   enhanced_by: participant_portal (portal survey fill)
 
 program_reports
-  enhanced_by: ai_assist (AI narrative generation)
 ```
 
 ---
@@ -305,7 +303,6 @@ KoNote automatically identifies recurring themes from participant suggestions ca
 
 1. **Staff capture suggestions** -- Every progress note includes a "Participant Suggestions" field. Staff record what participants suggest or request during sessions.
 2. **Automatic theme linking** -- When a note is saved, KoNote checks the suggestion text against existing theme keywords. If a match is found, the note is automatically linked to that theme (Tier 1 automation).
-3. **AI-generated themes** -- During Outcome Insights analysis, KoNote can identify new themes from unlinked suggestions using AI (Tier 2 automation, requires OpenRouter API key).
 4. **Manual theme management** -- Program managers can also create themes manually and link suggestions to them.
 
 ### Managing Themes

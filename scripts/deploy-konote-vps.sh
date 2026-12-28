@@ -504,9 +504,6 @@ OPS_ALERT_TO=${ADMIN_EMAIL}
 # BACKUP_RETENTION_DAYS=30
 # AUDIT_RETENTION_DAYS=90
 
-# --- AI Features (optional) ---
-# OPENROUTER_API_KEY=sk-or-...
-
 # --- Version (set during deploy for health reports) ---
 KONOTE_VERSION=${DEPLOY_VERSION:-unknown}
 ENVFILE

@@ -57,6 +57,16 @@ def _using_postgresql():
     return "postgresql" in engine
 
 
+@pytest.fixture(autouse=True)
+def default_language():
+    """A test that switches to French must not change the next test."""
+    from django.utils import translation
+
+    translation.deactivate()
+    yield
+    translation.deactivate()
+
+
 @pytest.fixture
 def tenant(db):
     """Create a test tenant with its own schema.

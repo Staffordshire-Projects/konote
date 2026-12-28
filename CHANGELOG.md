@@ -42,6 +42,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changing the encryption key now covers every encrypted field. Some were missed before.
 - The program audit log shows participant page views again.
 
+**AI features removed**
+- KoNote no longer has AI features: goal drafting, metric and wording suggestions, the "Ask a Question" box and report summaries. Nothing is sent to an AI service.
+- `OPENROUTER_API_KEY` and the `INSIGHTS_...` settings do nothing now. You can delete them from `.env`.
+- The notes log on each metric is no longer shown. Its contents stay in the database.
+
 **Security and privacy statements**
 - The documentation and the in-app privacy page now say exactly what is and is not encrypted, what is logged, and that the encryption key is on the server. They no longer describe "Standard" and "Enhanced" protection, because no setting keeps the key away from the server.
 - **If you copied our privacy policy template or privacy assessment answers, compare them with the new versions.**

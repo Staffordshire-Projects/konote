@@ -23,7 +23,7 @@ from django.utils import timezone
 
 import konote.encryption as enc_module
 from apps.admin_settings.models import FeatureToggle
-from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_STAFF
+from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 from apps.auth_app.models import User
 from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.programs.models import Program, UserProgramRole
@@ -269,37 +269,6 @@ class PortalCodeLimitsTest(_Base):
         self.assertFalse(
             __import__("apps.portal.models", fromlist=["ParticipantUser"]).ParticipantUser.objects.filter(client_file=cf2).exists()
         )
-
-
-# ---------------------------------------------------------------------------
-# Item 11 — Goal Builder needs the participant-data AI switch
-# ---------------------------------------------------------------------------
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, RATELIMIT_ENABLE=False, DEMO_MODE=False)
-class GoalBuilderSwitchTest(_Base):
-
-    def setUp(self):
-        super().setUp()
-        program = Program.objects.create(name="P", status="active")
-        self.worker = User.objects.create_user(username="w", password="testpass123")
-        UserProgramRole.objects.create(user=self.worker, program=program, role=ROLE_STAFF)
-        self.cf = ClientFile.objects.create(status="active", is_demo=False)
-        ClientProgramEnrolment.objects.create(client_file=self.cf, program=program, status="active")
-        self.client.login(username="w", password="testpass123")
-
-    def test_tools_only_switch_is_not_enough(self):
-        with mock.patch("konote.ai.is_ai_available", return_value=True), \
-                mock.patch("konote.ai_views._ai_tools_enabled", return_value=True):
-            FeatureToggle.objects.update_or_create(
-                feature_key="ai_assist_participant_data", defaults={"is_enabled": False},
-            )
-            for method, url in (
-                ("get", f"/ai/goal-builder/{self.cf.pk}/"),
-                ("post", f"/ai/goal-builder/{self.cf.pk}/chat/"),
-                ("post", f"/ai/goal-builder/{self.cf.pk}/save/"),
-            ):
-                resp = getattr(self.client, method)(url)
-                self.assertEqual(resp.status_code, 403, url)
 
 
 # ---------------------------------------------------------------------------

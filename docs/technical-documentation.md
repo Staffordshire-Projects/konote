@@ -20,7 +20,6 @@ This document provides a comprehensive technical reference for developers, syste
 10. [Context Processors](#context-processors)
 11. [Forms & Validation](#forms--validation)
 12. [Frontend Stack](#frontend-stack)
-13. [AI Integration](#ai-integration)
 14. [Management Commands](#management-commands)
 15. [Configuration Reference](#configuration-reference)
 16. [Testing](#testing)
@@ -101,7 +100,6 @@ KoNote-web/
 │   ├── encryption.py          # Fernet encrypt/decrypt helpers
 │   ├── db_router.py           # AuditRouter for dual-database
 │   ├── context_processors.py  # Template context injection
-│   ├── ai.py                  # OpenRouter API integration
 │   ├── urls.py                # Root URL configuration
 │   └── wsgi.py                # WSGI application
 │
@@ -280,7 +278,7 @@ does not connect as `audit_reader`.
 | `ProgressNoteTemplate` | Reusable note structure |
 | `ProgressNoteTarget` | Note linked to specific target |
 | `MetricValue` | Individual metric measurement |
-| `SuggestionTheme` | Recurring theme identified from participant suggestions. Source: manual or AI-generated. Status workflow (open → in progress → addressed). |
+| `SuggestionTheme` | Recurring theme identified from participant suggestions. Source: manual. Status workflow (open → in progress → addressed). |
 | `SuggestionLink` | Links a progress note's suggestion to a theme. Tracks auto-linked vs. manual linking. |
 
 ### events
@@ -1126,8 +1124,6 @@ MIDDLEWARE = [
 ### HTMX Endpoints
 
 ```
-/ai/suggest-metrics/                                        POST    Metric suggestions
-/ai/improve-outcome/                                        POST    Outcome improvement
 /participants/search/                                        GET     Participant search (partial)
 /notes/<id>/preview/                                        GET     Note preview (partial)
 /manage/surveys/<id>/condition-values/<question_id>/        GET     Survey condition value options
@@ -1294,47 +1290,6 @@ document.body.addEventListener('htmx:sendError', function(event) {
 
 ---
 
-## AI Integration
-
-Optional AI features via OpenRouter API:
-
-### Configuration
-
-```python
-# Environment variable
-OPENROUTER_API_KEY = 'your-api-key'  # Leave empty to disable
-```
-
-### Available Features
-
-| Feature | Endpoint | Purpose |
-|---------|----------|---------|
-| Metric suggestions | `/ai/suggest-metrics/` | Given a target, suggest relevant metrics |
-| Outcome improvement | `/ai/improve-outcome/` | Analyse progress, suggest improvements |
-| Note structure | `/ai/note-hints/` | Help structure progress notes |
-
-### Privacy Protection
-
-AI endpoints only receive **metadata**, never client PII:
-
-```python
-# konote/ai.py
-def suggest_metrics(target_description, program_name):
-    # Send only: target text, program name, existing metric names
-    # Never send: client names, dates of birth, notes content
-
-    prompt = f"""
-    Target: {target_description}
-    Program: {program_name}
-
-    Suggest 3-5 measurable metrics for this outcome target.
-    """
-
-    return call_openrouter(prompt)
-```
-
----
-
 ## Management Commands
 
 KoNote includes several custom management commands for scheduled tasks, maintenance, and deployment. All commands support `--help` for full usage details.
@@ -1474,7 +1429,6 @@ These commands are run manually during deployment, maintenance, or development.
 | `AZURE_CLIENT_SECRET` | — | Azure AD client secret |
 | `AZURE_TENANT_ID` | — | Azure AD tenant ID |
 | `AZURE_REDIRECT_URI` | — | Azure AD callback URL |
-| `OPENROUTER_API_KEY` | — | Enable AI features |
 | `DEMO_MODE` | `False` | Show quick-login buttons |
 
 ### Instance Settings (via admin UI)
@@ -1543,7 +1497,6 @@ tests/
 ├── test_french_journey.py           # French language user journey
 ├── test_language_switching.py        # Language switcher
 ├── test_canadian_localisation.py    # Postal code, phone formats
-├── test_ai_endpoints.py             # AI suggestion endpoints
 ├── test_blocker_a11y.py             # Accessibility blocker tests
 ├── test_calendar_feed_settings.py   # Calendar feed integration
 ├── test_audit_views.py              # Audit log views
