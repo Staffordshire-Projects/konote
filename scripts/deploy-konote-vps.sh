@@ -13,6 +13,9 @@
 #     --admin-email admin@agency.ca \
 #     --org-name "My Nonprofit"
 #
+# It asks whether this is a live site or a demo site. To answer in advance,
+# add --site live or --site demo.
+#
 # Prerequisites:
 #   - SSH access to the target VPS (key-based recommended)
 #   - Domain DNS A record pointing to the VPS IP
@@ -48,6 +51,7 @@ ADMIN_EMAIL=""
 ORG_NAME=""
 ADMIN_USER="admin"
 CLIENT_TERM="client"
+SITE=""
 SSH_KEY=""
 SSH_USER="ubuntu"
 BRANCH="main"
@@ -72,6 +76,10 @@ Required:
   --org-name NAME         Organization name
 
 Optional:
+  --site live|demo        live: real participants, no demo login
+                          demo: made-up participants, and anyone who opens
+                          the site can sign in as a demo user
+                          (asked if left out; live if it cannot ask)
   --admin-user USER       Admin username (default: admin)
   --client-term TERM      What participants are called (default: client)
   --ssh-key PATH          Path to SSH private key
@@ -108,6 +116,7 @@ while [[ $# -gt 0 ]]; do
         --admin-email) ADMIN_EMAIL="$2"; shift 2 ;;
         --org-name)    ORG_NAME="$2"; shift 2 ;;
         --admin-user)  ADMIN_USER="$2"; shift 2 ;;
+        --site)        SITE="$2"; shift 2 ;;
         --client-term) CLIENT_TERM="$2"; shift 2 ;;
         --ssh-key)     SSH_KEY="$2"; shift 2 ;;
         --ssh-user)    SSH_USER="$2"; shift 2 ;;
@@ -135,6 +144,11 @@ MISSING=()
 if [[ ${#MISSING[@]} -gt 0 ]]; then
     err_msg "Missing required arguments: ${MISSING[*]}"
     echo "Run '$(basename "$0") --help' for usage."
+    exit 1
+fi
+
+if [[ -n "$SITE" && "$SITE" != "live" && "$SITE" != "demo" ]]; then
+    err_msg "--site must be 'live' or 'demo'."
     exit 1
 fi
 
@@ -253,6 +267,31 @@ if [[ "$ENV_EXISTS" == "yes" && "$FORCE_ENV" == false ]]; then
     NEW_KEYS=false
 else
     NEW_KEYS=true
+fi
+
+# ==============================================================================
+# Live site or demo site?
+# ==============================================================================
+# Decides whether the login page offers demo accounts, which need no password.
+if [[ "$NEW_KEYS" == true ]]; then
+    if [[ -z "$SITE" && -t 0 ]]; then
+        echo -e "  ${BOLD}Is this a demo site or a live site?${NC}"
+        echo "    live: for real participants. Only people with an account can sign in."
+        echo "    demo: made-up participants. Anyone who opens the site can sign in"
+        echo "          with one click. Never put real participants on it."
+        while [[ "$SITE" != "live" && "$SITE" != "demo" ]]; do
+            read -r -p "  Type live or demo: " SITE || { SITE=live; echo ""; }
+            SITE=$(echo "$SITE" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+        done
+    elif [[ -z "$SITE" ]]; then
+        SITE=live
+        info_msg "No --site given and nobody to ask, so this will be a live site"
+    fi
+    if [[ "$SITE" == "demo" ]]; then DEMO_MODE=true; else DEMO_MODE=false; fi
+    ok_msg "Setting up a ${SITE} site"
+elif [[ -n "$SITE" ]]; then
+    warn_msg "--site is ignored: KoNote is already installed and its settings are kept."
+    info_msg "To change it, set DEMO_MODE to true or false in ${DEPLOY_DIR}/.env, then restart."
 fi
 
 # ==============================================================================
@@ -417,9 +456,9 @@ AUTH_MODE=local
 KONOTE_MODE=production
 
 # --- Demo Mode ---
-# Creates demo users with quick-login buttons for staff training.
-# Demo users are separate from real participants (is_demo=True).
-DEMO_MODE=true
+# true: anyone who opens the login page can sign in as a demo user and see
+# made-up participants. Keep it false on a site with real participants.
+DEMO_MODE=${DEMO_MODE}
 
 # --- Email (configure manually later — see deploy-ovhcloud.md Step 13) ---
 # EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
@@ -602,6 +641,9 @@ echo -e "${BOLD}║              Deployment Complete                 ║${NC}"
 echo -e "${BOLD}╚══════════════════════════════════════════════════╝${NC}"
 echo ""
 echo -e "  ${GREEN}URL:${NC}           https://${DOMAIN}"
+if [[ -n "${DEMO_MODE:-}" ]]; then
+    echo -e "  ${GREEN}Type of site:${NC}  ${SITE}"
+fi
 echo -e "  ${GREEN}Admin user:${NC}    ${ADMIN_USER}"
 echo -e "  ${GREEN}Admin email:${NC}   ${ADMIN_EMAIL}"
 if [[ "$DRY_RUN" == true || "$ADMIN_CREATED" == true ]]; then

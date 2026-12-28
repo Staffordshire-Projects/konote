@@ -499,17 +499,18 @@ With the 4-layer self-healing stack handling ~99% of incidents automatically, th
 
 ## Demo Mode in Production
 
-**Decision:** `DEMO_MODE=true` is the recommended default for all KoNote instances, including production.
+**Decision:** The installer asks "demo site or live site?" Demo mode is on for a demo site and off for a live one.
 
-**Date:** 2026-03-02
-**Panel:** Privacy & Compliance Specialist, Nonprofit Operations Consultant, Application Security Engineer, UX/Human Factors Specialist (4 perspectives, unanimous consensus)
+**Date:** 2026-12-28. Replaces the 2026-03-02 decision to recommend demo mode everywhere, including production.
+
+**Why it changed:** Demo accounts need no password, so on a live site anyone who finds the address can sign in to the same system that holds real participants. Demo users are kept to demo data, but that separation is then the only barrier. A separate demo site keeps the training benefit without this.
 
 ### Configuration
 
-`DEMO_MODE` and `KONOTE_MODE` are independent settings. A production agency should run **both**:
+- **Live site:** `KONOTE_MODE=production`, `DEMO_MODE=false`
+- **Demo site:** `KONOTE_MODE=production` or `demo`, `DEMO_MODE=true`, its own databases and encryption key, no real participants
 
-- `KONOTE_MODE=production` — strict security checks, blocks startup on missing config
-- `DEMO_MODE=true` — demo users with quick-login buttons for ongoing staff training
+The reasons below still explain why staff need made-up data to train on.
 
 ### Compliance rationale (decisive argument)
 
@@ -539,7 +540,7 @@ Nonprofits have 30-50% annual turnover in frontline roles, plus part-time/casual
 - Endpoints return 404 when DEMO_MODE is false (no hidden surface)
 - Quick-login is POST-only (not GET), preventing casual URL-based access
 
-**Panel assessment:** Risk is **low**. The compliance benefit decisively outweighs the security surface.
+**Panel assessment (2026-03-02):** Risk is **low**. Since then, demo mode has been limited to demo sites (see the decision above).
 
 ### Required safeguards
 
@@ -553,7 +554,7 @@ These are implementation items to harden demo mode. Items 1-3 should be verified
 
 ### Anti-patterns
 
-- **Do not disable DEMO_MODE in production to "harden" the instance.** Demo users are a training and onboarding feature, not a security risk. Removing them pushes agencies toward creating test participants in the real database, which is worse.
+- **Do not let staff train with made-up people on the live site.** Give them a demo site, so test participants never reach the real database.
 - **Do not let demo admin modify production configuration.** View-only access for demo admin users.
 - **Do not commingle demo data in reports.** Every query that produces output for real users must exclude `is_demo=True` records.
 
@@ -684,4 +685,4 @@ At full automation, one person can manage 10 multi-tenant agency instances in ~3
 - Run Ollama on the same VPS as a high-traffic multi-tenant deployment (resource contention)
 - Send agency identifiers to the LLM endpoint (unnecessary data exposure)
 - Use OVHcloud's built-in VPS backup feature as the only backup (no granular restore, no off-site copy)
-- Disable DEMO_MODE in production — demo users prevent test data in the real database (see above)
+- Turn DEMO_MODE on for a live site — run a separate demo site for training (see above)
