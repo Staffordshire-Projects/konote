@@ -58,12 +58,12 @@ We collect personal information about clients to deliver and track services:
 
 ### 3.1 Encryption at Rest
 
-All personally identifiable information (PII) is encrypted before storage using **Fernet symmetric encryption**, which implements:
+Information that identifies clients, and what staff and clients write, is encrypted before storage using **Fernet symmetric encryption**, which implements:
 
 - **Algorithm:** AES-128 in CBC mode
 - **Authentication:** HMAC using SHA-256
-- **Key Derivation:** Keys derived from a master secret using HKDF
-- **Key Storage:** Encryption keys stored in environment variables, isolated from the database and source code
+- **Key:** A randomly generated key for this organisation only
+- **Key Storage:** The key is on the server that runs KoNote, not in the database or source code
 
 **Encrypted fields include:**
 - Client names (first, middle, last) and date of birth
@@ -143,20 +143,20 @@ Administrative functions (user management, system configuration, terminology set
 
 ### 5.1 What We Log
 
-All access to and modifications of client data are recorded:
+We record who views and changes client records:
 
 | Event Type | Data Recorded |
 |------------|---------------|
 | **Authentication** | User ID, timestamp, IP address, success/failure, method (SSO/local) |
 | **Record Access** | User ID, client ID, timestamp, access type (view/edit) |
-| **Data Changes** | User ID, record ID, field changed, previous and new values (encrypted), timestamp |
+| **Data Changes** | User ID, record ID, kind of change, some new values, timestamp |
 | **Permission Changes** | User ID, target user, permissions granted/revoked, timestamp |
 | **Export Events** | User ID, export type, record count, timestamp |
 
 ### 5.2 Log Protection
 
 - Audit logs are stored in a **separate PostgreSQL database** with independent access controls
-- Log entries are append-only; application accounts cannot modify or delete logs
+- [Include only if `AUDIT_APP_DB_PASSWORD` is set on your server:] The running application can add log entries but cannot change or delete them
 - Logs are retained for **[RETENTION PERIOD - e.g., 7 years]** in accordance with regulatory requirements
 - Log access is restricted to designated compliance personnel
 

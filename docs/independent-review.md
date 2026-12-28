@@ -10,11 +10,11 @@ KoNote is open-source software that handles sensitive client information for non
 
 These are the specific security and privacy claims KoNote makes. Each one is verifiable in the source code.
 
-**1. Encryption at rest** — All client names, progress notes, and outcome ratings are encrypted using Fernet, which combines AES-128-CBC encryption with HMAC-SHA256 authentication (a method that detects tampering). Encrypted fields are stored as unreadable ciphertext in the database. A database breach alone does not expose client data.
+**1. Encryption at rest** — Client names, dates of birth, contact details, notes, goals, messages, and intake and survey answers are encrypted using Fernet, which combines AES-128-CBC encryption with HMAC-SHA256 authentication (a method that detects tampering). Scores, dates and program names are not. See [what is and is not encrypted](security-overview.md#what-is-and-is-not-encrypted).
 
-**2. Key management** — Agencies control their own encryption key. The key is stored outside the application code as an environment variable and never appears in the source repository. No one — including the KoNote developers — can read your encrypted data without your key.
+**2. Key management** — Each agency has its own encryption key, in a settings file on its server. It never appears in the source repository. Anyone who controls the server can read the key.
 
-**3. Audit logging** — Every data access, export, and administrative action is logged to a separate audit database. When configured as recommended, these logs are append-only and cannot be modified or deleted through the application, creating a reliable record for compliance reviews.
+**3. Audit logging** — Every page or file that shows a client, every change, every export and every sign-in is logged to a separate audit database. The running application cannot change or delete log entries once `AUDIT_APP_DB_PASSWORD` is set.
 
 **4. Role-based access control** — Four roles (front desk, staff, program manager, admin) control what each person can see and do. These permissions are enforced on the server, not just in the user interface, so they cannot be bypassed by manipulating the browser.
 
@@ -30,15 +30,9 @@ These are the specific security and privacy claims KoNote makes. Each one is ver
 
 KoNote uses three tiers of security review, each catching different kinds of issues.
 
-### Tier 1: Automated (Every Code Change)
+### Tier 1: Automated (Every Pull Request)
 
-These tools run automatically whenever code is changed. Results are visible on the public GitHub repository. Agencies don't need to do anything — this happens in the background.
-
-- **CodeRabbit** — AI-powered review of every pull request. Analyses code changes for security issues, logic errors, and best practice violations. Free for open-source repositories.
-- **Semgrep** — Django-specific security rules that check for cross-site scripting (XSS), cross-site request forgery (CSRF), injection vulnerabilities, and unsafe template patterns.
-- **GitHub Dependabot** — Monitors all Python dependencies for known vulnerabilities. When a vulnerability is discovered, Dependabot alerts the maintainers and automatically creates a pull request with the fix.
-
-**CI failure policy:** Only genuinely dangerous patterns block code from being merged. Advisory findings are reviewed by the developer and addressed based on severity.
+GitHub runs KoNote's own tests on every pull request, including tests of permissions, encryption, audit logging and accessibility. Results are public.
 
 ### Tier 2: AI Deep Review (Before Each Major Release)
 
@@ -222,7 +216,7 @@ As new releases are published, review reports will be added to this table.
 
 Because KoNote is open source, every code change is visible and auditable on GitHub. Agencies can re-run their review after any update to verify that nothing has regressed. The process is the same — download the updated code, paste a review prompt, and compare the new report against the previous one.
 
-For agencies that want continuous assurance, the Tier 1 automated tools (CodeRabbit, Semgrep, Dependabot) run on every code change and their results are always visible on the GitHub repository. You do not need to re-run a manual review to know that automated checks are passing.
+The automated tests (Tier 1) run on every pull request and their results are always visible on the GitHub repository.
 
 ---
 

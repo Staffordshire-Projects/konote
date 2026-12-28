@@ -80,7 +80,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 ## Features
 
 ### Client Management
-- Secure client records with encrypted personally identifiable information (PII)
+- Client records with encrypted names, contact details, notes and intake answers
 - Custom intake fields defined by your agency
 - Program enrolment tracking
 - Client search with role-based access control
@@ -174,7 +174,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 - **AI Goal Builder** — conversational goal-setting on the plan page; multi-turn dialogue helps staff and participants define measurable targets
 - AI-suggested metrics, outcome statement improvements, and note structure
 - Outcome Insights narrative generation from qualitative data
-- PII scrubbed before any data leaves the server; all AI features gated by feature toggle and API key
+- Known names and common number formats are removed before text goes to an AI service, but other identifying details can remain. All AI features need a feature toggle and an API key
 
 ### Dashboard Roles
 - **Coach view** — active clients, priority items, recent notes, upcoming meetings
@@ -190,8 +190,8 @@ For the research basis behind these design choices, see [Design Principles](docs
 - **Setup wizard** — guided first-run configuration for new instances (branding, terminology, features, programs, metrics, templates)
 
 ### Security & Compliance
-- Field-level encryption for all PII (Fernet/AES)
-- Dual-database architecture (app + immutable audit log)
+- Field-level encryption of client identity and free text (Fernet/AES). See [what is and is not encrypted](docs/security-overview.md#what-is-and-is-not-encrypted)
+- Separate database for the audit log
 - Role-based access control (Admin, Program Manager, Staff, Front Desk, Executive)
 - Confidential program isolation for sensitive services (DV, counselling)
 - Session management with configurable timeout
@@ -402,8 +402,8 @@ Start with the [Documentation Index](docs/index.md) to find what you need.
 
 KoNote is designed for sensitive client data:
 
-- **Encryption at rest** — All PII fields encrypted with Fernet (AES)
-- **Audit logging** — Every data access and change logged to separate database
+- **Encryption at rest** — Client names, dates of birth, contact details, notes, goals, messages, and intake and survey answers are encrypted with Fernet (AES). Scores, dates and program names are not
+- **Audit logging** — Every page or file that shows a client, every change, every export and every sign-in is logged to a separate database
 - **Role-based access** — Staff only see clients in their assigned programs
 - **Session security** — Database-backed sessions, configurable timeout
 - **HTTP security** — HSTS, CSP, X-Frame-Options, secure cookies
@@ -412,7 +412,7 @@ See [Security](docs/admin/security.md) for security operations and [Technical Re
 
 ### Trust, But Verify
 
-KoNote encrypts all client names, notes, and outcome ratings at rest using AES encryption. Your encryption key stays with you — it never touches our codebase.
+KoNote encrypts client names, dates of birth, contact details, notes, goals, messages, and intake and survey answers. It does not encrypt scores, dates or program names. The key is generated on your own server and is never part of this code. See [what is and is not encrypted](docs/security-overview.md#what-is-and-is-not-encrypted).
 
 But don't just take our word for it.
 

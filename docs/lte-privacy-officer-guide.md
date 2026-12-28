@@ -132,6 +132,6 @@ via the consultation gate.
 
 Every LTE lifecycle event (submitted, flagged, cancelled, activated,
 downloaded, expired, post-hoc review resolved, destruction confirmed)
-writes to the immutable audit log with the category
+writes to the audit log with the category
 `longitudinal_trajectory_export`. The audit log is separate from the
 EME category — you can filter on LTE events independently.

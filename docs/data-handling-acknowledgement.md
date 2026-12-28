@@ -10,7 +10,7 @@
 
 ## Purpose
 
-KoNote encrypts personal information, enforces role-based access, and logs every action. But some participant data lives **outside KoNote** — in SharePoint folders, Google Drive, exported reports, plaintext backups, and encryption key storage. KoNote has no control over those external systems.
+KoNote encrypts personal information, enforces role-based access, and logs who saw and changed records. But some participant data lives **outside KoNote** — in SharePoint folders, Google Drive, exported reports, plaintext backups, and encryption key storage. KoNote has no control over those external systems.
 
 Under the *Personal Information Protection and Electronic Documents Act* (PIPEDA), your organisation is accountable for personal information in its custody or control (Principle 1, s. 4.1). This accountability does not change when data moves between systems — it applies equally to information inside KoNote and information in an external file, folder, or storage system.
 
@@ -22,7 +22,7 @@ This document records your organisation's understanding of where participant dat
 
 ## 1. Encryption Key Custody
 
-KoNote encrypts all participant names, contact information, and fields marked as sensitive using a single encryption key (`FIELD_ENCRYPTION_KEY`). This encryption is all-or-nothing: if the key is lost, **every encrypted field becomes permanently unrecoverable**. No one — not the hosting provider, not the developer, not Anthropic — can reverse this.
+KoNote encrypts participant names, contact information, notes, goals, messages and intake answers using a single encryption key (`FIELD_ENCRYPTION_KEY`). This encryption is all-or-nothing: if the key is lost, **every encrypted field becomes permanently unrecoverable**. No one — not the hosting provider, not the developer, not Anthropic — can reverse this.
 
 **Your organisation is responsible for:**
 
@@ -192,7 +192,7 @@ KoNote's audit log captures account deactivation automatically. SharePoint and G
 - **Encrypted exports** — AES-256-GCM encrypted files for offboarding or migration. Protected by encryption; no plaintext handling obligations arise.
 - **Individual client exports** — single-client data from the client profile for PIPEDA access requests or program transfers. Delivered via time-limited secure download link. Different risk profile (one person's data, not an entire agency).
 - **Aggregate reports** — de-identified funder and partner reports. No personal information.
-- **Database backups** — encrypted at rest by the hosting infrastructure. Not readable without the encryption key.
+- **Database backups** — names, notes and other encrypted fields are not readable without the encryption key. Scores, dates and program names are.
 - **The service relationship between your organisation and your hosting provider** — if a third party (such as LogicalOutcomes) hosts and operates KoNote on your behalf, the terms of that relationship (data processing, security commitments, SLAs, breach notification chain) should be documented in a separate service agreement under PIPEDA Principle 1, s. 4.1.3.
 
 ---

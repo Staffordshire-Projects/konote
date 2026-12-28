@@ -41,7 +41,7 @@ You also need your **environment configuration** (the `.env` file on your OVHclo
 
 Encrypted fields include: client first/last/middle/preferred names, birth dates, email addresses, progress note content, participant reflections, and sensitive custom field values.
 
-Unencrypted data (program names, metric scores, dates, settings) would still be accessible, but all personally identifiable information (PII) would be lost.
+Unencrypted data (program names, metric scores, dates, settings) would still be accessible, but names, contact details, notes, goals, messages and intake answers would be lost.
 
 ### Recovery Time and Recovery Point Objectives
 

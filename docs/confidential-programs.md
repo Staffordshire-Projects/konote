@@ -106,7 +106,7 @@ To protect privacy (especially for family members), these fields are **never** u
 - Can see that a confidential program exists (name and aggregate statistics only)
 - **Cannot browse** individual client records in confidential programs through Django admin
 - See "< 10" instead of exact counts when a confidential program has fewer than 10 clients
-- Every access to a confidential client record is logged in an immutable audit trail
+- Every access to a confidential client record is logged
 
 ### The key rule: Absence of results reveals nothing
 
@@ -130,7 +130,7 @@ Every access to a confidential client record is logged:
 - **What** they did (viewed, edited, created)
 - **Which** record
 
-These logs are stored in a separate database and cannot be deleted by the person being audited. Program managers can pull an access report for any client at any time.
+These logs are stored in a separate database and cannot be deleted through KoNote. Program managers can pull an access report for any client at any time.
 
 ### 3. Small-cell suppression is active
 
@@ -231,7 +231,7 @@ Agencies using confidential programs should conduct an annual review. See the [A
 
 | Law | Requirement | How KoNote meets it |
 |-----|-------------|---------------------|
-| **PHIPA** | Access controls commensurate with sensitivity, audit logging, breach notification | Role-based access, immutable audit logs, program-level isolation |
+| **PHIPA** | Access controls commensurate with sensitivity, audit logging, breach notification | Role-based access, a separate audit log, program-level isolation |
 | **PIPEDA** | Limit collection, use, and disclosure of personal information | Program-scoped access — staff only see clients in their programs |
 | **FIPPA** | Reasonable safeguards against unauthorised access | Query-level filtering + field-level encryption |
 

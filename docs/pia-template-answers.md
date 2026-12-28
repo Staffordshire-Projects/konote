@@ -26,7 +26,7 @@ This document provides template answers for common Privacy Impact Assessment (PI
 
 ### Q3. Where is personal information stored?
 
-**A:** Personal information is stored in a PostgreSQL database hosted by [your hosting provider, e.g., OVHcloud VPS in Beauharnois, QC]. All personally identifiable fields — including names, dates of birth, contact information, and progress notes — are encrypted at rest using AES-128 encryption with HMAC-SHA256 authentication (Fernet). The database and the encryption key are stored separately. A database breach alone would not expose readable client data.
+**A:** Personal information is stored in a PostgreSQL database hosted by [your hosting provider, e.g., OVHcloud VPS in Beauharnois, QC]. Client names, dates of birth, contact details, notes, goals, messages, and intake and survey answers are encrypted using AES-128 with HMAC-SHA256 authentication (Fernet). Scores, dates and program names are not encrypted. The encryption key is on the same server as the database, but not in it. A copy of the database alone would not reveal the encrypted fields. Control of the server would.
 
 ---
 
@@ -39,19 +39,19 @@ This document provides template answers for common Privacy Impact Assessment (PI
 - **Program manager** — Can see and export data for clients in their programs.
 - **Admin** — Can configure the system, manage users, and export data across all programs. Admins do not automatically see client records unless they also have a program role.
 
-All data access is logged to a separate audit database.
+Every page or file that shows a client, every change, every export and every sign-in is logged to a separate audit database.
 
 ---
 
 ### Q5. Is the information encrypted?
 
-**A:** Yes. All personally identifiable information is encrypted at rest in the database using Fernet encryption (AES-128-CBC with HMAC-SHA256 authentication). This includes client names, dates of birth, contact information, progress notes, and any custom fields marked as sensitive. The encryption key is stored as an environment variable on the hosting platform, separate from the database and codebase. Data is also encrypted in transit using HTTPS/TLS.
+**A:** The information that identifies a client, and what staff and clients write, is encrypted in the database using Fernet (AES-128-CBC with HMAC-SHA256 authentication). This includes names, dates of birth, contact details, notes, goals, messages, and intake and survey answers. Scores, dates, program enrolment and staff names are not encrypted. The full list is in the [Security Overview](security-overview.md#what-is-and-is-not-encrypted). The encryption key is in a settings file on the server, not in the database or the code. Data is also encrypted in transit using HTTPS/TLS.
 
 ---
 
 ### Q6. How is access to personal information logged?
 
-**A:** Every data access, export, and administrative action is logged to a separate audit database. Audit entries include who accessed what data, when, and from what IP address. The audit database is configured with write-only permissions for the application — audit entries cannot be modified or deleted through KoNote. Audit logs can be reviewed through the web interface (Admin > Audit Logs) or queried directly.
+**A:** Every page or file that shows a client, every change, every export and every sign-in is logged to a separate audit database. Entries include who, when, which record and from what IP address. [Confirm that `AUDIT_APP_DB_PASSWORD` is set on your server. If it is, state: "The running application can add log entries but cannot change or delete them."] Audit logs can be reviewed through the web interface (Admin > Audit Logs) or queried directly.
 
 ---
 
@@ -77,8 +77,8 @@ All data access is logged to a separate audit database.
 
 **A:** KoNote includes several features that support breach response:
 
-- All data access is logged, allowing investigation of what was accessed and by whom.
-- The encryption key can be rotated immediately, re-encrypting all data with a new key.
+- The audit log shows which client records were seen or changed in KoNote, and by whom. It does not show what someone read directly from the server.
+- The encryption key can be replaced, which re-encrypts all data. This does not protect a copy that was already taken with the old key.
 - The Django SECRET_KEY can be rotated to invalidate all active sessions.
 - The built-in security audit command can verify data integrity after an incident.
 
@@ -88,7 +88,7 @@ All data access is logged to a separate audit database.
 
 ### Q11. Is personal information transferred outside Canada?
 
-**A:** [This depends on your hosting provider. OVHcloud VPS with a Canadian data centre keeps data in Canada. Document your specific hosting arrangement here.] KoNote's encryption means that even if data is stored outside Canada, it is encrypted at rest and the encryption key can be managed separately by the agency. However, agencies subject to PHIPA or handling particularly sensitive data should consider hosting within Canada to avoid CLOUD Act implications.
+**A:** [This depends on your hosting provider. OVHcloud VPS with a Canadian data centre keeps data in Canada. Document your specific hosting arrangement here.] KoNote's encryption does not change this answer, because the server that runs KoNote must hold the key. If email, text messages or AI features are turned on, those services also receive some information; list them and where they are. Agencies subject to PHIPA or handling particularly sensitive data should consider hosting within Canada to avoid CLOUD Act implications.
 
 ---
 
@@ -96,10 +96,10 @@ All data access is logged to a separate audit database.
 
 **A:** KoNote implements the following security measures:
 
-- **Encryption at rest** — All PII encrypted with AES-128 (Fernet).
+- **Encryption at rest** — Client identity and free text encrypted with AES-128 (Fernet).
 - **Encryption in transit** — HTTPS/TLS for all connections.
 - **Role-based access control** — Four role levels, enforced server-side.
-- **Audit logging** — Separate, append-only audit database.
+- **Audit logging** — Separate audit database, which the running application cannot change when `AUDIT_APP_DB_PASSWORD` is set.
 - **Strong password hashing** — Argon2id (when using local authentication).
 - **Session management** — Automatic logout after 30 minutes of inactivity (configurable by administrators; default: 30 minutes).
 - **Export controls** — Time delays on bulk exports, recipient tracking.

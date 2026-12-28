@@ -145,7 +145,7 @@ Test data is temporary -- created during test execution, automatically deleted a
 RBAC is enforced by two middleware classes:
 
 - `konote.middleware.program_access.ProgramAccessMiddleware` -- enforces program-level access control
-- `konote.middleware.audit.AuditMiddleware` -- logs all data access to the audit database
+- `konote.middleware.audit.AuditMiddleware` -- logs changes, and every page or file that shows a client, to the audit database
 
 Both are verified as present by `KoNote.E002` and by `ConfigurationDriftTest` in `tests/test_security.py`.
 

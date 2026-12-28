@@ -30,19 +30,19 @@
         <h2>{% trans "Encryption" %}</h2>
 
         <h3>{% trans "Data at Rest" %}</h3>
-        <p>{% trans "All personally identifiable information (PII) is encrypted before being stored in the database using Fernet symmetric encryption:" %}</p>
+        <p>{% trans "Information that identifies people, and what staff and participants write, is encrypted before being stored in the database using Fernet symmetric encryption:" %}</p>
         <ul>
             <li>{% trans "Algorithm: AES-128 in CBC mode with HMAC-SHA256 authentication" %}</li>
-            <li>{% trans "Encryption keys are stored in environment variables, separate from the database and source code" %}</li>
-            <li>{% trans "Key rotation is supported without downtime" %}</li>
+            <li>{% trans "The encryption key is on the server that runs KoNote, not in the database or source code" %}</li>
+            <li>{% trans "The encryption key can be replaced" %}</li>
         </ul>
-        <p><strong>{% trans "Encrypted fields include:" %}</strong> {% trans "names, dates of birth, contact information, email addresses, session notes, and any custom fields marked as sensitive by administrators." %}</p>
+        <p><strong>{% trans "Encrypted fields include:" %}</strong> {% trans "names, dates of birth, contact information, notes, goals, messages, and intake and survey answers. Scores, dates and program names are not encrypted." %}</p>
 
         <h3>{% trans "Data in Transit" %}</h3>
         <ul>
             <li>{% trans "All connections are encrypted using TLS (HTTPS)" %}</li>
             <li>{% trans "HTTP Strict Transport Security (HSTS) is enabled" %}</li>
-            <li>{% trans "Database connections use SSL/TLS" %}</li>
+            <li>{% trans "Connections to the database stay inside the server" %}</li>
         </ul>
 
         <h3>{% trans "Passwords" %}</h3>
@@ -109,15 +109,15 @@
     <section id="audit">
         <h2>{% trans "Audit Logging" %}</h2>
 
-        <p>{% blocktrans with client=term.client %}All access to and changes of {{ client }} data are recorded in a separate audit database:{% endblocktrans %}</p>
+        <p>{% blocktrans with client=term.client %}Who sees and changes {{ client }} records is recorded in a separate audit database:{% endblocktrans %}</p>
         <ul>
             <li>{% trans "Login attempts (successful and failed) with timestamps and IP addresses" %}</li>
             <li>{% blocktrans with client=term.client %}Every time a {{ client }} record is viewed{% endblocktrans %}</li>
-            <li>{% trans "All data changes with before and after values" %}</li>
+            <li>{% trans "Changes to records" %}</li>
             <li>{% trans "Data exports — who exported what and when" %}</li>
             <li>{% trans "Permission changes and administrative actions" %}</li>
         </ul>
-        <p>{% trans "Audit logs are stored in a separate database and are append-only — they cannot be modified or deleted through the application." %}</p>
+        <p>{% trans "Audit logs are stored in a separate database. KoNote has no screen for changing or deleting them." %}</p>
     </section>
 
     <section id="erasure">

@@ -1,6 +1,6 @@
 # KoNote Security Overview
 
-**Last updated:** February 2026 | **Applies to:** KoNote v1.x
+**Last updated:** December 2026 | **Applies to:** KoNote v1.x
 
 > **Disclaimer:** This document describes KoNote's security features. It is not legal advice. Consult your privacy officer or legal counsel to ensure your implementation meets your jurisdiction's requirements.
 
@@ -10,7 +10,7 @@
 
 KoNote stores sensitive client information -- names, dates of birth, contact information, progress notes, and outcome measurements. This is the kind of data that privacy legislation like PIPEDA and PHIPA is designed to protect.
 
-All personally identifiable information is encrypted in the database using AES encryption. Even if someone gained direct access to the database, they would see scrambled data, not client records. The encryption key is stored separately from the database, so compromising one does not compromise the other.
+KoNote encrypts the information that identifies a client and what staff and clients write about them. Someone who copied only the database could not read those fields. They could still see scores, dates and program names. Someone who takes control of the server can read everything, because KoNote needs the key to work.
 
 ---
 
@@ -18,11 +18,11 @@ All personally identifiable information is encrypted in the database using AES e
 
 KoNote uses multiple layers of protection. Each layer addresses a different type of risk.
 
-- **Encryption at rest** -- All client names, notes, and outcome ratings are encrypted using Fernet, which combines AES-128 encryption with HMAC authentication (a method that detects tampering). Encrypted fields are stored as unreadable ciphertext in the database. A database breach alone does not expose client data.
+- **Encryption at rest** -- Client names, dates of birth, contact details, notes, goals, messages, and intake and survey answers are encrypted using Fernet, which combines AES-128 encryption with HMAC authentication (a method that detects tampering). See [what is and is not encrypted](#what-is-and-is-not-encrypted).
 
-- **Key management options** -- Agencies can manage their own encryption key or use a hosting-managed key. Either way, the key is stored outside the application code and never appears in the source repository.
+- **Encryption key** -- Each agency has its own key, generated on its server. It is kept in a settings file there, not in the database or the source code. Keep a copy somewhere else: without the key, encrypted data cannot be recovered.
 
-- **Audit logging** -- Every data access, export, and administrative action is logged to a separate audit database. When configured as recommended, these logs cannot be modified through the application, creating a reliable record for compliance reviews.
+- **Audit logging** -- Every page or file that shows a client, every change, every export and every sign-in is logged to a separate audit database. The running application cannot change or delete log entries once `AUDIT_APP_DB_PASSWORD` is set. Someone who controls the server still could.
 
 - **Role-based access control** -- Four roles (front desk, staff, program manager, admin) control what each person can see and do. These permissions are enforced on the server, not just in the user interface, so they cannot be bypassed.
 
@@ -32,23 +32,27 @@ KoNote uses multiple layers of protection. Each layer addresses a different type
 
 ---
 
-## Protection Levels
+## What Is and Is Not Encrypted
 
-During setup, agencies choose a protection level based on their resources and risk tolerance.
+| Encrypted in the database | Not encrypted |
+|---|---|
+| Client names, dates of birth, email addresses and phone numbers | Record IDs |
+| Notes, including unsaved drafts, group session notes, and the client's own words | Scores, ratings and progress descriptors |
+| Goals and action steps | Names of plan sections and measures |
+| Intake answers and survey answers | Questions, and which survey was sent and when |
+| Alerts, events, meeting locations, messages and call logs | Dates and types of notes, meetings and events |
+| Reasons and comments about consent, discharge, access blocks and erasure | Program enrolment and status, and the names of programs and groups |
+| Names of group members and portal users | Relationship labels in circles, and group milestones and outcomes |
+| Staff email addresses | Staff names and usernames, and the names of funder contacts |
 
-### Standard Protection (Recommended for most agencies)
+- **Do not identify clients in fields that are not encrypted**, such as a group name, a record ID or a group outcome.
+- **The audit log** is not encrypted. It holds record numbers, dates and staff names, not the encrypted fields.
+- **Exported files** are not encrypted unless you choose an encrypted export.
+- **Backups** hold the database as it is. The copy sent off the server is encrypted again as a whole, with a separate key.
 
-- Encryption key stored in the hosting platform's environment variables
-- **Protects against:** database breaches, backup exposure, unauthorised staff access
-- **Key recovery:** the hosting provider can assist if account access is maintained
-- **Choose this if:** you trust your hosting provider and want strong protection without the burden of managing your own encryption key
+### Who can still read the data
 
-### Enhanced Protection
-
-- Encryption key stored separately from the hosting platform
-- **Protects against:** all of the above, plus access by the hosting provider itself
-- **Key recovery:** the agency is solely responsible -- if the key is lost, encrypted data is permanently unrecoverable
-- **Choose this if:** you have IT support, documented key management procedures, and a specific need for additional isolation between your data and your hosting provider
+The key is on the same server as the database. This protects a stolen copy of the database. It does not protect against someone who controls the server, such as an intruder with administrator access or a hosting company that is compelled to give access. Hosting in Canada with a company that has no foreign parent reduces that risk, but no KoNote setting removes it.
 
 ---
 
@@ -62,7 +66,7 @@ Three ways to verify:
 2. **Internal review** -- Have your IT staff or consultant clone the public repository and review the code directly.
 3. **Professional audit** -- Hire a security firm for a penetration test. They get full access to the source code, which makes audits faster and more thorough.
 
-We also run automated security scanning tools on every code change. Results are visible on the public GitHub repository. For details, see the [Independent Review Guide](independent-review.md).
+Automated tests, including security tests, run on every pull request, and their results are public. For details, see the [Independent Review Guide](independent-review.md).
 
 ---
 
@@ -84,9 +88,9 @@ KoNote provides technical safeguards, but compliance also requires organisationa
 
 | KoNote provides | Your agency still needs |
 |---|---|
-| Encryption of personally identifiable information | Privacy policies tailored to your services |
+| Encryption of client identity and free text | Privacy policies tailored to your services |
 | Role-based access control | Consent procedures for data collection |
-| Audit logging of all data access | Staff training on privacy and security |
+| A log of who saw and changed client records | Staff training on privacy and security |
 | Session timeouts for inactive users | A breach response plan |
 | Data erasure workflows (PIPEDA/PHIPA) | Data retention policies |
 | Export monitoring and controls | Data processing agreements with your hosting provider |
@@ -101,7 +105,7 @@ KoNote's security documentation is organised by audience. Start with the documen
 
 | Document | Audience | What it covers |
 |----------|----------|----------------|
-| **This document** ([Security Overview](security-overview.md)) | Decision-makers, board members | What KoNote protects, protection levels, compliance support |
+| **This document** ([Security Overview](security-overview.md)) | Decision-makers, board members | What KoNote protects, what is not encrypted, compliance support |
 | [Security (Admin Guide)](admin/security.md) | Agency admins | Encryption setup, audit logs, backup/restore, erasure, incident response |
 | [Security Operations](security-operations.md) | IT staff, consultants | Detailed operational procedures -- key rotation, audit DB lockdown, export controls |
 | [Security Architecture](security-architecture.md) | Developers, security auditors | Technical deep-dive -- middleware pipeline, encryption implementation, RBAC enforcement |

@@ -13,7 +13,7 @@ KoNote has two categories of AI features, controlled by separate on/off switches
 | Category | Toggle Name | What It Does | Data Involved |
 |----------|-------------|-------------|---------------|
 | **Tools-only AI** | *AI Assist (Tools Only)* | Suggests metrics, improves goal wording, generates metric rationales | Program metadata only — metric names, goal descriptions, program names. **No participant information.** |
-| **Participant-data AI** | *AI Assist (Participant Data)* | Generates outcome insights narratives, theme analysis, focused summaries from progress notes | De-identified excerpts from progress notes (names, addresses, phone numbers, and other PII are scrubbed before sending) |
+| **Participant-data AI** | *AI Assist (Participant Data)* | Generates outcome insights narratives, theme analysis, focused summaries from progress notes | De-identified excerpts from progress notes (known names and common number formats are removed; other identifying details can remain) |
 
 Both are **off by default**. An administrator must explicitly enable each one.
 

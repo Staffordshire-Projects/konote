@@ -66,7 +66,7 @@ KoNote Web is a Django 5.1 application following a server-rendered architecture:
               ▼                               ▼
 ┌─────────────────────────┐     ┌─────────────────────────┐
 │   Main PostgreSQL DB    │     │   Audit PostgreSQL DB   │
-│  (clients, programs,    │     │  (immutable audit log)  │
+│  (clients, programs,    │     │  (separate audit log)   │
 │   plans, notes, etc.)   │     │  INSERT-only access     │
 └─────────────────────────┘     └─────────────────────────┘
 ```
@@ -74,7 +74,7 @@ KoNote Web is a Django 5.1 application following a server-rendered architecture:
 ### Design Principles
 
 1. **Server-rendered first** — No SPA, minimal JavaScript
-2. **Encryption at rest** — All PII encrypted before database storage
+2. **Encryption at rest** — Client identity and free text encrypted before database storage
 3. **Audit everything** — Separate, append-only audit database
 4. **Role-based access** — Program-scoped permissions
 5. **Simple stack** — Django templates, HTMX for interactivity
@@ -155,7 +155,7 @@ KoNote Web uses two PostgreSQL databases:
 | Database | Purpose | Access Pattern |
 |----------|---------|----------------|
 | **Main** | Application data (clients, programs, notes) | Full CRUD |
-| **Audit** | Immutable audit log | INSERT only |
+| **Audit** | Audit log | INSERT and SELECT only, when `AUDIT_APP_DB_PASSWORD` is set |
 
 ### Database Router
 
@@ -595,13 +595,13 @@ class AuditLog(models.Model):
 
 ### Encryption
 
-All personally identifiable information (PII) is encrypted at the application level using Fernet (AES-128-CBC + HMAC-SHA256).
+Client identity and free text are encrypted at the application level using Fernet (AES-128-CBC + HMAC-SHA256). See [what is and is not encrypted](security-overview.md#what-is-and-is-not-encrypted).
 
 **Encrypted fields include:**
-- Client first/last name
+- Client names
 - Client date of birth
 - User email
-- Custom field values marked as sensitive
+- Intake answers, notes, goals, messages and survey answers
 
 **Implementation:**
 
@@ -1426,7 +1426,7 @@ These commands are run manually during deployment, maintenance, or development.
 | Command | App | Description |
 |---------|-----|-------------|
 | `security_audit` | `audit` | Run a comprehensive security check (encryption, RBAC, audit log, configuration). See [Security Operations](security-operations.md) for details. |
-| `rotate_encryption_key` | `auth_app` | Re-encrypt all PII fields with a new Fernet key. See [Security Operations](security-operations.md#rotating-the-encryption-key). |
+| `rotate_encryption_key` | `auth_app` | Re-encrypt all encrypted fields with a new Fernet key. See [Security Operations](security-operations.md#rotating-the-encryption-key). |
 | `validate_permissions` | `auth_app` | Verify the permission matrix is consistent and all views reference valid permission keys. |
 | `lockdown_audit_db` | `audit` | Revoke broad rights and grant the configured audit writer only SELECT/INSERT plus sequence usage. |
 | `startup_check` | `audit` | Run at container startup to verify database connectivity and configuration. |
