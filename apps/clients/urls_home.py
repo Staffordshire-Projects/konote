@@ -17,7 +17,7 @@ def home(request):
     from apps.clients.views import _get_accessible_clients, _get_accessible_programs, get_client_queryset
     from apps.events.models import Alert
     from apps.notes.models import ProgressNote
-    from apps.programs.access import get_blocked_client_ids
+    from apps.programs.access import get_blocked_client_ids, get_user_program_ids, in_programs
     from apps.programs.models import UserProgramRole
 
     # --- Admin-only users have no program roles and cannot see participants ---
@@ -80,7 +80,9 @@ def home(request):
         accessible_ids = list(accessible.values_list("pk", flat=True))
 
         # --- Active alerts (across all accessible clients) ---
+        own_work = in_programs(get_user_program_ids(request.user, active_ids))
         active_alerts = Alert.objects.filter(
+            own_work,
             client_file_id__in=accessible_ids,
             status="default",
         ).select_related("client_file").order_by("-created_at")[:5]
@@ -89,6 +91,7 @@ def home(request):
         # --- Notes recorded today ---
         today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
         notes_today_count = ProgressNote.objects.filter(
+            own_work,
             client_file_id__in=accessible_ids,
             created_at__gte=today_start,
         ).count()

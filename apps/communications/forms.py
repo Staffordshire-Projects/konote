@@ -209,13 +209,28 @@ class StaffMessageForm(forms.Form):
         label=_("For"),
     )
 
-    def __init__(self, *args, staff_choices=None, worker_term=None, **kwargs):
+    team = forms.ChoiceField(
+        required=False,
+        label=_("Team"),
+        help_text=_("Only workers in this program can read a message left for any worker."),
+    )
+
+    def __init__(self, *args, staff_choices=None, worker_term=None,
+                 team_choices=(), default_team=None, **kwargs):
         super().__init__(*args, **kwargs)
         label = _("— Any %(worker)s —") % {"worker": worker_term or _("worker")}
         choices = [("", label)]
         if staff_choices:
             choices.extend(staff_choices)
         self.fields["for_user"].widget = forms.Select(choices=choices)
+        self.show_team = len(team_choices) > 1
+        self.default_team = default_team
+        self.fields["team"].choices = team_choices
+        self.fields["team"].initial = default_team
+
+    def clean_team(self):
+        """Return the program ID of the chosen team, or the default one."""
+        return int(self.cleaned_data.get("team") or 0) or self.default_team
 
     def clean_for_user(self):
         user_id = self.cleaned_data.get("for_user")

@@ -17,7 +17,7 @@ from apps.clients.models import ClientDetailValue, ClientProgramEnrolment
 from apps.events.models import Event
 from apps.notes.models import MetricValue, ProgressNote
 from apps.plans.models import PlanSection, PlanTarget, PlanTargetMetric
-from apps.programs.access import get_visible_program_ids
+from apps.programs.access import get_visible_program_ids, in_programs
 
 from .csv_utils import sanitise_csv_row, sanitise_filename
 from .forms import IndividualClientExportForm
@@ -312,8 +312,15 @@ def generate_funder_report_pdf(request, report_data, sections=None,
 
 
 def _collect_client_data(client, include_plans, include_notes, include_metrics, include_events, include_custom_fields, user_program_ids=None, user=None):
-    """Collect all data for an individual client export."""
+    """Collect all data for an individual client export.
+
+    When user_program_ids is given, only those programs' records are
+    included, the same records the user can open one by one.
+    """
     data = {}
+
+    def own(field):
+        return Q() if user_program_ids is None else in_programs(user_program_ids, field)
 
     # Include enrolments (all statuses, not just enrolled) — filtered to
     # programs the requesting user can see, so confidential program
@@ -341,7 +348,7 @@ def _collect_client_data(client, include_plans, include_notes, include_metrics, 
     # Plan sections and targets
     if include_plans:
         data["sections"] = PlanSection.objects.filter(
-            client_file=client, status="default"
+            own("program"), client_file=client, status="default"
         ).prefetch_related("targets")
     else:
         data["sections"] = []
@@ -350,7 +357,7 @@ def _collect_client_data(client, include_plans, include_notes, include_metrics, 
     if include_metrics:
         metric_tables = []
         targets = PlanTarget.objects.filter(
-            client_file=client, status__in=PlanTarget.ACTIVE_STATUSES
+            own("plan_section__program"), client_file=client, status__in=PlanTarget.ACTIVE_STATUSES
         ).prefetch_related("metrics")
 
         for target in targets:
@@ -375,7 +382,7 @@ def _collect_client_data(client, include_plans, include_notes, include_metrics, 
                 if user is not None and user_program_ids is not None:
                     from apps.programs.access import apply_consent_filter
                     visible_note_ids = ProgressNote.objects.filter(
-                        client_file=client, status="default"
+                        own("author_program"), client_file=client, status="default"
                     ).values_list("pk", flat=True)
                     filtered_notes, _ = apply_consent_filter(
                         ProgressNote.objects.filter(pk__in=visible_note_ids),
@@ -420,7 +427,7 @@ def _collect_client_data(client, include_plans, include_notes, include_metrics, 
     if include_notes:
         from apps.programs.access import apply_consent_filter
         notes_qs = ProgressNote.objects.filter(
-            client_file=client, status="default"
+            own("author_program"), client_file=client, status="default"
         ).select_related("author").order_by("-created_at")
         if user is not None:
             notes_qs, _ = apply_consent_filter(
@@ -433,7 +440,7 @@ def _collect_client_data(client, include_plans, include_notes, include_metrics, 
     # Events (all)
     if include_events:
         data["events"] = Event.objects.filter(
-            client_file=client, status="default"
+            own("author_program"), client_file=client, status="default"
         ).select_related("event_type").order_by("-start_timestamp")
     else:
         data["events"] = []

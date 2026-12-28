@@ -532,7 +532,7 @@ Only staff with the **client.transfer** permission can perform transfers. This i
 4. On the Transfer page, you'll see:
    - **Current enrolments** — which programs the client is already in
    - **Program checkboxes** — check or uncheck programs to enrol or unenrol the client
-   - **Cross-program sharing consent** — check this if the client consents to sharing clinical information across programs (required under Ontario privacy law before notes from one program can be viewed by staff in another)
+   - **Cross-program sharing consent** — applies to staff who work in more than one of the client's programs. When sharing is off, they see one program's notes at a time. Staff never see the notes of a program they do not work in, whatever this is set to
    - **Reason for transfer** — optionally explain why the transfer is happening (this is recorded in the audit log)
 5. Click **Save Changes**.
 

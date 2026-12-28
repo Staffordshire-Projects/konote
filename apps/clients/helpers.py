@@ -66,37 +66,44 @@ def get_document_storage_info():
     }
 
 
-def get_client_tab_counts(client):
+def get_client_tab_counts(client, program_ids):
     """Get counts for client tab badges.
 
     Args:
         client: A ClientFile instance.
+        program_ids: The user's programs. Other programs' work is not counted,
+            so the numbers match what the tabs show.
 
     Returns:
         dict: Contains counts for notes, events, plan sections/targets.
     """
     from apps.notes.models import ProgressNote
     from apps.events.models import Event, Alert
-    from apps.plans.models import PlanSection, PlanTarget
+    from apps.plans.models import PlanTarget
+    from apps.programs.access import in_programs
 
     notes_count = ProgressNote.objects.filter(
+        in_programs(program_ids),
         client_file=client,
         status="default"
     ).count()
 
     events_count = Event.objects.filter(
+        in_programs(program_ids),
         client_file=client,
         status="default"
     ).count()
 
     # Active alerts (shown prominently)
     alerts_count = Alert.objects.filter(
+        in_programs(program_ids),
         client_file=client,
         status="default"
     ).count()
 
     # Active plan targets
     targets_count = PlanTarget.objects.filter(
+        in_programs(program_ids, "plan_section__program"),
         client_file=client,
         status__in=PlanTarget.ACTIVE_STATUSES
     ).count()

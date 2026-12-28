@@ -17,11 +17,12 @@ from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.programs.access import (
     apply_consent_filter,
     build_program_display_context,
-    get_author_program,
     get_blocked_client_ids,
     get_client_or_403,
+    get_program_for_record,
     get_program_from_client,
     get_user_program_ids,
+    get_working_program,
 )
 from django_ratelimit.decorators import ratelimit
 
@@ -41,7 +42,6 @@ logger = logging.getLogger(__name__)
 
 # Use shared access helpers from apps.programs.access
 _get_client_or_403 = get_client_or_403
-_get_author_program = get_author_program
 
 
 # ---------------------------------------------------------------------------
@@ -53,15 +53,29 @@ _get_program_from_client = get_program_from_client
 
 
 def _get_program_from_alert(request, alert_id, **kwargs):
-    """Extract program via alert → client."""
+    """Return the alert's own program (see get_program_for_record)."""
     alert = get_object_or_404(Alert, pk=alert_id)
-    return get_program_from_client(request, alert.client_file_id)
+    return get_program_for_record(
+        request, alert.client_file_id, alert.author_program_id,
+        kwargs.get("permission_key"))
 
 
 def _get_program_from_recommendation(request, recommendation_id, **kwargs):
-    """Extract program via recommendation → alert → client."""
-    recommendation = get_object_or_404(AlertCancellationRecommendation, pk=recommendation_id)
-    return _get_program_from_client(request, recommendation.alert.client_file_id)
+    """Return the program of the alert the recommendation is about."""
+    recommendation = get_object_or_404(
+        AlertCancellationRecommendation.objects.select_related("alert"), pk=recommendation_id)
+    alert = recommendation.alert
+    return get_program_for_record(
+        request, alert.client_file_id, alert.author_program_id,
+        kwargs.get("permission_key"))
+
+
+def _get_program_from_event(request, event_id, **kwargs):
+    """Return the event's own program (meetings are events too)."""
+    event = get_object_or_404(Event, pk=event_id)
+    return get_program_for_record(
+        request, event.client_file_id, event.author_program_id,
+        kwargs.get("permission_key"))
 
 
 # ---------------------------------------------------------------------------
@@ -374,7 +388,7 @@ def event_create(request, client_id):
             event.client_file = client
             event.author_program = getattr(
                 request, "user_program", None
-            ) or _get_author_program(request.user, client)
+            ) or get_working_program(request, client, "event.create")
 
             # Handle SRE flagging
             if event.is_sre and can_flag_sre:
@@ -418,7 +432,7 @@ def event_create(request, client_id):
 
 
 @login_required
-@requires_permission("event.create", _get_program_from_client)
+@requires_permission("event.create", _get_program_from_event)
 def event_edit(request, client_id, event_id):
     """Edit an existing event for a client, including SRE flagging."""
     client = _get_client_or_403(request, client_id)
@@ -502,7 +516,7 @@ def alert_create(request, client_id):
                 client_file=client,
                 content=form.cleaned_data["content"],
                 author=request.user,
-                author_program=_get_author_program(request.user, client),
+                author_program=get_working_program(request, client, "alert.create"),
             )
             from apps.audit.models import AuditLog
             AuditLog.objects.using("audit").create(
@@ -757,12 +771,6 @@ def alert_recommendation_review(request, recommendation_id):
 # Helper functions for meeting views
 # ---------------------------------------------------------------------------
 
-def _get_program_from_meeting(request, event_id, **kwargs):
-    """Extract program via meeting -> event -> client."""
-    event = get_object_or_404(Event, pk=event_id)
-    return get_program_from_client(request, event.client_file_id)
-
-
 # ---------------------------------------------------------------------------
 # Meeting CRUD (client-scoped)
 # ---------------------------------------------------------------------------
@@ -805,7 +813,7 @@ def meeting_create(request, client_id):
                 client_file=client,
                 title=_("Meeting"),
                 start_timestamp=form.cleaned_data["start_timestamp"],
-                author_program=_get_author_program(request.user, client),
+                author_program=get_working_program(request, client, "meeting.create"),
             )
             # Create the Meeting linked to it
             meeting = Meeting.objects.create(
@@ -837,7 +845,7 @@ def meeting_create(request, client_id):
 
 
 @login_required
-@requires_permission("meeting.edit", _get_program_from_meeting)
+@requires_permission("meeting.edit", _get_program_from_event)
 def meeting_update(request, client_id, event_id):
     """Full edit form for an existing meeting."""
     client = _get_client_or_403(request, client_id)
@@ -960,7 +968,7 @@ def meeting_list(request):
 
 
 @login_required
-@requires_permission("meeting.edit", _get_program_from_meeting)
+@requires_permission("meeting.edit", _get_program_from_event)
 def meeting_status_update(request, event_id):
     """HTMX partial: update meeting status (scheduled/completed/cancelled/no_show)."""
     if request.method != "POST":

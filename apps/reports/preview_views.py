@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.programs.access import in_programs
 from apps.audit.models import AuditLog
 from apps.auth_app.decorators import requires_permission
 from apps.clients.models import ClientProgramEnrolment
@@ -323,12 +324,14 @@ def adhoc_report_preview(request):
     if all_programs_mode:
         accessible_programs = get_manageable_programs(request.user)
         _has_confidential = accessible_programs.filter(is_confidential=True).exists()
+        report_program_ids = list(accessible_programs.values_list("pk", flat=True))
         client_ids = ClientProgramEnrolment.objects.filter(
             program__in=accessible_programs, status="active",
             client_file_id__in=accessible_client_ids,
         ).values_list("client_file_id", flat=True).distinct()
     else:
         _has_confidential = getattr(program, "is_confidential", False) if program else False
+        report_program_ids = [program.pk] if program else []
         client_ids = ClientProgramEnrolment.objects.filter(
             program=program, status="active",
             client_file_id__in=accessible_client_ids,
@@ -338,6 +341,7 @@ def adhoc_report_preview(request):
     date_to_dt = timezone.make_aware(datetime.combine(date_to, time.max))
 
     notes = ProgressNote.objects.filter(
+        in_programs(report_program_ids),
         client_file_id__in=client_ids,
         status="default",
     ).filter(

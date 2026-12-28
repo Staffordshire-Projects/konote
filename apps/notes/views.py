@@ -30,10 +30,12 @@ from apps.programs.access import (
     apply_consent_filter,
     build_program_display_context,
     check_note_consent_or_403,
-    get_author_program,
     get_client_or_403,
+    get_program_for_record,
     get_program_from_client,
     get_user_program_ids,
+    get_working_program,
+    in_programs,
     should_share_across_programs,
     _resolve_viewing_program,
 )
@@ -48,7 +50,6 @@ from .models import (
 
 # Use shared access helpers from apps.programs.access
 _get_client_or_403 = get_client_or_403
-_get_author_program = get_author_program
 _get_program_from_client = get_program_from_client
 
 
@@ -73,10 +74,12 @@ def _portal_access_reminder(request, client):
 def _get_program_from_note(request, note_id, **kwargs):
     """Extract program from note_id in URL kwargs.
 
-    Looks up the note's client_file, then delegates to _get_program_from_client.
+    Returns the note's own program (see get_program_for_record).
     """
     note = get_object_or_404(ProgressNote, pk=note_id)
-    return _get_program_from_client(request, note.client_file_id)
+    return get_program_for_record(
+        request, note.client_file_id, note.author_program_id,
+        kwargs.get("permission_key"))
 
 
 def _check_client_consent(client):
@@ -109,8 +112,11 @@ def _get_next_alliance_prompt(client):
     return 0
 
 
-def _compute_auto_calc_values(client):
+def _compute_auto_calc_values(client, program_ids):
     """Compute auto-calculated metric values for a client.
+
+    Counts only notes in ``program_ids`` (or in no program), so a score never
+    reveals work done by a program the user does not belong to.
 
     Returns dict: {computation_type: computed_value}
     """
@@ -119,6 +125,7 @@ def _compute_auto_calc_values(client):
     # (Django converts DateTimeField to the active timezone before comparing).
     local_now = timezone.localtime(timezone.now())
     count = ProgressNote.objects.filter(
+        in_programs(program_ids),
         client_file=client,
         status="default",
         created_at__year=local_now.year,
@@ -517,7 +524,7 @@ def quick_note_create(request, client_id):
                     interaction_type=form.cleaned_data["interaction_type"],
                     outcome=form.cleaned_data.get("outcome", ""),
                     author=request.user,
-                    author_program=_get_author_program(request.user, client),
+                    author_program=get_working_program(request, client, "note.create"),
                     notes_text=form.cleaned_data["notes_text"],
                     follow_up_date=form.cleaned_data.get("follow_up_date"),
                 )
@@ -594,7 +601,7 @@ def quick_note_inline(request, client_id):
                     interaction_type=form.cleaned_data["interaction_type"],
                     outcome=form.cleaned_data.get("outcome", ""),
                     author=request.user,
-                    author_program=_get_author_program(request.user, client),
+                    author_program=get_working_program(request, client, "note.create"),
                     notes_text=form.cleaned_data["notes_text"],
                     follow_up_date=form.cleaned_data.get("follow_up_date"),
                 )
@@ -704,11 +711,11 @@ def note_create(request, client_id):
     if not _check_client_consent(client):
         return render(request, "notes/consent_required.html", {"client": client})
 
-    auto_calc = _compute_auto_calc_values(client)
-    circle_choices = _get_circle_choices_for_client(client, request.user)
     visible_program_ids = get_user_program_ids(
         request.user, getattr(request, "active_program_ids", None),
     )
+    auto_calc = _compute_auto_calc_values(client, visible_program_ids)
+    circle_choices = _get_circle_choices_for_client(client, request.user)
 
     # Alliance prompt rotation — determine which prompt set to show
     from django.utils.translation import get_language
@@ -742,7 +749,7 @@ def note_create(request, client_id):
                     note_type="full",
                     interaction_type=form.cleaned_data["interaction_type"],
                     author=request.user,
-                    author_program=_get_author_program(request.user, client),
+                    author_program=get_working_program(request, client, "note.create"),
                     template=form.cleaned_data.get("template"),
                     summary=form.cleaned_data.get("summary", ""),
                     participant_reflection=form.cleaned_data.get("participant_reflection", ""),
@@ -772,7 +779,7 @@ def note_create(request, client_id):
 
                 # Create target entries and metric values
                 # Recompute auto-calc values once (includes the just-saved note)
-                fresh_calc = _compute_auto_calc_values(client)
+                fresh_calc = _compute_auto_calc_values(client, visible_program_ids)
 
                 for tf in target_forms:
                     nf = tf["note_form"]
@@ -1043,6 +1050,11 @@ def note_cancel(request, note_id):
             % {"client": request.get_term("client", _("participant"))}
         )
 
+    # PHIPA: verify this note is visible under consent rules
+    check_note_consent_or_403(
+        note, client, request.user, getattr(request, "active_program_ids", None),
+    )
+
     user = request.user
     # Permission check — program managers can cancel any note in their programs
     user_role = getattr(request, "user_program_role", None)
@@ -1142,6 +1154,7 @@ def qualitative_summary(request, client_id):
     # Get all active plan targets for this client
     targets = (
         PlanTarget.objects.filter(client_file=client, status__in=PlanTarget.ACTIVE_STATUSES)
+        .filter(in_programs(user_program_ids, "plan_section__program"))
         .select_related("plan_section")
         .order_by("plan_section__sort_order", "sort_order")
     )
@@ -1241,6 +1254,11 @@ def assessment_create(request, client_id, metric_id):
     # Find a plan target that uses this metric (needed for ProgressNoteTarget)
     from apps.plans.models import PlanTargetMetric
     ptm = PlanTargetMetric.objects.filter(
+        in_programs(
+            get_user_program_ids(
+                request.user, getattr(request, "active_program_ids", None)),
+            "plan_target__plan_section__program",
+        ),
         plan_target__client_file=client,
         plan_target__status="default",
         metric_def=metric_def,
@@ -1280,7 +1298,7 @@ def assessment_create(request, client_id, metric_id):
                         note_type="assessment",
                         interaction_type="session",
                         author=request.user,
-                        author_program=_get_author_program(request.user, client),
+                        author_program=get_working_program(request, client, "note.create"),
                         notes_text=form.cleaned_data.get("clinical_observation", ""),
                     )
                     session_date = form.cleaned_data.get("session_date")
