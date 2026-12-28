@@ -43,9 +43,13 @@ fi
 # ---------------------------------------------------------------------------
 # Warn if no alerting is configured
 # ---------------------------------------------------------------------------
-if [ -z "${ALERT_WEBHOOK_URL:-}" ] && [ -z "${HEALTHCHECK_PING_URL:-}" ]; then
+if [ -z "${ALERT_WEBHOOK_URL:-}" ] && [ -z "${HEALTHCHECK_PING_URL:-}" ] && { [ -z "${EMAIL_HOST:-}" ] || [ -z "${OPS_ALERT_TO:-}${OPS_HEALTH_REPORT_TO:-}" ]; }; then
     echo "  WARNING: No alerting configured. Backup failures will only appear in Docker logs."
-    echo "           Set ALERT_WEBHOOK_URL or HEALTHCHECK_PING_URL in .env for failure notifications."
+    echo "           Set HEALTHCHECK_PING_URL in .env, and OPS_ALERT_TO if email is set up."
+fi
+if [ -z "${BACKUP_S3_BUCKET:-}" ]; then
+    echo "  WARNING: No off-server backup. If this server is lost, every backup is lost with it."
+    echo "           Run scripts/setup-offsite-backup.sh to set it up."
 fi
 
 # ---------------------------------------------------------------------------

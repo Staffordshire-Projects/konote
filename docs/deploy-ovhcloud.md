@@ -524,13 +524,15 @@ Backups, disk monitoring, health reports, and maintenance all run automatically 
 
 | Task | Schedule | What it does |
 |------|----------|--------------|
-| Database backup | 2 AM daily | Dumps both databases, compresses, manages retention |
+| Database backup | 2 AM daily | Saves both databases, sends an encrypted copy off the server if set up, deletes old copies |
 | Disk check | Hourly | Alerts if disk usage exceeds 80% |
 | Health report | 7 AM daily | Emails operational status (no participant data) |
 | Docker cleanup | 4 AM Sundays | Removes unused images and containers |
-| Backup verification | 5 AM Sundays | Test-restores latest backup and verifies integrity |
+| Test restore | 5 AM Sundays | Restores the latest backups into temporary databases and checks that every record is there |
 
-All of this started when you ran `docker compose up -d` in Step 8. No additional setup needed.
+These started when you ran `docker compose up -d` in Step 8. Times are Eastern unless you set `KONOTE_TIMEZONE` in `.env`.
+
+Before real use, do two more things: set up [the alarm](#set-up-the-alarm) and [a copy away from the server](#keep-a-copy-away-from-the-server).
 
 ### Create the backup directory
 
@@ -555,31 +557,73 @@ You should see output showing both databases being backed up with file sizes.
 ls -lh /opt/konote/backups/
 ```
 
-### Configure optional monitoring
+### Set up the alarm
 
-Add these to your `.env` file for enhanced monitoring:
+A server that is down cannot report itself, so something outside it has to notice when backups stop.
+
+1. Make a free account at [healthchecks.io](https://healthchecks.io/) with the email address that should get the alarm. Add a second person under **Integrations**.
+2. Add a check with a period of **1 day** and a grace time of **2 hours**.
+3. Put its ping URL in `.env`. The setup script asks for it.
 
 ```ini
-# Dead man's switch — get alerted if backups STOP running.
-# Create a free push monitor at uptimerobot.com or healthchecks.io,
-# then paste the URL here.
 HEALTHCHECK_PING_URL=https://hc-ping.com/your-uuid-here
-
-# Alert webhook — get notified on backup failure, failed deletions or disk warnings.
-# Works with ntfy.sh (free), Slack, or UptimeRobot push monitors.
-ALERT_WEBHOOK_URL=https://ntfy.sh/your-topic
-
-# Daily health email — operational status emailed every morning.
-# Requires email to be configured (see Step 13).
-OPS_HEALTH_REPORT_TO=admin@youragency.ca
 ```
 
-After updating `.env`, restart to apply:
+KoNote calls this address only after both databases are backed up and, if set up, copied off the server. No participant information is sent.
+
+Once email works (Section 13), KoNote can also say what went wrong:
+
+```ini
+# Told about a failed backup, test restore or deletion, or a full disk
+OPS_ALERT_TO=helper@youragency.ca
+
+# Daily status email
+OPS_HEALTH_REPORT_TO=helper@youragency.ca
+```
+
+Then run `cd /opt/konote && sudo docker compose up -d`.
+
+### Keep a copy away from the server
+
+Backups in `/opt/konote/backups` are lost if the server is lost. This sends an encrypted copy of each one to OVHcloud Object Storage in Canada. The server can lock the copies but cannot open them.
+
+**In the OVHcloud control panel**, under **Public Cloud > Storage > Object Storage**:
+
+1. **Users** tab: create a user for backups. Save its access key and secret key. The secret is shown once.
+2. **Containers** tab: create a container in the other Canadian location (Toronto if your server is in Beauharnois). Turn **versioning** on and keep it private. Use your own user as the owner, not the backup user.
+3. **Users** tab, **...** beside the backup user, **Import a policy**: import this file with your container's name. It lets the server add copies but not read, list or delete them.
+
+   ```json
+   {
+     "Statement": [{
+       "Sid": "AddBackupsOnly",
+       "Effect": "Allow",
+       "Action": ["s3:PutObject"],
+       "Resource": ["arn:aws:s3:::YOUR-CONTAINER/*"]
+     }]
+   }
+   ```
+
+4. Open the container's **Lifecycle** tab and create two rules, so old copies are deleted:
+
+   | Prefix | Expire current versions after | Delete non-current versions after |
+   |--------|------------------------------|-----------------------------------|
+   | `main/` | 15 days | 15 days |
+   | `audit/` | 60 days | 30 days |
+
+   Together these match the 30 and 90 days that backups are kept on the server. KoNote tells people that deleted files leave the backups after 30 days, so do not make the `main/` total longer.
+
+**On the server:**
 
 ```bash
-cd /opt/konote
-sudo docker compose up -d
+sudo /opt/konote/scripts/setup-offsite-backup.sh
 ```
+
+It asks for the container and keys, shows you a **backup key** to save, then sends the first copy. Look in the container to see that two files arrived.
+
+> **You now have two keys to keep safe, away from the server.** The *backup key* opens the off-server copies. The *encryption key* (`FIELD_ENCRYPTION_KEY`) makes names and notes readable. To recover from a lost server you need both.
+
+These steps follow OVHcloud's guides on [users and policies](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-identity-and-access-management) and [lifecycle rules](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-bucket-lifecycle), read in December 2026.
 
 ### Verify the ops sidecar is running
 
@@ -597,55 +641,24 @@ sudo docker compose exec ops /usr/local/bin/ops-app-tasks.sh
 
 This deletes any files that are already due. It should end with a line such as "Executed 0 pending erasure(s)."
 
-### Disaster recovery: restoring from a backup
+### Restoring from a backup
 
-If your VPS fails and you need to restore to a new server:
+```bash
+sudo /opt/konote/scripts/restore-backup.sh
+```
 
-1. **Deploy a fresh KoNote instance** on a new VPS using the deploy script or this manual guide. This creates empty databases and a running application.
+The script lists the backups, asks which one to use, stops KoNote, restores both databases and opens KoNote again. If the backup is damaged, the current databases are left as they were.
 
-2. **Copy your backup files** from your old VPS (or wherever you saved them) to the new server:
+**If the server is lost:**
 
-   ```bash
-   scp main_2026-03-01_0200.dump ubuntu@NEW-VPS-IP:/opt/konote/backups/
-   scp audit_2026-03-01_0200.dump ubuntu@NEW-VPS-IP:/opt/konote/backups/
-   ```
+1. Set up KoNote on a new server.
+2. In `/opt/konote/.env`, replace `FIELD_ENCRYPTION_KEY` and `EMAIL_HASH_KEY` with the ones you saved from the old server.
+3. Download the newest `main_...` and `audit_...` files from your storage container into `/opt/konote/backups/`.
+4. Run the script above. It asks for your backup key.
+5. Sign in and check that participants' names are readable.
+6. Run `sudo docker compose exec ops /usr/local/bin/ops-drop-replaced.sh` to delete the databases that were replaced.
 
-3. **Ensure the `.env` file uses the same `FIELD_ENCRYPTION_KEY`** as the original instance. If the key doesn't match, encrypted participant data (names, emails, birth dates) will be unreadable. This is the key you saved in your password manager during initial deployment. Copy the original `EMAIL_HASH_KEY` as well, so existing participant email lookups keep working.
-
-4. **Stop the web app** to prevent writes during restore:
-
-   ```bash
-   cd /opt/konote
-   sudo docker compose stop web
-   ```
-
-5. **Restore the databases** using the ops container (which has database tools and credentials pre-configured):
-
-   ```bash
-   # Restore main database (replace filename with your backup)
-   sudo docker compose exec -T ops bash -c \
-     'PGPASSWORD="$POSTGRES_PASSWORD" pg_restore -h db -U "$POSTGRES_USER" \
-       -d "${POSTGRES_DB:-konote}" --clean --if-exists --no-owner \
-       /backups/main_2026-03-01_0200.dump'
-
-   # Restore audit database
-   sudo docker compose exec -T ops bash -c \
-     'PGPASSWORD="$AUDIT_POSTGRES_PASSWORD" pg_restore -h audit_db -U "$AUDIT_POSTGRES_USER" \
-       -d "${AUDIT_POSTGRES_DB:-konote_audit}" --clean --if-exists --no-owner \
-       /backups/audit_2026-03-01_0200.dump'
-   ```
-
-6. **Restart the web app:**
-
-   ```bash
-   sudo docker compose start web
-   ```
-
-7. **Verify** by logging in at `https://yourdomain.ca` and checking that participant data is visible.
-
-> **Important:** The `FIELD_ENCRYPTION_KEY` in your `.env` must match the key used when the data was originally encrypted. Without the correct key, encrypted fields (names, emails, birth dates) are permanently unrecoverable. This is why the deploy script warns you to save this key in your password manager.
-
-> **Note:** The `--clean --if-exists` flags tell pg_restore to drop existing tables before recreating them from the backup. This is safe for a fresh deployment. The `--no-owner` flag prevents permission errors when the restoring database user differs from the original.
+Practise this once before real use, on a spare server.
 
 ---
 
@@ -996,7 +1009,7 @@ When a new version is released:
 1. **Back up both databases** — in case the update introduces problems:
 
 ```bash
-sudo /opt/konote/scripts/backup-vps.sh
+cd /opt/konote && sudo docker compose exec ops /usr/local/bin/ops-backup.sh
 ```
 
 2. **Note the current commit** — so you can roll back if needed:
@@ -1054,7 +1067,7 @@ If the update breaks your instance:
 cd /opt/konote
 
 # Revert to the previous commit
-sudo git checkout a1b2c3d -- .
+sudo git checkout a1b2c3d
 # (Replace a1b2c3d with the hash you saved before updating)
 
 # Rebuild with the old code
@@ -1218,23 +1231,7 @@ du -sh /opt/konote/backups/
 
 ### Restore from backup
 
-If you need to restore a database from backup:
-
-```bash
-# Stop the web container (keep databases running)
-sudo docker compose stop web
-
-# Restore main database
-gunzip -c /opt/konote/backups/main_2026-03-01_0200.sql.gz | \
-  sudo docker compose exec -T db psql -U konote konote
-
-# Restore audit database
-gunzip -c /opt/konote/backups/audit_2026-03-01_0200.sql.gz | \
-  sudo docker compose exec -T audit_db psql -U audit_writer konote_audit
-
-# Restart the web container
-sudo docker compose start web
-```
+See [Restoring from a backup](#restoring-from-a-backup).
 
 ---
 

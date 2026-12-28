@@ -10,6 +10,7 @@ This document tells you everything you need to back up, restore, and recover KoN
 
 | Task | Where to Find It |
 |------|-------------------|
+| Keep a copy away from the server | [OVHcloud guide](deploy-ovhcloud.md#keep-a-copy-away-from-the-server) |
 | Back up Docker Compose databases | [Docker Compose Backup](#docker-compose-backup-commands) |
 | Test backup/restore end-to-end | `scripts/test-backup-restore.ps1` |
 | Verify a restored database | `python manage.py verify_backup_restore` |
@@ -216,68 +217,13 @@ Before you start any restore, confirm you have all of these:
 
 ### Restore on Docker Compose
 
-#### Step 1: Stop the Running Containers
+On a server set up with the [OVHcloud guide](deploy-ovhcloud.md), run:
 
-```powershell
-docker compose down
+```bash
+sudo /opt/konote/scripts/restore-backup.sh
 ```
 
-#### Step 2: Remove the Old Database Volumes
-
-**This permanently deletes all current data. Only do this if you are sure you want to replace it with the backup.**
-
-```powershell
-docker volume rm konote_pgdata
-docker volume rm konote_audit_pgdata
-```
-
-> **Note:** The volume names depend on the project name. If you cloned the repository into a folder called `konote-web`, the volumes may be called `konote-web_pgdata` and `konote-web_audit_pgdata`. Check with `docker volume ls | findstr konote`.
-
-#### Step 3: Start the Database Containers
-
-```powershell
-docker compose up -d db audit_db
-```
-
-Wait about 10 seconds for the databases to initialise.
-
-#### Step 4: Restore the Main Database
-
-```powershell
-# For .sql files (plain text):
-Get-Content backup_main_2026-02-25.sql | docker compose exec -T db psql -U konote konote
-
-# For .dump files (custom format):
-docker compose exec -T db pg_restore -U konote -d konote --no-owner --no-privileges < backup_main_2026-02-25.dump
-```
-
-#### Step 5: Restore the Audit Database
-
-```powershell
-# For .sql files:
-Get-Content backup_audit_2026-02-25.sql | docker compose exec -T audit_db psql -U audit_writer konote_audit
-
-# For .dump files:
-docker compose exec -T audit_db pg_restore -U audit_writer -d konote_audit --no-owner --no-privileges < backup_audit_2026-02-25.dump
-```
-
-#### Step 6: Start the Entire Stack
-
-```powershell
-docker compose up -d
-```
-
-#### Step 7: Re-Run Audit Lockdown
-
-```powershell
-docker compose exec web python manage.py lockdown_audit_db
-```
-
-#### Step 8: Verify the Restore
-
-```powershell
-docker compose exec web python manage.py verify_backup_restore
-```
+It asks which backup to use, restores both databases and opens KoNote again. For an off-server copy, or a server that was lost, follow [Restoring from a backup](deploy-ovhcloud.md#restoring-from-a-backup).
 
 ### Post-Restore Verification
 

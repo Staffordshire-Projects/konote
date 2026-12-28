@@ -6,8 +6,7 @@
 # If email is not configured, prints report to stdout (Docker logs).
 set -euo pipefail
 
-# Load environment (cron runs without env vars on Alpine)
-set -a; source /etc/environment; set +a
+source "$(dirname "$0")/ops-common.sh"
 
 REPORT_DATE=$(date +"%Y-%m-%d %H:%M %Z")
 
@@ -37,7 +36,7 @@ if [ "$AUDIT_DB_STATUS" = "OK" ]; then
 fi
 
 # Latest backup info
-LATEST_MAIN=$(ls -1t /backups/main_*.dump 2>/dev/null | head -1 || true)
+LATEST_MAIN=$(ls -1t "$BACKUP_DIR"/main_*.dump 2>/dev/null | head -1 || true)
 if [ -n "${LATEST_MAIN:-}" ]; then
     LATEST_BACKUP_DATE=$(stat -c%y "$LATEST_MAIN" 2>/dev/null | cut -d. -f1)
     LATEST_BACKUP_SIZE=$(du -h "$LATEST_MAIN" | cut -f1)
@@ -46,7 +45,12 @@ else
     LATEST_BACKUP_SIZE="N/A"
 fi
 
-BACKUP_COUNT=$(find /backups -maxdepth 1 -name 'main_*.dump' 2>/dev/null | wc -l)
+BACKUP_COUNT=$(find "$BACKUP_DIR" -maxdepth 1 -name 'main_*.dump' 2>/dev/null | wc -l)
+
+OFFSITE_STATUS="NOT SET UP - if this server is lost, every backup is lost with it"
+if offsite_configured; then
+    OFFSITE_STATUS="last copied $(cat "$BACKUP_DIR/.last-offsite" 2>/dev/null || echo NEVER)"
+fi
 
 # Disk usage
 DISK_USAGE=$(df -h / 2>/dev/null | tail -1 | awk '{print $5}')
@@ -69,6 +73,7 @@ BACKUPS
   Latest:        ${LATEST_BACKUP_DATE}
   Size:          ${LATEST_BACKUP_SIZE}
   Total on disk: ${BACKUP_COUNT} backup(s)
+  Off-server:    ${OFFSITE_STATUS}
 
 DISK
   Usage:     ${DISK_USAGE}

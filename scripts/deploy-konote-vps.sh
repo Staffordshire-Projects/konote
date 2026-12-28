@@ -52,6 +52,7 @@ ORG_NAME=""
 ADMIN_USER="admin"
 CLIENT_TERM="client"
 SITE=""
+BACKUP_CHECK_URL=""
 SSH_KEY=""
 SSH_USER="ubuntu"
 BRANCH="main"
@@ -80,6 +81,9 @@ Optional:
                           demo: made-up participants, and anyone who opens
                           the site can sign in as a demo user
                           (asked if left out; live if it cannot ask)
+  --backup-check-url URL  Address that is told after every good backup. The
+                          service behind it emails you when backups stop
+                          (asked if left out on a live site)
   --admin-user USER       Admin username (default: admin)
   --client-term TERM      What participants are called (default: client)
   --ssh-key PATH          Path to SSH private key
@@ -117,6 +121,7 @@ while [[ $# -gt 0 ]]; do
         --org-name)    ORG_NAME="$2"; shift 2 ;;
         --admin-user)  ADMIN_USER="$2"; shift 2 ;;
         --site)        SITE="$2"; shift 2 ;;
+        --backup-check-url) BACKUP_CHECK_URL="$2"; shift 2 ;;
         --client-term) CLIENT_TERM="$2"; shift 2 ;;
         --ssh-key)     SSH_KEY="$2"; shift 2 ;;
         --ssh-user)    SSH_USER="$2"; shift 2 ;;
@@ -289,6 +294,23 @@ if [[ "$NEW_KEYS" == true ]]; then
     fi
     if [[ "$SITE" == "demo" ]]; then DEMO_MODE=true; else DEMO_MODE=false; fi
     ok_msg "Setting up a ${SITE} site"
+
+    # A failed server cannot report itself, so something outside must notice
+    if [[ "$SITE" == "live" && -z "$BACKUP_CHECK_URL" && -t 0 ]]; then
+        echo ""
+        echo -e "  ${BOLD}Who should be told if backups stop?${NC}"
+        echo "    1. Open https://healthchecks.io and make a free account with the"
+        echo "       email address that should get the alarm."
+        echo "    2. Add a check: period 1 day, grace time 2 hours."
+        echo "    3. Copy its ping URL here. It is told only that a backup worked."
+        while [[ ! "$BACKUP_CHECK_URL" =~ ^https://[A-Za-z0-9./_-]+$ ]]; do
+            read -r -p "  Ping URL (or type skip): " BACKUP_CHECK_URL || BACKUP_CHECK_URL=skip
+            if [[ "$BACKUP_CHECK_URL" == "skip" ]]; then BACKUP_CHECK_URL=""; break; fi
+        done
+    fi
+    if [[ "$SITE" == "live" && -z "$BACKUP_CHECK_URL" ]]; then
+        warn_msg "Nobody will be told if backups stop. Set HEALTHCHECK_PING_URL in .env before real use."
+    fi
 elif [[ -n "$SITE" ]]; then
     warn_msg "--site is ignored: KoNote is already installed and its settings are kept."
     info_msg "To change it, set DEMO_MODE to true or false in ${DEPLOY_DIR}/.env, then restart."
@@ -471,9 +493,11 @@ DEMO_MODE=${DEMO_MODE}
 
 # --- Ops Sidecar (optional — see deploy-ovhcloud.md Section 11) ---
 # Dead man's switch: alerts you if backups STOP running
-# HEALTHCHECK_PING_URL=https://hc-ping.com/your-uuid-here
-# Alert webhook: notifies on backup failure or disk warnings
-# ALERT_WEBHOOK_URL=https://ntfy.sh/your-topic
+HEALTHCHECK_PING_URL=${BACKUP_CHECK_URL}
+# Email address told about failed backups and a full disk (requires email above)
+OPS_ALERT_TO=${ADMIN_EMAIL}
+# Time zone for the 2 AM backup and other scheduled tasks
+# KONOTE_TIMEZONE=America/Toronto
 # Daily health email recipient (requires email configured above)
 # OPS_HEALTH_REPORT_TO=admin@youragency.ca
 # Backup retention (defaults: 30 days main, 90 days audit)
@@ -602,9 +626,8 @@ else
     fi
 fi
 
-info_msg "Backups run automatically at 2 AM (configurable via .env)"
+info_msg "Backups run automatically at 2 AM, Eastern time unless KONOTE_TIMEZONE is set in .env"
 info_msg "Set OPS_HEALTH_REPORT_TO in .env for daily health emails"
-info_msg "Set HEALTHCHECK_PING_URL in .env for dead man's switch monitoring"
 
 # ==============================================================================
 # Step 9/9: Verify deployment
@@ -677,7 +700,8 @@ echo -e "    3. Log in at https://${DOMAIN} and set org name + terminology"
 echo -e "    4. Set up UptimeRobot monitoring: https://uptimerobot.com/"
 echo -e "    5. Set up email relay (Resend/Brevo) — see deploy-ovhcloud.md Step 13"
 echo -e "    6. Set OPS_HEALTH_REPORT_TO in .env for daily health emails"
-echo -e "    7. Set HEALTHCHECK_PING_URL in .env for backup dead man's switch"
+echo -e "    7. Before real use, keep a copy of every backup away from the server:"
+echo -e "       sudo ${DEPLOY_DIR}/scripts/setup-offsite-backup.sh (steps in deploy-ovhcloud.md, section 11)"
 echo ""
 echo -e "  ${GREEN}Automated by ops sidecar (no action needed):${NC}"
 echo -e "    - Nightly database backups at 2 AM"

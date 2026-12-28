@@ -13,14 +13,14 @@ Every update should follow three steps: **back up → update → verify**. Don't
 ### 1. Back Up Both Databases
 
 ```bash
-# Run the backup script (creates timestamped compressed dumps)
-sudo /opt/konote/scripts/backup-vps.sh
+# Back up both databases now
+cd /opt/konote && sudo docker compose exec ops /usr/local/bin/ops-backup.sh
 
 # Verify the backups were created
 ls -lh /opt/konote/backups/
 ```
 
-You should see two new `.sql.gz` files (one for the main database, one for the audit database).
+You should see two new `.dump` files (one for the main database, one for the audit database).
 
 ### 2. Record the Current Version
 
@@ -130,7 +130,7 @@ Use this when the update didn't include database migrations, or the migrations h
 cd /opt/konote
 
 # Revert to the previous commit
-sudo git checkout <OLD_COMMIT_HASH> -- .
+sudo git checkout <OLD_COMMIT_HASH>
 # Replace <OLD_COMMIT_HASH> with the hash you recorded before updating
 
 # Rebuild with the old code
@@ -144,23 +144,14 @@ Use this when the update ran database migrations and those migrations caused pro
 ```bash
 cd /opt/konote
 
-# Step 1: Stop the web container (keep databases running)
-sudo docker compose stop web
+# Step 1: Return to the old version, including files the update added
+sudo git checkout <OLD_COMMIT_HASH>
 
-# Step 2: Restore the main database from backup
-gunzip -c /opt/konote/backups/main_YYYY-MM-DD_0200.sql.gz | \
-  sudo docker compose exec -T db psql -U konote konote
-# Replace the filename with your actual backup file
+# Step 2: Rebuild with the old code
+sudo docker compose build
 
-# Step 3: Restore the audit database from backup
-gunzip -c /opt/konote/backups/audit_YYYY-MM-DD_0200.sql.gz | \
-  sudo docker compose exec -T audit_db psql -U audit_writer konote_audit
-
-# Step 4: Revert the code
-sudo git checkout <OLD_COMMIT_HASH> -- .
-
-# Step 5: Rebuild and restart
-sudo docker compose up -d --build
+# Step 3: Put back the backup you made before updating
+sudo ./scripts/restore-backup.sh
 ```
 
 > **Warning:** A full rollback restores the database to the point of the backup. Any data entered between the backup and the rollback will be lost. This is why we recommend updating after hours — less data at risk.
@@ -169,7 +160,7 @@ sudo docker compose up -d --build
 
 1. Verify the app is working (follow the verification steps above)
 2. Report the issue — note what went wrong, which version caused it, and any error messages from `docker compose logs web`
-3. Wait for a fix before trying the update again
+3. Wait for a fix before trying the update again. When you do, run `sudo git checkout main` first.
 
 ---
 
@@ -198,7 +189,7 @@ For the dev instance, the script can also reset and re-seed the demo database if
 
 | Task | Command |
 |------|---------|
-| Back up before update | `sudo /opt/konote/scripts/backup-vps.sh` |
+| Back up before update | `sudo docker compose exec ops /usr/local/bin/ops-backup.sh` |
 | Record current version | `cd /opt/konote && sudo git log --oneline -1` |
 | Apply update | `cd /opt/konote && sudo git pull origin main && sudo docker compose up -d --build` |
 | Check container health | `sudo docker compose ps` |

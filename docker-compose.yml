@@ -152,6 +152,8 @@ services:
       - AUDIT_POSTGRES_DB=${AUDIT_POSTGRES_DB:-konote_audit}
       # Domain (for health report subject line)
       - DOMAIN=${DOMAIN:-localhost}
+      # Scheduled times (2 AM backup and so on) follow this time zone
+      - TZ=${KONOTE_TIMEZONE:-America/Toronto}
       # Email (for health report delivery — same SMTP settings as Django)
       - EMAIL_HOST=${EMAIL_HOST:-}
       - EMAIL_PORT=${EMAIL_PORT:-587}
@@ -162,6 +164,14 @@ services:
       - OPS_HEALTH_REPORT_TO=${OPS_HEALTH_REPORT_TO:-}
       - HEALTHCHECK_PING_URL=${HEALTHCHECK_PING_URL:-}
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - OPS_ALERT_TO=${OPS_ALERT_TO:-}
+      # Encrypted copies away from this server (scripts/setup-offsite-backup.sh)
+      - BACKUP_S3_ENDPOINT=${BACKUP_S3_ENDPOINT:-}
+      - BACKUP_S3_REGION=${BACKUP_S3_REGION:-}
+      - BACKUP_S3_BUCKET=${BACKUP_S3_BUCKET:-}
+      - BACKUP_S3_ACCESS_KEY=${BACKUP_S3_ACCESS_KEY:-}
+      - BACKUP_S3_SECRET_KEY=${BACKUP_S3_SECRET_KEY:-}
+      - BACKUP_PUBLIC_KEY=${BACKUP_PUBLIC_KEY:-}
       - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-30}
       - AUDIT_RETENTION_DAYS=${AUDIT_RETENTION_DAYS:-90}
       - DISK_THRESHOLD=${DISK_THRESHOLD:-80}

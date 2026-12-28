@@ -5,97 +5,88 @@
 # Runs inside the ops container. Connects directly to db:5432 and audit_db:5432
 # over the Docker backend network (no docker compose exec needed).
 #
-# Features:
-#   - Dumps both databases (main + audit) in custom format (-Fc)
-#     Custom format is compressed, supports parallel restore (pg_restore -j),
-#     and writes atomically (no separate gzip step).
-#   - One retry with 60s delay for transient database failures
-#   - Size sanity check (alerts if today < 50% of yesterday)
-#   - Retention management (configurable via env vars)
-#   - Dead man's switch ping on success (HEALTHCHECK_PING_URL)
-#   - Failure alert via webhook (ALERT_WEBHOOK_URL)
+# - Dumps both databases (main + audit) in custom format (-Fc, compressed)
+# - Notes how many records each table held, for the weekly test restore
+# - Sends an encrypted copy to storage away from this server, if set up
+# - Alerts if anything fails; pings HEALTHCHECK_PING_URL only if all of it worked
 set -euo pipefail
+source "$(dirname "$0")/ops-common.sh"
 
-# Load environment (cron runs without env vars on Alpine)
-set -a; source /etc/environment; set +a
-
-BACKUP_DIR="/backups"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
 AUDIT_RETENTION_DAYS="${AUDIT_RETENTION_DAYS:-90}"
+RETRY_DELAY="${OPS_RETRY_DELAY:-60}"
 TIMESTAMP=$(date +%Y-%m-%d_%H%M)
 
-# Alert on failure
-alert_failure() {
-    local msg="KoNote backup FAILED at $(date). Check ops container logs."
-    echo "  ERROR: $msg"
-    if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
-        curl -s -m 10 -X POST "$ALERT_WEBHOOK_URL" -d "$msg" || true
-    fi
-}
-trap alert_failure ERR
+cleanup() { rm -f "$BACKUP_DIR"/*.partial "$BACKUP_DIR"/*.partial.ok; }
+alert_on_failure "the backup of $TIMESTAMP FAILED. Check the ops container logs today."
 
 mkdir -p "$BACKUP_DIR"
-
 echo "[$TIMESTAMP] Starting KoNote backup..."
 
-# ---------------------------------------------------------------------------
-# Retry helper — one retry with 60s delay for transient DB failures
-# ---------------------------------------------------------------------------
-dump_with_retry() {
-    local label="$1"; shift
-    if "$@"; then
-        return 0
-    fi
-    echo "  WARNING: $label dump failed, retrying in 60s..."
-    sleep 60
-    "$@"
+# Dump one database and count its records at the same moment. The file gets its
+# real name only when complete, so a broken file is never the newest backup.
+dump_db() {
+    local out="$BACKUP_DIR/$1_$TIMESTAMP.dump"
+    rm -f "$out.partial.ok"
+    PGHOST="$2" PGUSER="$3" PGPASSWORD="$4" PGDATABASE="$5" OUT="$out.partial" \
+        psql -X -q -At -v ON_ERROR_STOP=1 > "$out.counts.partial" <<SQL || return 1
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SELECT pg_export_snapshot() AS snap \\gset
+\\setenv SNAP :snap
+\\! pg_dump -Fc --snapshot="\$SNAP" -f "\$OUT" && touch "\$OUT.ok"
+$COUNT_SQL
+COMMIT;
+SQL
+    [ -e "$out.partial.ok" ] && [ -s "$out.partial" ] && [ -s "$out.counts.partial" ] || return 1
+    rm -f "$out.partial.ok"
+    mv "$out.counts.partial" "$out.counts" && mv "$out.partial" "$out"
 }
 
-# Dump main database (custom format: compressed, supports parallel restore)
-echo "  Backing up main database (${POSTGRES_DB:-konote})..."
-dump_with_retry "main" \
-    env PGPASSWORD="${POSTGRES_PASSWORD}" pg_dump \
-    -Fc -h db -U "${POSTGRES_USER}" "${POSTGRES_DB:-konote}" \
-    -f "$BACKUP_DIR/main_$TIMESTAMP.dump"
-
-# Dump audit database
-echo "  Backing up audit database (${AUDIT_POSTGRES_DB:-konote_audit})..."
-dump_with_retry "audit" \
-    env PGPASSWORD="${AUDIT_POSTGRES_PASSWORD}" pg_dump \
-    -Fc -h audit_db -U "${AUDIT_POSTGRES_USER}" "${AUDIT_POSTGRES_DB:-konote_audit}" \
-    -f "$BACKUP_DIR/audit_$TIMESTAMP.dump"
-
-# Show backup sizes
-MAIN_SIZE=$(du -h "$BACKUP_DIR/main_$TIMESTAMP.dump" | cut -f1)
-AUDIT_SIZE=$(du -h "$BACKUP_DIR/audit_$TIMESTAMP.dump" | cut -f1)
-echo "  Main backup: $MAIN_SIZE"
-echo "  Audit backup: $AUDIT_SIZE"
-
-# Size sanity check — alert if today's main backup is less than half yesterday's
-YESTERDAY=$(date -d "yesterday" +%Y-%m-%d 2>/dev/null || echo "")
-if [ -n "$YESTERDAY" ]; then
-    YESTERDAY_BACKUP=$(ls "$BACKUP_DIR"/main_${YESTERDAY}*.dump 2>/dev/null | head -1 || true)
-    if [ -n "${YESTERDAY_BACKUP:-}" ]; then
-        TODAY_BYTES=$(stat -c%s "$BACKUP_DIR/main_$TIMESTAMP.dump" 2>/dev/null || echo 0)
-        YESTERDAY_BYTES=$(stat -c%s "$YESTERDAY_BACKUP" 2>/dev/null || echo 0)
-        if [ "$YESTERDAY_BYTES" -gt 0 ] && [ "$TODAY_BYTES" -lt $((YESTERDAY_BYTES / 2)) ]; then
-            echo "  WARNING: Today's backup ($TODAY_BYTES bytes) is less than half of yesterday's ($YESTERDAY_BYTES bytes)"
-            if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
-                curl -s -m 10 -X POST "$ALERT_WEBHOOK_URL" \
-                    -d "KoNote backup size anomaly: today $TODAY_BYTES bytes vs yesterday $YESTERDAY_BYTES bytes" || true
-            fi
-        fi
+dump_with_retry() {
+    echo "  Backing up $1 database..."
+    if ! dump_db "$@"; then
+        echo "  WARNING: $1 dump failed, retrying in ${RETRY_DELAY}s..."
+        sleep "$RETRY_DELAY"
+        dump_db "$@"
     fi
+    echo "  $1 backup: $(du -h "$BACKUP_DIR/$1_$TIMESTAMP.dump" | cut -f1)"
+}
+
+dump_with_retry main db "$POSTGRES_USER" "$POSTGRES_PASSWORD" "${POSTGRES_DB:-konote}"
+dump_with_retry audit audit_db "$AUDIT_POSTGRES_USER" "$AUDIT_POSTGRES_PASSWORD" "${AUDIT_POSTGRES_DB:-konote_audit}"
+
+# Size check — alert if this backup is less than half the previous one
+PREVIOUS=$(ls -1t "$BACKUP_DIR"/main_*.dump | sed -n 2p)
+if [ -n "$PREVIOUS" ]; then
+    NOW_BYTES=$(stat -c%s "$BACKUP_DIR/main_$TIMESTAMP.dump")
+    BEFORE_BYTES=$(stat -c%s "$PREVIOUS")
+    if [ "$NOW_BYTES" -lt $((BEFORE_BYTES / 2)) ]; then
+        alert "the backup is much smaller than the last one ($NOW_BYTES bytes, was $BEFORE_BYTES). Check that no records are missing."
+    fi
+fi
+
+# Copy away from this server
+if offsite_configured; then
+    FAILURE_MESSAGE="the backup of $TIMESTAMP was made but could NOT be copied off the server. Check the ops container logs today."
+    echo "  Sending encrypted copies to ${BACKUP_S3_ENDPOINT:-}..."
+    for name in main audit; do
+        send_offsite "$BACKUP_DIR/${name}_$TIMESTAMP.dump" "$name/${name}_$TIMESTAMP.dump.age"
+    done
+    date -u +"%Y-%m-%d %H:%M UTC" > "$BACKUP_DIR/.last-offsite"
+    echo "  Off-server copies: sent"
+else
+    echo "  WARNING: No off-server copy is set up. If this server is lost, every backup is lost with it."
+    echo "           Run scripts/setup-offsite-backup.sh to set it up."
 fi
 
 # Clean up old backups
 echo "  Cleaning up backups older than $RETENTION_DAYS days (main) and $AUDIT_RETENTION_DAYS days (audit)..."
-find "$BACKUP_DIR" -name "main_*.dump" -mtime +"$RETENTION_DAYS" -delete
-find "$BACKUP_DIR" -name "audit_*.dump" -mtime +"$AUDIT_RETENTION_DAYS" -delete
+find "$BACKUP_DIR" -name "main_*.dump*" -mtime +"$RETENTION_DAYS" -delete
+find "$BACKUP_DIR" -name "audit_*.dump*" -mtime +"$AUDIT_RETENTION_DAYS" -delete
 
-# Dead man's switch — ping on success
+# "Still alive" ping — a monitor outside this server alerts when it stops
 if [ -n "${HEALTHCHECK_PING_URL:-}" ]; then
-    curl -s -m 10 "$HEALTHCHECK_PING_URL" || echo "  WARNING: Healthcheck ping failed (non-fatal)"
+    curl -sS -m 10 --retry 3 "$HEALTHCHECK_PING_URL" >/dev/null || echo "  WARNING: Healthcheck ping failed (non-fatal)"
 fi
 
 echo "[$TIMESTAMP] Backup complete."

@@ -11,6 +11,8 @@ ARG KONOTE_VERSION=unknown
 # - docker-cli: docker system prune, and running scheduled tasks in the web container
 # - gzip: backup compression
 # - coreutils: date, stat with GNU options
+# - age: encrypts the copies kept away from the server
+# - tzdata: scheduled times follow local time
 RUN apk add --no-cache \
     postgresql16-client \
     curl \
@@ -18,14 +20,19 @@ RUN apk add --no-cache \
     bash \
     docker-cli \
     gzip \
-    coreutils
+    coreutils \
+    age \
+    tzdata
 
 # Store version for health report
 RUN echo "${KONOTE_VERSION}" > /etc/konote-version
 
 # Copy ops scripts
 COPY scripts/ops-entrypoint.sh /usr/local/bin/ops-entrypoint.sh
+COPY scripts/ops-common.sh /usr/local/bin/ops-common.sh
 COPY scripts/ops-backup.sh /usr/local/bin/ops-backup.sh
+COPY scripts/ops-restore.sh /usr/local/bin/ops-restore.sh
+COPY scripts/ops-drop-replaced.sh /usr/local/bin/ops-drop-replaced.sh
 COPY scripts/ops-health-report.sh /usr/local/bin/ops-health-report.sh
 COPY scripts/ops-backup-verify.sh /usr/local/bin/ops-backup-verify.sh
 COPY scripts/ops-disk-check.sh /usr/local/bin/ops-disk-check.sh
