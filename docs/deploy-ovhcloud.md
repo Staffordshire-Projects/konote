@@ -26,6 +26,8 @@ The deploy script automates 9 of 15 steps below — from securing the OS through
   --org-name "Your Agency Name"
 ```
 
+It asks whether this is a **demo site** or a **live site**. A live site has no demo login. On a demo site anyone who opens the page can sign in as a demo user, so never put real participants on it. To answer in advance, add `--site live` or `--site demo`.
+
 The script generates all credentials, SSHes into the VPS, hardens the OS, installs Docker, clones the repo, writes `.env`, starts the containers, creates the admin user, and sets up backup cron jobs. It prints credentials and a post-deploy checklist at the end.
 
 - **Safe to re-run** — skips already-completed steps
@@ -326,11 +328,11 @@ AUTH_MODE=local
 # Production mode -- blocks startup if security checks fail
 KONOTE_MODE=production
 
-# Demo mode -- creates demo users with quick-login buttons for staff training.
-# Demo users are completely separate from real participants (is_demo=True).
-# Recommended: keep this enabled so staff can train without creating fake
-# participants in the real database (which would need legal tracking).
-DEMO_MODE=true
+# Demo mode -- false for a live site, true for a demo site.
+# When true, anyone who opens the login page can sign in as a demo user and
+# see made-up participants. For staff training, run a separate demo site
+# (Section 14) instead of turning this on where real participants are kept.
+DEMO_MODE=false
 
 # ==============================================================================
 # EMAIL (OPTIONAL -- see Step 13)
