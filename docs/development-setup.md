@@ -24,7 +24,7 @@ participant data.
 Install Git, Python 3.12+, and Docker Desktop or Docker Engine with Compose.
 
 ```bash
-git clone https://github.com/LogicalOutcomes/konote.git
+git clone https://github.com/Staffordshire-Projects/konote.git
 cd konote
 git config core.hooksPath .githooks
 ```

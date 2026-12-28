@@ -228,7 +228,7 @@ sudo mkdir -p /opt/konote
 cd /opt/konote
 
 # Clone the repository
-sudo git clone https://github.com/LogicalOutcomes/konote.git .
+sudo git clone https://github.com/Staffordshire-Projects/konote.git .
 ```
 
 > **Note:** The `.` at the end means "clone into the current directory" (not a subdirectory).
@@ -236,14 +236,14 @@ sudo git clone https://github.com/LogicalOutcomes/konote.git .
 If the repository is private, you will need a GitHub Personal Access Token:
 
 ```bash
-sudo git clone https://YOUR_GITHUB_TOKEN@github.com/LogicalOutcomes/konote.git .
+sudo git clone https://YOUR_GITHUB_TOKEN@github.com/Staffordshire-Projects/konote.git .
 ```
 
 ---
 
 ## 5. Generate Credentials
 
-You need to generate four secret values. Run these commands on the VPS:
+You need to generate five secret values. Run these commands on the VPS:
 
 ```bash
 # Install Python cryptography library (for key generation)
@@ -258,6 +258,10 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 echo "FIELD_ENCRYPTION_KEY:"
 python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
+# Generate key for participant email lookups
+echo "EMAIL_HASH_KEY:"
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+
 # Generate database passwords
 echo "POSTGRES_PASSWORD:"
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -266,9 +270,11 @@ echo "AUDIT_POSTGRES_PASSWORD:"
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-**Save all four values in your password manager immediately.** The `FIELD_ENCRYPTION_KEY` is especially critical:
+**Save all five values in your password manager immediately.** The `FIELD_ENCRYPTION_KEY` is especially critical:
 
 > **WARNING:** If you lose the `FIELD_ENCRYPTION_KEY`, all encrypted participant data (names, emails, birth dates) is **permanently unrecoverable**. Save a copy in your password manager and store a printed backup in a secure location.
+
+Keep the `EMAIL_HASH_KEY` too. Changing it later breaks email lookups for existing participant accounts and registrations.
 
 ---
 
@@ -289,6 +295,7 @@ Paste the following, replacing the placeholder values with your actual credentia
 
 SECRET_KEY=PASTE_YOUR_SECRET_KEY_HERE
 FIELD_ENCRYPTION_KEY=PASTE_YOUR_ENCRYPTION_KEY_HERE
+EMAIL_HASH_KEY=PASTE_YOUR_EMAIL_HASH_KEY_HERE
 
 # Main database
 POSTGRES_USER=konote
@@ -593,7 +600,7 @@ If your VPS fails and you need to restore to a new server:
    scp audit_2026-03-01_0200.dump ubuntu@NEW-VPS-IP:/opt/konote/backups/
    ```
 
-3. **Ensure the `.env` file uses the same `FIELD_ENCRYPTION_KEY`** as the original instance. If the key doesn't match, encrypted participant data (names, emails, birth dates) will be unreadable. This is the key you saved in your password manager during initial deployment.
+3. **Ensure the `.env` file uses the same `FIELD_ENCRYPTION_KEY`** as the original instance. If the key doesn't match, encrypted participant data (names, emails, birth dates) will be unreadable. This is the key you saved in your password manager during initial deployment. Copy the original `EMAIL_HASH_KEY` as well, so existing participant email lookups keep working.
 
 4. **Stop the web app** to prevent writes during restore:
 
@@ -825,7 +832,7 @@ konote-dev.yourdomain.ca {
 
 ```bash
 # Clone to a separate directory
-sudo git clone https://github.com/LogicalOutcomes/konote.git /opt/konote-dev
+sudo git clone https://github.com/Staffordshire-Projects/konote.git /opt/konote-dev
 cd /opt/konote-dev
 ```
 
@@ -837,6 +844,9 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 
 echo "DEV_FIELD_ENCRYPTION_KEY:"
 python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+echo "DEV_EMAIL_HASH_KEY:"
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 
 echo "DEV_POSTGRES_PASSWORD:"
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -855,6 +865,7 @@ sudo nano /opt/konote-dev/.env
 # KoNote Dev/Demo Instance
 SECRET_KEY=PASTE_DEV_SECRET_KEY
 FIELD_ENCRYPTION_KEY=PASTE_DEV_ENCRYPTION_KEY
+EMAIL_HASH_KEY=PASTE_DEV_EMAIL_HASH_KEY
 
 # Main database
 POSTGRES_USER=konote_dev
