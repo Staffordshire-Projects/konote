@@ -16,7 +16,7 @@ KoNote is modular. Enable only the features your agency needs, and disable the r
 |---------|--------------|---------|
 | **Programs** | Organise services into separate programs with their own staff, templates, and metrics | On |
 | **Custom Participant Fields** | Extra data fields on participant files (funding source, referral date, etc.) | Off |
-| **Metric Alerts** | Notify staff when outcome metrics hit thresholds | Off |
+| **Safety Alerts** | Staff can post a safety alert on a participant file. KoNote does not create alerts from scores | Off |
 | **Event Tracking** | Record intake, discharge, crisis, and other significant events | On |
 | **Program Reports** | Generate formatted outcome reports for funders | Off |
 | **Consent Requirement** | Require participant consent before notes (PIPEDA/PHIPA) | On |

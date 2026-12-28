@@ -40,7 +40,7 @@ All personally identifiable information (PII) is encrypted at rest using **Ferne
 
 **Admin users:** Have system configuration access only. They cannot access client data unless also assigned program roles.
 
-**Blocked workers:** A `ClientAccessBlock` (used for DV safety and conflicts of interest) is checked by `ProgramAccessMiddleware` on every client-scoped URL and by `get_program_from_client()`, so it overrides program roles everywhere.
+**Blocked workers:** A `ClientAccessBlock` (used for DV safety and conflicts of interest) is checked by `ProgramAccessMiddleware` on every client-scoped URL and by `get_program_from_client()`, so it overrides program roles for every page about one client. Pages that cover several clients (participant list, search, home page, staff messages, meetings, group rosters, alert approvals) leave blocked clients out using `get_blocked_client_ids()`. Any new list must do the same.
 
 **Program managers:** Can edit and deactivate only front desk and staff accounts in their own programs. They cannot set anyone's password, and cannot edit administrators or other managers.
 
@@ -344,6 +344,6 @@ The rotation command finds every `_*_encrypted` field automatically, so newly en
 
 ## Security Contacts
 
-For security issues, contact the instance administrator or [your organization's security team].
+**To report a security problem in KoNote itself**, email [gillian.kerr@gmail.com](mailto:gillian.kerr@gmail.com). Please do not open a public issue. Say what you found, the steps to see it, and the version you used. Never include real client information.
 
-For vulnerabilities in KoNote itself, please report responsibly.
+**For a problem at one agency** (a lost password, a suspected breach), contact that agency's KoNote administrator.

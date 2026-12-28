@@ -214,7 +214,7 @@ Not all agencies need all features. Toggle features on or off based on your work
 |---------|---|
 | **Programs** | Lets you create multiple programs and assign staff to them. Turn OFF if your agency has only one program. |
 | **Custom Client Fields** | Lets you define extra data fields for each client (e.g., "Funding Source", "Referral Date"). Turn ON if you need agency-specific information. |
-| **Metric Alerts** | Alerts staff when a client's progress metrics hit a threshold (e.g., "Crisis Alert"). Turn ON if you track measurable outcomes. |
+| **Safety Alerts** | Staff can post a safety alert on a client's file (e.g., "Crisis Alert"). KoNote does not create alerts from scores. |
 | **Event Tracking** | Record discrete events in a client's timeline (Intake, Discharge, Crisis, etc.). Turn OFF if you only use progress notes. |
 | **Funder Report Exports** | Generate reports for funders in specific formats. Turn ON if you report to external funders. |
 
