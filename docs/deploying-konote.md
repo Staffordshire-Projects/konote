@@ -236,7 +236,7 @@ databases and web application. The one-command synthetic demo instead uses
 ### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/LogicalOutcomes/konote.git
+git clone https://github.com/Staffordshire-Projects/konote.git
 cd konote
 ```
 

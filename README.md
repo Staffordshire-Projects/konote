@@ -259,7 +259,7 @@ below assume the database containers from `docker-compose.dev.yml` are running.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/LogicalOutcomes/konote.git
+   git clone https://github.com/Staffordshire-Projects/konote.git
    cd konote
    ```
 

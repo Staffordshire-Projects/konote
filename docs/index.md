@@ -92,5 +92,5 @@ See the [Changelog](../CHANGELOG.md) for a full history of changes, including th
 
 ## Support
 
-- **Documentation issues:** [Open an issue on GitHub](https://github.com/LogicalOutcomes/konote/issues)
+- **Documentation issues:** [Open an issue on GitHub](https://github.com/Staffordshire-Projects/konote/issues)
 - **Security vulnerabilities:** See [SECURITY.md](../SECURITY.md)

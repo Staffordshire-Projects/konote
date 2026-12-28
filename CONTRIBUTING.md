@@ -13,7 +13,7 @@ KoNote is designed for **nonprofit agencies managing sensitive client data**. Al
 - **Accessibility** -- WCAG 2.2 AA compliance (semantic HTML, colour contrast, keyboard navigation)
 - **Privacy** -- PIPEDA and PHIPA compliance considerations for Canadian nonprofits
 
-For significant changes, please [open an issue](https://github.com/LogicalOutcomes/konote/issues) first to discuss the approach.
+For significant changes, please [open an issue](https://github.com/Staffordshire-Projects/konote/issues) first to discuss the approach.
 
 ---
 
@@ -163,5 +163,5 @@ Please report security issues privately. See [SECURITY.md](SECURITY.md) for inst
 
 ## Questions?
 
-- **Documentation issues:** [Open an issue](https://github.com/LogicalOutcomes/konote/issues)
+- **Documentation issues:** [Open an issue](https://github.com/Staffordshire-Projects/konote/issues)
 - **General questions:** See the [Admin Guide](docs/admin/index.md)

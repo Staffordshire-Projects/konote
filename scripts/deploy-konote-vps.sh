@@ -54,7 +54,7 @@ BRANCH="main"
 DRY_RUN=false
 FORCE_ENV=false
 DEPLOY_DIR="/opt/konote"
-REPO_URL="https://github.com/LogicalOutcomes/konote.git"
+REPO_URL="https://github.com/Staffordshire-Projects/konote.git"
 
 # ==============================================================================
 # Usage
@@ -243,11 +243,12 @@ step_msg "Generating credentials locally..."
 
 SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
 FIELD_ENCRYPTION_KEY=$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+EMAIL_HASH_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 AUDIT_POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 ADMIN_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
 
-ok_msg "All credentials generated (Django secret, encryption key, 2 DB passwords, admin password)"
+ok_msg "All credentials generated (Django secret, encryption key, email hash key, 2 DB passwords, admin password)"
 
 # Save credentials locally for disaster recovery
 CREDS_DIR="${HOME}/.konote"
@@ -268,6 +269,7 @@ ADMIN_USER=${ADMIN_USER}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 SECRET_KEY=${SECRET_KEY}
 FIELD_ENCRYPTION_KEY=${FIELD_ENCRYPTION_KEY}
+EMAIL_HASH_KEY=${EMAIL_HASH_KEY}
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 AUDIT_POSTGRES_PASSWORD=${AUDIT_POSTGRES_PASSWORD}
 CREDS
@@ -372,6 +374,7 @@ else
 # --- Security Keys ---
 SECRET_KEY=${SECRET_KEY}
 FIELD_ENCRYPTION_KEY=${FIELD_ENCRYPTION_KEY}
+EMAIL_HASH_KEY=${EMAIL_HASH_KEY}
 
 # --- Main Database ---
 POSTGRES_USER=konote

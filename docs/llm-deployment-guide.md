@@ -53,12 +53,12 @@ ssh USER@VPS_IP "command -v docker >/dev/null 2>&1 && echo 'Docker already insta
 
 ```bash
 ssh USER@VPS_IP "sudo mkdir -p /opt/konote && sudo chown ubuntu:ubuntu /opt/konote"
-ssh USER@VPS_IP "git clone https://github.com/LogicalOutcomes/konote.git /opt/konote"
+ssh USER@VPS_IP "git clone https://github.com/Staffordshire-Projects/konote.git /opt/konote"
 ```
 
 If the repo is private, use a GitHub Personal Access Token:
 ```bash
-ssh USER@VPS_IP "git clone https://TOKEN@github.com/LogicalOutcomes/konote.git /opt/konote"
+ssh USER@VPS_IP "git clone https://TOKEN@github.com/Staffordshire-Projects/konote.git /opt/konote"
 ```
 
 **Verify:** `ssh USER@VPS_IP "ls /opt/konote/docker-compose.yml"` — file should exist.
@@ -73,6 +73,7 @@ Generate all credentials **locally** (not on the VPS) and save them. These never
 # Generate on your local machine (requires Python 3 + cryptography)
 SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
 FIELD_ENCRYPTION_KEY=$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+EMAIL_HASH_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 AUDIT_POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 ADMIN_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
@@ -91,6 +92,7 @@ ssh USER@VPS_IP "cat > /opt/konote/.env << 'ENVEOF'
 # KoNote Production Configuration
 SECRET_KEY=REPLACE_SECRET_KEY
 FIELD_ENCRYPTION_KEY=REPLACE_FIELD_ENCRYPTION_KEY
+EMAIL_HASH_KEY=REPLACE_EMAIL_HASH_KEY
 
 POSTGRES_USER=konote
 POSTGRES_PASSWORD=REPLACE_POSTGRES_PASSWORD
@@ -251,6 +253,7 @@ Generate separate credentials for dev:
 ```bash
 DEV_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
 DEV_ENCRYPTION_KEY=$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+DEV_EMAIL_HASH_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 DEV_PG_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 DEV_AUDIT_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
 ```
@@ -258,11 +261,12 @@ DEV_AUDIT_PASSWORD=$(python3 -c "import secrets; print(secrets.token_urlsafe(32)
 Clone and write .env:
 ```bash
 ssh USER@VPS_IP "sudo mkdir -p /opt/konote-dev && sudo chown ubuntu:ubuntu /opt/konote-dev"
-ssh USER@VPS_IP "git clone https://github.com/LogicalOutcomes/konote.git /opt/konote-dev"
+ssh USER@VPS_IP "git clone https://github.com/Staffordshire-Projects/konote.git /opt/konote-dev"
 ssh USER@VPS_IP "cat > /opt/konote-dev/.env << 'ENVEOF'
 DJANGO_SETTINGS_MODULE=konote.settings.production
 SECRET_KEY=REPLACE_DEV_SECRET_KEY
 FIELD_ENCRYPTION_KEY=REPLACE_DEV_ENCRYPTION_KEY
+EMAIL_HASH_KEY=REPLACE_DEV_EMAIL_HASH_KEY
 
 POSTGRES_USER=konote_dev
 POSTGRES_PASSWORD=REPLACE_DEV_PG_PASSWORD
