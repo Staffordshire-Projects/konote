@@ -13,12 +13,15 @@ from django.utils.translation import gettext as _
 
 from apps.clients.models import ClientFile
 from apps.events.models import Event, Meeting
-from apps.programs.access import get_author_program, get_client_or_403, get_program_from_client
+from apps.programs.access import (
+    get_client_or_403,
+    get_program_for_record,
+    get_program_from_client,
+    get_working_program,
+)
 
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_STAFF
 from apps.auth_app.decorators import requires_permission, requires_permission_global
-
-from django.db import models as db_models
 
 from .forms import CommunicationLogForm, PersonalNoteForm, QuickLogForm, SendEmailForm, StaffMessageForm
 from .models import Communication
@@ -92,7 +95,7 @@ def compose_email(request, client_id):
                 subject=form.cleaned_data["subject"],
                 body_text=form.cleaned_data["message"],
                 logged_by=request.user,
-                author_program=get_author_program(request.user, client),
+                author_program=get_working_program(request, client, "communication.log"),
                 request=request,
             )
             if success:
@@ -133,12 +136,20 @@ def compose_email(request, client_id):
     })
 
 
+def _get_program_from_event(request, event_id, **kwargs):
+    """Return the program of the meeting a reminder is about."""
+    event = get_object_or_404(Event, pk=event_id)
+    return get_program_for_record(
+        request, event.client_file_id, event.author_program_id,
+        kwargs.get("permission_key"))
+
+
 # ---------------------------------------------------------------------------
 # Send Reminder Preview — staff previews message before sending
 # ---------------------------------------------------------------------------
 
 @login_required
-@requires_permission("communication.log", _get_program_from_client)
+@requires_permission("communication.log", _get_program_from_event)
 def send_reminder_preview(request, client_id, event_id):
     """Preview a reminder before sending.
 
@@ -321,7 +332,7 @@ def leave_message(request, client_id):
     # Build staff choices for dropdown
     from apps.programs.access import get_user_program_ids
     from apps.clients.models import ClientProgramEnrolment
-    from apps.programs.models import UserProgramRole
+    from apps.programs.models import Program, UserProgramRole
 
     user_program_ids = set(get_user_program_ids(request.user))
     client_program_ids = set(
@@ -342,9 +353,21 @@ def leave_message(request, client_id):
     staff_users = User.objects.filter(pk__in=staff_user_ids).order_by("display_name")
     staff_choices = [(u.pk, u.display_name) for u in staff_users]
 
-    worker_term = request.get_term("worker", "worker")
+    # Someone who works in several of this client's programs chooses which
+    # team a message to "any worker" goes to; only that team can read it.
+    default_program = get_working_program(request, client, "message.leave")
+    team_choices = [
+        (p.pk, p.translated_name)
+        for p in Program.objects.filter(pk__in=shared_program_ids).order_by("name")
+    ]
+    form_options = {
+        "staff_choices": staff_choices,
+        "team_choices": team_choices,
+        "default_team": default_program.pk if default_program else None,
+        "worker_term": request.get_term("worker", "worker"),
+    }
     if request.method == "POST":
-        form = StaffMessageForm(request.POST, staff_choices=staff_choices, worker_term=worker_term)
+        form = StaffMessageForm(request.POST, **form_options)
         if form.is_valid():
             from .models import StaffMessage
 
@@ -353,14 +376,14 @@ def leave_message(request, client_id):
             msg.content = form.cleaned_data["message"]
             msg.left_by = request.user
             msg.for_user = form.cleaned_data.get("for_user")
-            msg.author_program = get_author_program(request.user, client)
+            msg.author_program_id = form.cleaned_data["team"]
             msg.is_urgent = form.cleaned_data.get("is_urgent", False)
             msg.save()
 
             messages.success(request, _("Message left successfully."))
             return redirect("clients:client_detail", client_id=client.pk)
     else:
-        form = StaffMessageForm(staff_choices=staff_choices, worker_term=worker_term)
+        form = StaffMessageForm(**form_options)
 
     from django.urls import reverse
     breadcrumbs = [
@@ -386,12 +409,9 @@ def client_messages(request, client_id):
 
     from .models import StaffMessage
 
-    # Show messages for this user or unassigned
-    staff_messages = StaffMessage.objects.filter(
+    staff_messages = StaffMessage.objects.visible_to(request.user).filter(
         client_file=client,
         status__in=["unread", "read"],
-    ).filter(
-        db_models.Q(for_user=request.user) | db_models.Q(for_user__isnull=True)
     ).select_related("left_by", "for_user")
 
     from django.urls import reverse
@@ -421,12 +441,13 @@ def mark_message_read(request, client_id, message_id):
 
     from .models import StaffMessage
 
-    msg = get_object_or_404(StaffMessage, pk=message_id, client_file=client)
-
-    if msg.for_user == request.user or msg.for_user is None:
-        msg.status = "read"
-        msg.read_at = timezone.now()
-        msg.save(update_fields=["status", "read_at"])
+    msg = get_object_or_404(
+        StaffMessage.objects.visible_to(request.user),
+        pk=message_id, client_file=client,
+    )
+    msg.status = "read"
+    msg.read_at = timezone.now()
+    msg.save(update_fields=["status", "read_at"])
 
     cache.delete(f"unread_message_count_{request.user.pk}")
 

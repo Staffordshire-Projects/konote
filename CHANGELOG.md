@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 **Who sees what**
 - Search, group rosters, the "Add Member" list, the note form, the participant PDF, quotes in Outcome Insights and the Sessions by Participant report now show only participants and programs the worker already has access to.
+- Goals, plan sections, notes, events, meetings and alerts can be opened or changed only by staff who work in the program they belong to. Sharing a participant with that program is no longer enough.
+- Participant charts, counts, insights and exports, and program reports, include only the programs concerned.
+- The transfer page no longer names programs the worker does not belong to.
+- New plan sections, goals, notes, events and alerts are filed under the program the worker is using at the time.
+- A message left for "any worker" reaches only one program's team. Front desk staff who serve several programs choose the team.
 - A worker blocked from a participant no longer sees that person in lists, search, the home page, messages, meetings, groups or approvals.
 - The "Related note" list is gone from the event form. Links made earlier are kept.
 
@@ -25,6 +30,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The script stops with a clear message if KoNote does not start or the administrator account cannot be created.
 
 ### Changed
+
+**Cross-program note sharing explained correctly**
+- The setting affects only staff who work in more than one program: on, they see those programs' notes together; off, one program at a time. It never opens a program's notes to other staff.
 
 **"Metric Alerts" is now "Safety Alerts"**
 - The old description promised automatic warnings from scores. KoNote has never done that: staff write these alerts themselves.

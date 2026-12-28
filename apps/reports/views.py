@@ -29,6 +29,7 @@ from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.clients.views import get_client_queryset
 from apps.notes.models import MetricValue, ProgressNote
 from apps.plans.models import PlanTarget, PlanTargetMetric
+from apps.programs.access import in_programs
 from apps.programs.models import UserProgramRole
 from .achievements import get_achievement_summary, format_achievement_summary
 from .funder_report import generate_funder_report_data, generate_funder_report_csv_rows
@@ -482,12 +483,14 @@ def export_form(request):
         # All programs the user has access to
         accessible_programs = get_manageable_programs(request.user)
         _has_confidential_program = accessible_programs.filter(is_confidential=True).exists()
+        report_program_ids = list(accessible_programs.values_list("pk", flat=True))
         client_ids = ClientProgramEnrolment.objects.filter(
             program__in=accessible_programs, status="active",
             client_file_id__in=accessible_client_ids,
         ).values_list("client_file_id", flat=True).distinct()
     else:
         _has_confidential_program = program.is_confidential
+        report_program_ids = [program.pk]
         client_ids = ClientProgramEnrolment.objects.filter(
             program=program, status="active",
             client_file_id__in=accessible_client_ids,
@@ -498,7 +501,9 @@ def export_form(request):
     date_to_dt = timezone.make_aware(datetime.combine(date_to, time.max))
 
     # Filter progress notes by effective date (backdate when present, else created_at)
+    # and keep only notes the reported programs wrote themselves
     notes = ProgressNote.objects.filter(
+        in_programs(report_program_ids),
         client_file_id__in=client_ids,
         status="default",
     ).filter(
@@ -1029,9 +1034,9 @@ def client_analysis(request, client_id):
         return HttpResponseForbidden("You do not have access to this client.")
 
     # Get user's accessible programs (respects CONF9 context switcher)
-    from apps.programs.access import build_program_display_context, get_user_program_ids
+    from apps.programs.access import build_program_display_context, get_visible_program_ids
     active_ids = getattr(request, "active_program_ids", None)
-    user_program_ids = get_user_program_ids(request.user, active_ids)
+    user_program_ids = get_visible_program_ids(request.user, client, active_ids)
     program_ctx = build_program_display_context(request.user, active_ids)
 
     # Date range filter — parse query parameters
@@ -1086,6 +1091,9 @@ def client_analysis(request, client_id):
             metric_def = ptm.metric_def
             # Get recorded values for this metric on this target
             values_qs = MetricValue.objects.filter(
+                in_programs(
+                    user_program_ids,
+                    "progress_note_target__progress_note__author_program"),
                 metric_def=metric_def,
                 progress_note_target__plan_target=target,
                 progress_note_target__progress_note__client_file=client,

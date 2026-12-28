@@ -22,9 +22,13 @@ from apps.auth_app.permissions import DENY, can_access
 from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.programs.access import (
     build_program_display_context,
+    get_blocked_client_ids,
     get_client_or_403,
+    get_program_for_record,
     get_program_from_client,
     get_user_program_ids,
+    get_working_program,
+    in_programs,
 )
 from apps.programs.models import UserProgramRole
 from konote.utils import get_client_ip
@@ -59,21 +63,31 @@ _get_program_from_client = get_program_from_client
 
 
 def _get_program_from_section(request, section_id, **kwargs):
-    """Extract program via section → client."""
+    """Return the section's own program (see get_program_for_record)."""
     section = get_object_or_404(PlanSection, pk=section_id)
-    return _get_program_from_client(request, section.client_file_id)
+    return get_program_for_record(
+        request, section.client_file_id, section.program_id,
+        kwargs.get("permission_key"))
 
 
 def _get_program_from_target(request, target_id, **kwargs):
-    """Extract program via target → client."""
-    target = get_object_or_404(PlanTarget, pk=target_id)
-    return _get_program_from_client(request, target.client_file_id)
+    """Return the program of the section that holds the target."""
+    target = get_object_or_404(
+        PlanTarget.objects.select_related("plan_section"), pk=target_id)
+    return get_program_for_record(
+        request, target.client_file_id, target.plan_section.program_id,
+        kwargs.get("permission_key"))
 
 
 def _get_program_from_ptm(request, ptm_id, **kwargs):
-    """Extract program via plan-target-metric → target → client."""
-    ptm = get_object_or_404(PlanTargetMetric, pk=ptm_id)
-    return _get_program_from_client(request, ptm.plan_target.client_file_id)
+    """Return the program of the section that holds the metric's target."""
+    ptm = get_object_or_404(
+        PlanTargetMetric.objects.select_related("plan_target__plan_section"), pk=ptm_id)
+    target = ptm.plan_target
+    return get_program_for_record(
+        request, target.client_file_id, target.plan_section.program_id,
+        kwargs.get("permission_key"))
+
 
 
 def _can_edit_plan(user, client_file):
@@ -194,8 +208,14 @@ def section_create(request, client_id):
     if not _can_edit_plan(request.user, client):
         raise PermissionDenied(_("You don't have permission to access this page."))
 
+    program = get_working_program(request, client, "plan.edit")
+    program_ids = get_user_program_ids(
+        request.user, getattr(request, "active_program_ids", None),
+    )
+
     if request.method == "POST":
-        form = PlanSectionForm(request.POST)
+        form = PlanSectionForm(
+            request.POST, program_ids=program_ids, default_program=program)
         if form.is_valid():
             section = form.save(commit=False)
             section.client_file = client
@@ -203,12 +223,15 @@ def section_create(request, client_id):
             messages.success(request, _("Section added."))
             return redirect("plans:plan_view", client_id=client.pk)
     else:
-        form = PlanSectionForm()
+        form = PlanSectionForm(program_ids=program_ids, default_program=program)
 
+    own_sections = PlanSection.objects.filter(
+        in_programs(program_ids, "program"), client_file=client,
+    )
     return render(request, "plans/plan_view.html", {
         "client": client,
-        "active_sections": list(PlanSection.objects.filter(client_file=client, status="default")),
-        "inactive_sections": list(PlanSection.objects.filter(client_file=client).exclude(status="default")),
+        "active_sections": list(own_sections.filter(status="default")),
+        "inactive_sections": list(own_sections.exclude(status="default")),
         "can_edit": True,
         "section_form": form,
         "show_section_form": True,
@@ -230,7 +253,9 @@ def section_edit(request, section_id):
         })
 
     if request.method == "POST":
-        form = PlanSectionForm(request.POST, instance=section)
+        form = PlanSectionForm(
+            request.POST, instance=section,
+            program_ids=get_user_program_ids(request.user))
         if form.is_valid():
             form.save()
             messages.success(request, _("Section updated."))
@@ -239,7 +264,8 @@ def section_edit(request, section_id):
                 "can_edit": True,
             })
     else:
-        form = PlanSectionForm(instance=section)
+        form = PlanSectionForm(
+            instance=section, program_ids=get_user_program_ids(request.user))
 
     return render(request, "plans/_section_edit.html", {
         "section": section,
@@ -529,6 +555,20 @@ def _create_goal(*, client_file, user, name, description="", client_goal="",
     return target
 
 
+def _reusable_goals(user, program_ids):
+    """Return goals whose names may be offered as ideas to this user.
+
+    Only goals that belong to the given programs, and never a goal of a
+    client the user is blocked from.
+    """
+    return PlanTarget.objects.filter(
+        plan_section__program_id__in=program_ids,
+        client_file__is_demo=user.is_demo,
+    ).exclude(
+        client_file_id__in=get_blocked_client_ids(user),
+    ).prefetch_related("metrics")
+
+
 @login_required
 @requires_permission("plan.edit", _get_program_from_client)
 def goal_create(request, client_id):
@@ -540,6 +580,9 @@ def goal_create(request, client_id):
         raise PermissionDenied(_("You don't have permission to access this page."))
 
     participant_name = client.display_name if hasattr(client, "display_name") else ""
+    program_ids = get_user_program_ids(
+        request.user, getattr(request, "active_program_ids", None),
+    )
 
     # Pre-selected section from query param (validate as integer)
     preselected_section = None
@@ -549,19 +592,15 @@ def goal_create(request, client_id):
         preselected_section_id = None
     if preselected_section_id:
         preselected_section = PlanSection.objects.filter(
+            in_programs(program_ids, "program"),
             pk=preselected_section_id, client_file=client, status="default",
         ).first()
 
-    # Get program from enrolment (for new section creation)
-    enrolment = (
-        ClientProgramEnrolment.objects.filter(client_file=client, status="active")
-        .select_related("program")
-        .first()
-    )
-    program = enrolment.program if enrolment else None
+    # Program the user is working in (for new section creation)
+    program = get_working_program(request, client, "plan.edit")
 
     if request.method == "POST":
-        form = GoalForm(request.POST, client_file=client,
+        form = GoalForm(request.POST, client_file=client, program_ids=program_ids,
                         participant_name=participant_name)
         if form.is_valid():
             cleaned = form.cleaned_data
@@ -571,6 +610,7 @@ def goal_create(request, client_id):
             section = None
             if section_choice != "new":
                 section = PlanSection.objects.filter(
+                    in_programs(program_ids, "program"),
                     pk=int(section_choice), client_file=client,
                 ).first()
 
@@ -615,7 +655,7 @@ def goal_create(request, client_id):
         initial = {}
         if preselected_section:
             initial["section_choice"] = str(preselected_section.pk)
-        form = GoalForm(initial=initial, client_file=client,
+        form = GoalForm(initial=initial, client_file=client, program_ids=program_ids,
                         participant_name=participant_name)
 
     # --- Build metric context for 3-tier display ---
@@ -633,7 +673,7 @@ def goal_create(request, client_id):
         program_used_qs = (
             MetricDefinition.objects.filter(
                 is_enabled=True, status="active",
-                plantargetmetric__plan_target__client_file__enrolments__program=program,
+                plantargetmetric__plan_target__plan_section__program=program,
             )
             .exclude(pk__in=universal_ids)
             .distinct()
@@ -657,9 +697,7 @@ def goal_create(request, client_id):
     # --- Common goal cards (top 5-8 most common goals in program) ---
     common_goals = []
     if program:
-        targets_in_program = PlanTarget.objects.filter(
-            client_file__enrolments__program=program,
-        ).select_related().prefetch_related("metrics")
+        targets_in_program = _reusable_goals(request.user, [program.pk])
         # Decrypt and count names (encrypted fields require Python-side processing)
         name_counts = {}
         name_metric = {}
@@ -764,13 +802,11 @@ def goal_create_from_suggestion(request, client_id):
             "client": client,
         })
 
-    # Get program from enrolment
-    enrolment = (
-        ClientProgramEnrolment.objects.filter(client_file=client, status="active")
-        .select_related("program")
-        .first()
+    # Program the user is working in
+    program = get_working_program(request, client, "plan.edit")
+    program_ids = get_user_program_ids(
+        request.user, getattr(request, "active_program_ids", None),
     )
-    program = enrolment.program if enrolment else None
 
     # --- Wrap all DB writes in a transaction so failures don't leave orphans ---
     with transaction.atomic():
@@ -781,6 +817,7 @@ def goal_create_from_suggestion(request, client_id):
         if suggested_section:
             # Priority 1: Match existing section on THIS participant (case-insensitive)
             section = PlanSection.objects.filter(
+                in_programs(program_ids, "program"),
                 client_file=client, status="default",
                 name__iexact=suggested_section,
             ).first()
@@ -906,9 +943,7 @@ def goal_name_suggestions(request, client_id):
     user_program_ids = get_user_program_ids(request.user, active_ids)
 
     # Load all targets in user's programs, decrypt names, deduplicate
-    targets = PlanTarget.objects.filter(
-        client_file__enrolments__program_id__in=user_program_ids,
-    ).prefetch_related("metrics")
+    targets = _reusable_goals(request.user, user_program_ids)
 
     name_data = {}
     for t in targets:

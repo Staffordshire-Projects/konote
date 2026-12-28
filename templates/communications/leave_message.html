@@ -24,7 +24,15 @@
 
     <label for="id_for_user">{{ form.for_user.label }}</label>
     {{ form.for_user }}
+    {% if not form.show_team %}
     <small>{% blocktrans with workers=term.worker_plural|default:"workers" %}Leave blank to notify all {{ workers }} on this file.{% endblocktrans %}</small>
+    {% endif %}
+
+    {% if form.show_team %}
+    <label for="id_team">{{ form.team.label }}</label>
+    {{ form.team }}
+    <small>{{ form.team.help_text }}</small>
+    {% endif %}
 
     <label for="id_message">{{ form.message.label }} <abbr title="{% trans 'required' %}" aria-label="{% trans 'required' %}">*</abbr></label>
     {{ form.message }}

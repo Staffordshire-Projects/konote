@@ -191,16 +191,22 @@ class StaffMessageQuerySet(models.QuerySet):
         """Messages this user may read across all clients.
 
         Only clients in the user's programs, never a client the user is
-        blocked from, and only messages for this user or for any worker.
+        blocked from, and only messages addressed to this user or left for
+        any worker in one of the user's programs.
         """
         from apps.clients.models import ClientProgramEnrolment
-        from apps.programs.access import get_blocked_client_ids, get_user_program_ids
+        from apps.programs.access import (
+            get_blocked_client_ids, get_user_program_ids, in_programs,
+        )
 
+        program_ids = get_user_program_ids(user)
         client_ids = ClientProgramEnrolment.objects.filter(
-            program_id__in=get_user_program_ids(user), status="active",
+            program_id__in=program_ids,
+            status__in=ClientProgramEnrolment.ACCESSIBLE_STATUSES,
         ).values("client_file_id")
         return self.filter(
-            models.Q(for_user=user) | models.Q(for_user__isnull=True),
+            models.Q(for_user=user)
+            | models.Q(for_user__isnull=True) & in_programs(program_ids),
             client_file_id__in=client_ids,
         ).exclude(client_file_id__in=get_blocked_client_ids(user))
 

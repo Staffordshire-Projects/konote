@@ -21,6 +21,7 @@ from django.conf import settings
 from django.db.models import Count, DateTimeField, Q
 from django.db.models.functions import Coalesce, TruncMonth
 
+from apps.programs.access import in_programs
 from apps.clients.models import ClientProgramEnrolment
 from apps.notes.models import ProgressNote, ProgressNoteTarget
 
@@ -69,7 +70,8 @@ MIN_PARTICIPANTS_FOR_QUOTES = 15
 MIN_PARTICIPANTS_FOR_THEME_PROCESSING = 5
 
 
-def get_structured_insights(program=None, client_file=None, date_from=None, date_to=None):
+def get_structured_insights(program=None, client_file=None, date_from=None, date_to=None,
+                            program_ids=None):
     """Aggregate descriptor and engagement data from plaintext fields via SQL.
 
     No decryption is performed. No ceiling on note volume.
@@ -79,6 +81,8 @@ def get_structured_insights(program=None, client_file=None, date_from=None, date
         client_file: ClientFile instance (for client-level insights).
         date_from: Start date (inclusive).
         date_to: End date (inclusive).
+        program_ids: Limit to notes written by these programs (for
+            client-level insights, the programs the user may see).
 
     Returns:
         dict with keys:
@@ -97,8 +101,12 @@ def get_structured_insights(program=None, client_file=None, date_from=None, date
     )
     if client_file:
         notes_qs = notes_qs.filter(client_file=client_file)
+    if program_ids is not None:
+        notes_qs = notes_qs.filter(in_programs(program_ids))
     if program:
+        # Only this program's own notes, not other work with the same people
         notes_qs = notes_qs.filter(
+            in_programs([program.pk]),
             client_file__enrolments__program=program,
             client_file__enrolments__status="active",
         )

@@ -99,7 +99,9 @@ GK is the subject matter expert for evaluation, nonprofit data modelling, and pr
 1. For **list views** (querysets): call `apply_consent_filter(notes_qs, client, user, user_program_ids, active_program_ids=active_ids)` from `apps/programs/access.py`
 2. For **single-note views** (one note by ID): call `check_note_consent_or_403(note, client, user, active_ids)` from `apps/programs/access.py`
 
-This ensures cross-program clinical notes are only visible when the agency or participant has enabled sharing. See `tasks/design-rationale/phipa-consent-enforcement.md` for the full enforcement matrix, deferred items, and anti-patterns.
+**If you're adding a view that opens or changes one record in a client's file** (goal, plan section, note, event, meeting, alert, message): the user must have a role in the record's *own* program, not just any program the client attends. Use `get_program_for_record(request, client_id, record.author_program_id, permission_key)` in the view's `get_program_fn`. For lists, counts and exports, filter with `in_programs(program_ids)`. When saving, set the program with `get_working_program(request, client)`. All are in `apps/programs/access.py`; `tests/test_program_boundaries.py` lists the pages covered, so add yours there.
+
+This ensures cross-program clinical notes are never shown to staff outside the program that wrote them, and that staff who work in several programs see them together only when the agency or participant has enabled sharing. See `tasks/design-rationale/phipa-consent-enforcement.md` for the full enforcement matrix, deferred items, and anti-patterns.
 
 **Exempt from consent filtering:** aggregate counts (dashboards), de-identified reports, plan views (already program-scoped), portal views (participant's own data).
 

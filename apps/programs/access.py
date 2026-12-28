@@ -7,6 +7,7 @@ import logging
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 
 from apps.clients.models import ClientFile, ClientProgramEnrolment, ServiceEpisode
 
@@ -60,6 +61,17 @@ def get_visible_program_ids(user, client, active_program_ids=None):
     return {viewing_program.pk} if viewing_program else set()
 
 
+def in_programs(program_ids, field="author_program"):
+    """Return a Q limiting records to ``program_ids``, plus legacy records.
+
+    ``field`` is the path to the program foreign key: ``author_program`` for
+    notes, events, alerts and messages, ``program`` for plan sections,
+    ``plan_section__program`` for goals. Legacy records with no program stay
+    visible to everyone who may open the client's file.
+    """
+    return Q(**{f"{field}_id__in": program_ids}) | Q(**{f"{field}__isnull": True})
+
+
 def get_accessible_programs(user, active_program_ids=None):
     """Return Program queryset the user can access.
 
@@ -84,7 +96,7 @@ def get_accessible_programs(user, active_program_ids=None):
     )
 
 
-def get_author_program(user, client, permission_key=None):
+def get_author_program(user, client, permission_key=None, active_program_ids=None):
     """Return the best shared program for this user+client, or None.
 
     When permission_key is provided (from the decorator), prefers a program
@@ -95,6 +107,10 @@ def get_author_program(user, client, permission_key=None):
     Without permission_key, falls back to the highest-ranked role (used
     when tagging notes/events with their authoring program after access
     has already been checked).
+
+    When active_program_ids is provided (CONF9 context switcher), prefers a
+    program the user is currently working in, so new records are filed under
+    the program shown on screen.
     """
     from apps.auth_app.constants import ROLE_RANK
 
@@ -113,6 +129,8 @@ def get_author_program(user, client, permission_key=None):
     ]
     if not shared:
         return None
+    if active_program_ids:
+        shared = [pair for pair in shared if pair[0] in active_program_ids] or shared
 
     if permission_key:
         from apps.auth_app.permissions import can_access, DENY
@@ -130,6 +148,18 @@ def get_author_program(user, client, permission_key=None):
     return Program.objects.get(pk=best_pid)
 
 
+def get_working_program(request, client, permission_key=None):
+    """Return the program that new work for this client is filed under.
+
+    The same choice as get_author_program(), but it respects the program
+    the user has switched to (CONF9). Use this in views when saving.
+    """
+    return get_author_program(
+        request.user, client, permission_key,
+        getattr(request, "active_program_ids", None),
+    )
+
+
 def get_program_from_client(request, client_id, **kwargs):
     """Find the best shared program for a client, permission-aware.
 
@@ -144,10 +174,27 @@ def get_program_from_client(request, client_id, **kwargs):
     # program roles for every view that finds its program through a client.
     if get_blocked_client_ids(request.user).filter(client_file=client).exists():
         raise ValueError("Access to this client has been restricted.")
-    program = get_author_program(request.user, client, permission_key)
+    program = get_working_program(request, client, permission_key)
     if program is None:
         raise ValueError(f"User has no shared program with client {client_id}")
     return program
+
+
+def get_program_for_record(request, client_id, program_id, permission_key=None):
+    """Return the program whose rules apply to one record in a client's file.
+
+    For use inside a get_program_fn when the record (note, goal, event,
+    alert, message) belongs to a program of its own. The user must have a
+    role in *that* program: sharing the client through some other program is
+    not enough. Legacy records with no program follow the client's rule.
+    Raises ValueError if refused (decorator converts to 403).
+    """
+    program = get_program_from_client(request, client_id, permission_key=permission_key)
+    if program_id is None or program.pk == program_id:
+        return program
+    if program_id not in get_user_program_ids(request.user):
+        raise ValueError(_("This record belongs to a program you do not work in."))
+    return Program.objects.get(pk=program_id)
 
 
 def get_client_or_403(request, client_id):
@@ -311,18 +358,24 @@ def check_note_consent_or_403(note, client, user, active_program_ids=None):
     See: tasks/design-rationale/phipa-consent-enforcement.md
     """
     from django.core.exceptions import PermissionDenied
-    from django.utils.translation import gettext as _
     from apps.clients.dashboard_views import _get_feature_flags
+
+    # Legacy notes (no author_program) are always visible
+    if note.author_program_id is None:
+        return
+
+    # Sharing never opens a note to someone outside the note's own program
+    if note.author_program_id not in get_user_program_ids(user):
+        raise PermissionDenied(
+            _("This note is restricted to a specific program. "
+              "Contact your administrator if you need cross-program access.")
+        )
 
     flags = _get_feature_flags()
     agency_shares = flags.get("cross_program_note_sharing", True)
 
     if should_share_across_programs(client, agency_shares):
-        return  # Sharing is on for this client, note is visible
-
-    # Legacy notes (no author_program) are always visible
-    if note.author_program is None:
-        return
+        return  # Sharing is on: all of the user's own programs are visible
 
     viewing_program = _resolve_viewing_program(user, client, active_program_ids)
 

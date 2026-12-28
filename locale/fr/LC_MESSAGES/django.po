@@ -25031,3 +25031,27 @@ msgid ""
 msgstr ""
 "Vous ne gérez pas ce programme. Ce rapport montre donc seulement des totaux, "
 "sans noms ni dates de participants."
+
+msgid "Staff who work in several programs see the notes of all their programs together"
+msgstr "Le personnel qui travaille dans plusieurs programmes voit ensemble les notes de tous ses programmes"
+
+msgid "Staff who work in several programs see the notes of one program at a time"
+msgstr "Le personnel qui travaille dans plusieurs programmes voit les notes d'un seul programme à la fois"
+
+msgid "Show staff the notes of all the programs they work in. Notes never open to staff outside the program that wrote them."
+msgstr "Montrer au personnel les notes de tous les programmes où il travaille. Les notes ne sont jamais accessibles au personnel d'un autre programme."
+
+msgid "Only workers in this program can read a message left for any worker."
+msgstr "Seul le personnel de ce programme peut lire un message laissé à tout le personnel."
+
+msgid "Team"
+msgstr "Équipe"
+
+msgid "This export covers only the programs you work in. When someone asks for their whole file, each program they attend must export its part."
+msgstr "Cette exportation couvre seulement les programmes où vous travaillez. Lorsqu'une personne demande son dossier complet, chaque programme qu'elle fréquente doit exporter sa partie."
+
+msgid "This record belongs to a program you do not work in."
+msgstr "Ce dossier appartient à un programme où vous ne travaillez pas."
+
+msgid "Export the records you can open for %(name)s."
+msgstr "Exporter les éléments que vous pouvez consulter pour %(name)s."

@@ -52,6 +52,7 @@ from apps.programs.access import (
     get_accessible_programs as _get_accessible_programs,
     get_blocked_client_ids,
     get_program_from_client as _get_program_from_client,
+    in_programs,
     should_share_across_programs,
     _resolve_viewing_program,
 )
@@ -86,8 +87,10 @@ def _get_accessible_clients(user, active_program_ids=None):
     )
 
 
-def _get_last_contact_dates(client_ids):
+def _get_last_contact_dates(client_ids, program_ids=None):
     """Batch-query last contact dates for a list of clients.
+
+    When program_ids is given, only contact recorded by those programs counts.
 
     Returns dict: {client_id: datetime or None}
 
@@ -100,9 +103,16 @@ def _get_last_contact_dates(client_ids):
     if not client_ids:
         return {}
 
+    own_work = Q() if program_ids is None else in_programs(program_ids)
+    own_meetings = (
+        Q() if program_ids is None
+        else in_programs(program_ids, "event__author_program")
+    )
+
     # Query 1: Last note date per client
     note_dates = dict(
         ProgressNote.objects.filter(
+            own_work,
             client_file_id__in=client_ids,
             status="default",
         ).values("client_file_id").annotate(
@@ -113,6 +123,7 @@ def _get_last_contact_dates(client_ids):
     # Query 2: Last communication date per client
     comm_dates = dict(
         Communication.objects.filter(
+            own_work,
             client_file_id__in=client_ids,
         ).values("client_file_id").annotate(
             last_date=Max("created_at")
@@ -122,6 +133,7 @@ def _get_last_contact_dates(client_ids):
     # Query 3: Last meeting date per client (Meeting -> Event -> client_file)
     meeting_dates = dict(
         Meeting.objects.filter(
+            own_meetings,
             event__client_file_id__in=client_ids,
         ).values("event__client_file_id").annotate(
             last_date=Max("event__start_timestamp")
@@ -301,7 +313,9 @@ def client_list(request):
     # sort-by-last-contact needs the full list before pagination. Acceptable
     # up to ~2,000 clients (same ceiling as the encrypted-field search loop).
     all_client_ids = list(clients.values_list("pk", flat=True))
-    last_contact_map = _get_last_contact_dates(all_client_ids)
+    last_contact_map = _get_last_contact_dates(
+        all_client_ids, _get_user_program_ids(request.user, active_ids),
+    )
 
     # Decrypt names and build display list — two passes when searching:
     # 1. Apply status/program filters, match by name/record ID
@@ -808,8 +822,10 @@ def client_transfer(request, client_id):
         "form": form,
         "client": client,
         "breadcrumbs": breadcrumbs,
+        # Only the user's own programs: never name another program's enrolment
         "current_enrolments": ClientProgramEnrolment.objects.filter(
             client_file=client, status="active",
+            program__in=available_programs,
         ).select_related("program"),
     })
 
@@ -1125,7 +1141,7 @@ def _build_client_detail_base_context(request, client, *, active_tab):
         {"url": reverse("clients:client_list"), "label": request.get_term("client_plural")},
         {"url": "", "label": f"{client.display_name} {client.last_name}"},
     ]
-    tab_counts = {} if is_receptionist else get_client_tab_counts(client)
+    tab_counts = {} if is_receptionist else get_client_tab_counts(client, user_program_ids)
 
     from .models import ErasureRequest
     pending_erasure = ErasureRequest.objects.filter(

@@ -3,6 +3,7 @@
 Task ID: PHIPA-ENFORCE1
 Date: 2026-02-22
 Status: Approved (two expert panel rounds)
+Updated: 2026-12-28 (see "Update: the record's own program decides")
 Supersedes: `docs/plans/2026-02-20-phipa-consent-enforcement-design.md` (original design — data model and helpers)
 
 ---
@@ -71,6 +72,21 @@ Panel: Django Middleware Architect, Tech Debt Analyst, Small Nonprofit Technolog
 | Client analysis metric value filter | LOW — rare cross-program metric pattern | Parking lot |
 | check_note_date consent filter | LOW — shows existence only | Parking lot |
 | Audit log viewer check | LOW — admin-only access | Parking lot |
+
+## Update: the record's own program decides (2026-12-28)
+
+The first version found "the user's best shared program" for a client and checked permissions there. A worker in one program could therefore open, and sometimes change, a goal, note, event or alert of another program that the client also attended. Decision 3 (plan views are already scoped) held for the plan page but not for the pages that open one section or goal.
+
+What applies now:
+
+1. **A record's own program decides.** Every page that opens or changes one record checks the user's role in that record's program (`get_program_for_record()`).
+2. **Lists, counts, exports and reports** use `in_programs()` with the user's own programs.
+3. **The sharing setting never opens a program to outsiders.** It only decides whether someone who works in several of a client's programs sees those programs' notes together (on) or one program at a time (off). To let someone see a program's work, give them a role in it.
+4. **The setting stays on by default.** With rule 1 in place, programs cannot see each other's work under either setting. Turning it off by default would only hide part of their own notes from staff who work in two programs, the reason default-off was rejected above.
+5. **New work is filed under the program on screen** (`get_working_program()`), not the first enrolment or the highest role.
+6. **A message left for "any worker"** can be read only by the team it was left for.
+
+This closes the deferred items for `qualitative_summary`, `note_cancel`, `client_analysis` and `check_note_date`. Records with no program stay visible to every program the client attends; new plan sections always get a program.
 
 ## Known Limitations
 

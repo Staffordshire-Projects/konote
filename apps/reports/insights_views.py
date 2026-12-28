@@ -12,7 +12,7 @@ from django.db.models import Count, Q
 
 from apps.auth_app.constants import ROLE_EXECUTIVE, ROLE_PROGRAM_MANAGER
 from apps.auth_app.decorators import requires_permission
-from apps.programs.access import get_client_or_403
+from apps.programs.access import get_client_or_403, get_visible_program_ids, in_programs
 from apps.programs.models import UserProgramRole
 from apps.notes.models import (
     ProgressNote, ProgressNoteTarget, SuggestionLink, SuggestionTheme,
@@ -434,20 +434,20 @@ def client_insights_partial(request, client_id):
         except ValueError:
             pass
 
+    user_program_ids = get_visible_program_ids(
+        request.user, client, getattr(request, "active_program_ids", None),
+    )
     structured = get_structured_insights(
         client_file=client,
         date_from=date_from,
         date_to=date_to,
+        program_ids=user_program_ids,
     )
 
     data_tier = _get_data_tier(structured["note_count"], structured["month_count"])
 
     # Per-goal current status for "How they're doing" section (2 queries)
     descriptor_labels = dict(ProgressNoteTarget.PROGRESS_DESCRIPTOR_CHOICES)
-    user_program_ids = set(
-        UserProgramRole.objects.filter(user=request.user, status="active")
-        .values_list("program_id", flat=True)
-    )
     active_targets = list(
         PlanTarget.objects.filter(client_file=client, status__in=PlanTarget.ACTIVE_STATUSES)
         .filter(
@@ -462,6 +462,7 @@ def client_insights_partial(request, client_id):
     all_entries = (
         ProgressNoteTarget.objects
         .filter(plan_target__in=active_targets, progress_descriptor__gt="")
+        .filter(in_programs(user_program_ids, "progress_note__author_program"))
         .select_related("progress_note")
         .order_by("plan_target_id", "-progress_note__created_at")
     )

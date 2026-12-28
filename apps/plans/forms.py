@@ -6,6 +6,7 @@ from django.core.validators import FileExtensionValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
+from apps.programs.access import in_programs
 from apps.programs.models import Program
 
 from .models import MetricDefinition, PlanSection, PlanTarget
@@ -30,10 +31,24 @@ class PlanSectionForm(forms.ModelForm):
             "sort_order": _("Display order"),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, program_ids=(), default_program=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["name"].widget.attrs["placeholder"] = _("Section name")
         self.fields["sort_order"].initial = 0
+        # Offer only the user's own programs. A section with no program is
+        # visible to every program the client is in, so that choice is kept
+        # only for older sections that already have none.
+        self.default_program = self.instance.program or default_program
+        program_field = self.fields["program"]
+        program_field.queryset = Program.objects.filter(
+            pk__in=program_ids, status="active",
+        )
+        if self.default_program:
+            program_field.initial = self.default_program
+            program_field.empty_label = None
+
+    def clean_program(self):
+        return self.cleaned_data.get("program") or self.default_program
 
 
 class PlanSectionStatusForm(forms.ModelForm):
@@ -353,7 +368,7 @@ class GoalForm(forms.Form):
     field_order = ["client_goal", "name", "description", "metrics",
                    "section_choice", "new_section_name"]
 
-    def __init__(self, *args, client_file=None, participant_name="", **kwargs):
+    def __init__(self, *args, client_file=None, participant_name="", program_ids=(), **kwargs):
         super().__init__(*args, **kwargs)
 
         # Dynamic label with participant name
@@ -383,6 +398,7 @@ class GoalForm(forms.Form):
         # R9: Order by most recently created so the default is the newest section
         if client_file:
             sections = PlanSection.objects.filter(
+                in_programs(program_ids, "program"),
                 client_file=client_file, status="default",
             ).order_by("-pk")
             choices = [(str(s.pk), s.name) for s in sections]
