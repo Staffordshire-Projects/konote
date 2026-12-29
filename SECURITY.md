@@ -6,12 +6,12 @@ This document describes the security architecture and how to run security checks
 
 ### PII Encryption
 
-All personally identifiable information (PII) is encrypted at rest using **Fernet** (AES-128-CBC + HMAC-SHA256).
+Client identity and free text are encrypted at rest using **Fernet** (AES-128-CBC + HMAC-SHA256). Scores, dates, program names and staff names are not. See [what is and is not encrypted](docs/security-overview.md#what-is-and-is-not-encrypted).
 
 **Encrypted fields:**
 - `ClientFile`: first_name, middle_name, last_name, preferred_name, birth_date
 - `User`: email
-- `ClientDetailValue`: value (when `is_sensitive=True`)
+- `ClientDetailValue`: value (every intake answer)
 - `ProgressNote`: notes_text, summary, participant_reflection
 - `ProgressNoteTarget`: notes
 - `RegistrationSubmission`: first_name, last_name, email, phone
@@ -23,7 +23,7 @@ All personally identifiable information (PII) is encrypted at rest using **Ferne
 **How it works:**
 - Raw storage uses `_field_name_encrypted` BinaryField
 - Property accessors (`client.first_name`) handle encryption/decryption automatically
-- Encryption key stored in `FIELD_ENCRYPTION_KEY` environment variable
+- The key is in the `FIELD_ENCRYPTION_KEY` environment variable, in a file on the same server. Someone who controls the server can read everything
 
 **Limitation:** Encrypted fields cannot be searched in SQL. Client search loads records into Python and filters in memory. This is acceptable up to ~2,000 clients.
 

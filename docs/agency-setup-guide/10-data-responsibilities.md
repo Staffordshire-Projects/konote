@@ -6,7 +6,7 @@ Nothing in KoNote itself. This document captures the **agency's data handling re
 
 ## Why This Exists
 
-KoNote encrypts PII, enforces role-based access, and logs every action. But some participant data lives **outside KoNote** — in SharePoint folders, Google Drive, exported reports, plaintext backups, and encryption key storage. KoNote has no control over those systems. The agency must take responsibility for securing data in those places.
+KoNote encrypts PII, enforces role-based access, and logs who saw and changed records. But some participant data lives **outside KoNote** — in SharePoint folders, Google Drive, exported reports, plaintext backups, and encryption key storage. KoNote has no control over those systems. The agency must take responsibility for securing data in those places.
 
 This acknowledgement is not a legal contract. It's a shared understanding between the agency and whoever operates their KoNote instance, confirming that the agency knows what they're responsible for and has the practices in place to handle it.
 
@@ -25,7 +25,7 @@ During **Phase 4 (Go-Live Verification)**, after configuration is applied and be
 
 ### 1. Encryption Key Custody
 
-KoNote encrypts all participant names, contact information, and fields marked as sensitive using a single encryption key (`FIELD_ENCRYPTION_KEY`). If this key is lost, **all encrypted data is permanently unrecoverable**. There is no recovery mechanism.
+KoNote encrypts participant names, contact information, notes, goals, messages and intake answers using a single encryption key (`FIELD_ENCRYPTION_KEY`). If this key is lost, **all encrypted data is permanently unrecoverable**. There is no recovery mechanism.
 
 **The agency is responsible for:**
 

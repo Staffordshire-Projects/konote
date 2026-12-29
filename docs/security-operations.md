@@ -260,11 +260,9 @@ The audit database should be configured as append-only to prevent tampering:
 This includes:
 - Client names and birth dates
 - Progress notes and clinical content
-- Any custom fields marked "sensitive"
+- Goals, messages, intake answers and survey answers
 
 There is no backdoor, no recovery option, no "forgot password" flow. The data is gone.
-
-This is why we recommend Standard Protection for most agencies — your hosting provider maintains the key alongside your application, and key loss is extremely unlikely as long as you maintain access to your hosting account.
 
 ### Why This Matters for Nonprofits
 
@@ -278,51 +276,22 @@ Small nonprofits typically have:
 
 This is not a reason to skip encryption — it's a reason to plan for key management.
 
-### Protection Levels
+### What the Key Protects Against
 
-During first-run setup, agencies must choose their protection level:
+KoNote needs the key to run, so the key is on the same server as the database, in `.env`.
 
-#### Standard Protection (Recommended for most agencies)
+**The key protects against:**
+- Someone who gets a copy of the database without the server's settings
 
-**How it works:** Encryption key stored in hosting platform's environment variables.
-
-**Protects against:**
-- Database breaches (attacker gets ciphertext)
-- Backup exposure
-- Casual access by unauthorised staff
-
-**Does NOT protect against:**
-- Hosting provider with legal compulsion (CLOUD Act)
-- Hosting provider staff with malicious intent
-
-**Key recovery:** Hosting provider can help recover if account access is maintained.
-
-**Choose this if:** You trust your hosting provider and want protection without key management burden.
-
-#### Enhanced Protection
-
-**How it works:** Encryption key stored separately from hosting platform (external key vault, or agency-managed secret).
-
-**Protects against:**
-- All of Standard, plus:
-- Hosting provider access (they don't have the key)
-
-**Key recovery:** Agency is solely responsible. If key is lost, data is unrecoverable.
-
-**Choose this if:** You have IT support, documented procedures, and a specific need for CLOUD Act protection.
+**It does not protect against:**
+- Someone who controls the server, including the hosting company or anyone who can compel it to give access
 
 ### Key Backup Requirements
 
-**For Standard Protection:**
-- Document that the key is in the hosting platform's environment variables
-- Ensure at least two people have access to the hosting account
-- Record the hosting provider and account in your succession documentation
-
-**For Enhanced Protection:**
-- Store a paper copy of the key in a fireproof safe or safety deposit box
-- Document the key location in your succession plan (but not the key itself)
-- Test key recovery annually: can you retrieve it?
-- Consider giving a sealed copy to your accountant or lawyer
+- Keep a copy of the key somewhere other than the server and its backups, such as a password manager or a paper copy in a safe
+- Make sure at least two people can get to it
+- Record where it is in your succession plan, but not the key itself
+- Check once a year that you can retrieve it
 
 ### What to Document During Setup
 
@@ -334,17 +303,11 @@ KoNote Security Configuration
 Date configured: ____________
 Configured by: ____________
 
-Protection level: [ ] Standard  [ ] Enhanced
-
-Encryption key location:
-  [ ] Hosting platform environment variables (Standard)
-  [ ] External location: ____________ (Enhanced)
-
-Key backup location (Enhanced only):
+Copies of the encryption key, not on the server:
   Primary: ____________
   Secondary: ____________
 
-People with access to key/hosting:
+People who can get to a copy:
   1. ____________
   2. ____________
 
@@ -354,20 +317,11 @@ Annual review date: ____________
 ### What Happens If Key Is Lost
 
 1. All encrypted fields display `[decryption error]`
-2. Client names, notes, and sensitive fields are permanently unreadable
+2. Names, notes and all other encrypted fields are permanently unreadable
 3. You may need to rebuild client records from paper files or external sources
 4. You would need to notify the Privacy Commissioner and affected clients, as this constitutes a loss of personal information under PIPEDA
 
 **Prevention is the only cure.**
-
-### Recommendation
-
-**Most agencies should choose Standard Protection** unless they have:
-- A specific regulatory requirement for external key management
-- IT staff or consultants who can maintain key backup procedures
-- A documented succession plan that includes key recovery
-
-The goal is protection that will actually be maintained, not theoretical maximum security that fails in practice.
 
 ### Backing Up Your Key
 

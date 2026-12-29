@@ -321,7 +321,7 @@ class EvaluationExportGrantForm(forms.Form):
         help_text=_(
             "Required. Record the Executive Director's authorisation, the "
             "evaluation engagement, and any agreement reference. This is "
-            "logged to the immutable audit trail."
+            "logged to the audit log."
         ),
     )
 

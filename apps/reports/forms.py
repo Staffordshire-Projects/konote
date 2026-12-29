@@ -1456,7 +1456,7 @@ class LTEExportRequestForm(ProgramSelectionMixin, forms.Form):
         help_text=_(
             "Describe at least two prior program evaluations this evaluator "
             "has conducted. Minimum 50 characters. This becomes part of the "
-            "immutable audit record."
+            "audit record."
         ),
     )
 

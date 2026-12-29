@@ -42,6 +42,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changing the encryption key now covers every encrypted field. Some were missed before.
 - The program audit log shows participant page views again.
 
+**Security and privacy statements**
+- The documentation and the in-app privacy page now say exactly what is and is not encrypted, what is logged, and that the encryption key is on the server. They no longer describe "Standard" and "Enhanced" protection, because no setting keeps the key away from the server.
+- **If you copied our privacy policy template or privacy assessment answers, compare them with the new versions.**
+
 **Unsaved notes**
 - What a worker types in a note is kept as a draft in KoNote, encrypted and visible only to them. Before, it stayed in the browser, where the next person at the computer could find it. Drafts that earlier versions left in a browser are deleted when KoNote is next opened there.
 - A note is no longer lost when the sign-in runs out or the connection drops. The page says what happened and keeps the text. Unfinished notes are listed on the home page for 7 days.

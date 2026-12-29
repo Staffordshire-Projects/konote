@@ -520,7 +520,7 @@ This shows their personal trend and quotes over time.
 
 If your admin has turned on AI assistance, you'll see a **Draft report summary** button. This generates a narrative paragraph you can use as a starting point for reports.
 
-**Always review the draft.** It's a first pass, not a finished product. The AI never sees participant names — all identifying information is scrubbed before anything is sent.
+**Always review the draft.** It's a first pass, not a finished product. KoNote removes known names, phone numbers and similar details before it sends anything, but other identifying details in a note can remain.
 
 ---
 

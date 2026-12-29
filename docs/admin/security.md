@@ -10,7 +10,7 @@ Encryption, audit logs, data erasure, incident response, and backup/restore proc
 
 KoNote stores data in **two PostgreSQL databases**:
 - **Main database** -- participants, programs, plans, notes
-- **Audit database** -- immutable log of every change
+- **Audit database** -- a separate log of who saw and changed what
 
 ### Critical: The Encryption Key
 
@@ -205,12 +205,14 @@ LIMIT 20;
 
 ### Encryption Key Management
 
-`FIELD_ENCRYPTION_KEY` encrypts all PII:
+`FIELD_ENCRYPTION_KEY` encrypts client identity and free text, including:
 - Participant names (first, middle, last, preferred)
 - Email addresses
 - Phone numbers
 - Dates of birth
-- Sensitive custom fields
+- Intake answers, notes, goals, messages and survey answers
+
+See [what is and is not encrypted](../security-overview.md#what-is-and-is-not-encrypted).
 
 **Changing the key:** Do this when someone who had the key leaves, or if it may have been seen by the wrong person. There is no need to do it on a schedule. See [Rotating the Encryption Key](../security-operations.md#rotating-the-encryption-key). Follow the steps in that order: list both keys, restart, move the data, and only then remove the old key.
 
@@ -243,8 +245,8 @@ LIMIT 20;
 5. Notify affected parties per PIPEDA/GDPR (typically within 72 hours)
 
 **Lost encryption key:**
-- Encrypted PII fields are **permanently unrecoverable**
-- Non-PII data (notes, metrics) remains accessible
+- Names, contact details, notes, goals, messages and intake answers are **permanently unrecoverable**
+- Scores, dates and program names remain readable
 - Consider this a data loss incident for compliance
 
 **Suspicious login activity:**
