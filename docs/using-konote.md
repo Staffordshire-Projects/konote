@@ -561,7 +561,6 @@ When you open a client's file, you'll see an **Actions** button at the top of th
 | **Record Event** | Add an intake, discharge, or other event |
 | **New Alert** | Flag a safety concern |
 | **Schedule Meeting** | Book a meeting with the client |
-| **Send Email** | Compose and send an email to the client (if messaging is enabled) |
 | **Export PDF** | Download a progress report as PDF |
 | **Export All Data** | Download the client's complete data (program managers only) |
 | **Edit** | Edit the client record |

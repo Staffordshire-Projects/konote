@@ -25471,3 +25471,15 @@ msgstr "Les participants peuvent voir leurs objectifs, leurs progrès et leurs �
 
 msgid "Structured feedback forms, filled in by staff, in the portal or through a link."
 msgstr "Formulaires de rétroaction structurés, remplis par le personnel, dans le portail ou au moyen d'un lien."
+
+msgid "Reminders sent by staff"
+msgstr "Rappels envoyés par le personnel"
+
+msgid "Reminders sent by staff and automatically"
+msgstr "Rappels envoyés par le personnel et automatiquement"
+
+msgid "Staff can send an appointment reminder from a meeting. They see the message first and choose to send it."
+msgstr "Le personnel peut envoyer un rappel de rendez-vous à partir d'une rencontre. Il voit le message d'abord et choisit de l'envoyer."
+
+msgid "Send email reminders to participants who have consented."
+msgstr "Envoyer des rappels par courriel aux personnes participantes qui y ont consenti."

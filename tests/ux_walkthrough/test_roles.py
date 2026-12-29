@@ -326,7 +326,7 @@ class ManagerWalkthroughTest(UxWalkthroughBase):
 
         # Export forms
         self.visit(role, "Metrics export form", "/reports/export/")
-        self.visit(role, "Funder report form", "/reports/funder-report/")
+        self.visit(role, "Standard Report form", "/reports/generate/")
 
         # Events — can VIEW but NOT create (event.create: DENY)
         self.visit(role, "Events tab", f"/events/client/{cid}/")

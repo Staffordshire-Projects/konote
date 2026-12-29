@@ -47,7 +47,7 @@ export form    --->   SECURE_EXPORT_DIR  --->  created in DB   --->  download pa
 | Export Type | URL | Who Can Use It |
 |---|---|---|
 | Metric Report | `/reports/export/` | Admins (any program) or Program Managers (their programs) |
-| Funder Report | `/reports/funder-report/` | Admins (any program) or Program Managers (their programs) |
+| Standard Report | `/reports/generate/` | Admins (any program) or Program Managers (their programs) |
 | Client Data | `/reports/client-data-export/` | Admins only |
 
 **What happens behind the scenes:**

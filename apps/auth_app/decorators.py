@@ -178,7 +178,7 @@ def requires_permission(permission_key, get_program_fn=None, get_client_fn=None,
             ...
 
         @requires_permission("report.funder_report", allow_admin=True)
-        def funder_report_form(request):
+        def generate_report_form(request):
             ...
     """
     # Validate at import time that the key exists in the matrix

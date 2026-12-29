@@ -246,7 +246,7 @@ DEFAULT_FEATURES = {
     },
     "messaging_email": {
         "label": _lazy("Email Messaging"),
-        "description": _lazy("Send email reminders and messages to participants who have consented."),
+        "description": _lazy("Send email reminders to participants who have consented."),
         "when_on": [_lazy("Staff can send email reminders from the meetings page"), _lazy("Automated email reminders can be scheduled")],
         "when_off": [_lazy("Email sending is disabled"), _lazy("Communication logs are still available for record-keeping")],
         "depends_on": [],

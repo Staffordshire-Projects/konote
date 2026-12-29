@@ -18,7 +18,7 @@ from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.notes.models import MetricValue, ProgressNote, ProgressNoteTarget
 from apps.plans.models import MetricDefinition, PlanSection, PlanTarget, PlanTargetMetric
 from apps.programs.models import Program, UserProgramRole
-from apps.reports.models import Partner, ReportTemplate
+from apps.reports.models import Partner, ReportTemplate, SecureExportLink
 from apps.reports.preview_views import _querydict_to_pairs
 import konote.encryption as enc_module
 from apps.auth_app.constants import ROLE_EXECUTIVE, ROLE_PROGRAM_MANAGER, ROLE_STAFF
@@ -361,6 +361,22 @@ class TemplateReportPreviewTest(TestCase):
         self.assertEqual(resp.status_code, 200)
         # Should show the form page (not the preview page)
         self.assertNotContains(resp, "Report Preview")
+
+    def test_recipient_is_required(self):
+        """No report file is made until someone says who it is for."""
+        self.http_client.login(username="pm", password="testpass123")
+        resp = self.http_client.post(
+            "/reports/generate/",
+            self._preview_post_data(preview="", recipient=""),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("recipient", resp.context["form"].errors)
+        self.assertFalse(SecureExportLink.objects.exists())
+
+    def test_old_funder_report_addresses_lead_here(self):
+        self.http_client.login(username="pm", password="testpass123")
+        for old in ("/reports/funder/", "/reports/funder-report/"):
+            self.assertRedirects(self.http_client.get(old), "/reports/generate/")
 
     def test_preview_back_link(self):
         """Preview page should have a back link to the generate form."""

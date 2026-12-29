@@ -413,10 +413,10 @@ class MessagingSettingsForm(forms.Form):
 
     staff_messaging_enabled = forms.BooleanField(
         required=False,
-        label=_("Staff-sent messages"),
+        label=_("Reminders sent by staff"),
         help_text=_(
-            "Staff can compose and send individual messages to participants "
-            "from within KoNote. Every message requires a person to review and click send."
+            "Staff can send an appointment reminder from a meeting. "
+            "They see the message first and choose to send it."
         ),
     )
     automated_reminders_enabled = forms.BooleanField(
