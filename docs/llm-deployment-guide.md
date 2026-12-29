@@ -1,11 +1,11 @@
 # KoNote Deployment Guide — For AI Assistants
 
 > **Audience:** AI coding assistants (Claude Code). This guide is structured for automated execution, not human reading.
-> **For humans:** See [deploy-ovhcloud.md](deploy-ovhcloud.md) for the human-readable OVHcloud deployment guide.
+> **For humans:** See [Installing KoNote](install-konote.md) for the human-readable OVHcloud deployment guide.
 
 This guide is designed to be given to an AI coding assistant (Claude Code, Cursor, GitHub Copilot, etc.) so it can deploy KoNote on behalf of a nonprofit. It is structured as unambiguous, sequential instructions with exact commands and expected outputs.
 
-**For the full human-readable guide with explanations**, see [deploy-ovhcloud.md](deploy-ovhcloud.md).
+**For the full human-readable guide with explanations**, see [Installing KoNote](install-konote.md).
 
 ---
 
@@ -351,7 +351,7 @@ Tell the user to complete these steps manually:
 2. **Log in** at `https://DOMAIN` with the admin account
 3. **Set organisation name** and terminology in Admin > Settings
 4. **Set up external monitoring** — create a free account at [UptimeRobot](https://uptimerobot.com/) and add HTTPS monitors for both URLs
-5. **Set up email** (optional) — see [deploy-ovhcloud.md Section 13](deploy-ovhcloud.md#13-set-up-email-external-relay) for Resend setup
+5. **Set up email** (optional) — see [Let KoNote send email](looking-after-konote.md#let-konote-send-email)
 6. **Print the encryption key** and store it in a safe place (not just digital)
 
 ---

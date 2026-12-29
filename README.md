@@ -339,9 +339,9 @@ Visit `http://localhost:8000` to access the application.
 
 KoNote is designed to run on your own infrastructure. The recommended deployment is an **OVHcloud VPS** (Beauharnois, QC — Canadian data residency, ~$22 CAD/month) running Docker Compose with built-in automated backups, health monitoring, and self-healing.
 
-See [Deploying KoNote](docs/deploying-konote.md) for the full guide, or jump straight to the [OVHcloud deployment guide](docs/deploy-ovhcloud.md).
+See [Deploying KoNote](docs/deploying-konote.md) for the full guide, or go straight to [Installing KoNote](docs/install-konote.md).
 
-- **[OVHcloud VPS](docs/deploy-ovhcloud.md)** — Recommended: Docker Compose with automated ops (backups, monitoring, self-healing)
+- **[OVHcloud, in Canada](docs/install-konote.md)** — one command, then a setup page in the browser. Backups, alerts and security updates are included
 - **[Local Development](docs/development-setup.md)** — Run Django locally with Docker databases
 - **Any Docker-capable VPS** — The stack is portable to any Linux server with Docker
 

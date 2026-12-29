@@ -7,7 +7,7 @@
 #   sudo /opt/konote/scripts/setup-offsite-backup.sh
 #
 # First create the storage in the OVHcloud control panel. The steps are in
-# docs/deploy-ovhcloud.md, section 11.
+# docs/install-konote.md, "Storage for backups".
 #
 # This script asks for the storage details, makes a backup key, saves the
 # settings in .env, then makes a backup and copies it off the server as a test.

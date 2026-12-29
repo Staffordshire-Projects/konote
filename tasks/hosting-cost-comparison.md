@@ -220,7 +220,7 @@ KoNote application, databases, and LLM all on OVHcloud VPS(es) in Beauharnois. S
 - [OVHcloud deployment architecture](design-rationale/ovhcloud-deployment.md) — full stack, self-healing layers, backup strategy, encryption key management, automation roadmap
 - [Self-hosted LLM infrastructure](design-rationale/self-hosted-llm-infrastructure.md) — Ollama endpoint, model selection, batch processing, provider consolidation path
 - [Managed service plan](p0-managed-service-plan.md) — service model, support tiers, deployment protocol, scaling plan
-- [Deployment guide](../docs/deploy-ovhcloud.md) — step-by-step OVHcloud VPS deployment (automated + manual paths)
+- [Installing KoNote](../docs/install-konote.md)
 - [Data access residency policy](design-rationale/data-access-residency-policy.md) — access tiers, Canadian residency requirements
 - [Multi-tenancy architecture](design-rationale/multi-tenancy.md) — schema-per-tenant design for multi-agency hosting
 

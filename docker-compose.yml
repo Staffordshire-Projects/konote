@@ -35,7 +35,7 @@ services:
       - DEMO_DATA_PROFILE=${DEMO_DATA_PROFILE:-}
       # Email defaults: if not configured in .env, email logs to console (no
       # real emails sent). To enable email, set EMAIL_BACKEND, EMAIL_HOST, and
-      # credentials in .env — see docs/deploy-ovhcloud.md Step 13.
+      # credentials in .env — see docs/looking-after-konote.md.
       - DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL:-KoNote <noreply@konote.app>}
       - EMAIL_BACKEND=${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       - EMAIL_HOST=${EMAIL_HOST:-}
@@ -117,7 +117,7 @@ services:
       - frontend
 
   autoheal:
-    image: willfarrell/autoheal
+    image: willfarrell/autoheal:1.2.0
     restart: always
     logging: *default-logging
     environment:
@@ -130,7 +130,7 @@ services:
   # -----------------------------------------------------------------------
   # Ops sidecar — automated backups, monitoring, health reports
   # All scheduled tasks run inside this container. No host-level cron needed.
-  # See docs/deploy-ovhcloud.md Section 11 for configuration.
+  # See docs/looking-after-konote.md.
   # -----------------------------------------------------------------------
   ops:
     build:
@@ -161,6 +161,7 @@ services:
       # Ops-specific settings (all optional — see .env.example)
       - OPS_HEALTH_REPORT_TO=${OPS_HEALTH_REPORT_TO:-}
       - HEALTHCHECK_PING_URL=${HEALTHCHECK_PING_URL:-}
+      - SITE_CHECK_PING_URL=${SITE_CHECK_PING_URL:-}
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
       - OPS_ALERT_TO=${OPS_ALERT_TO:-}
       # Encrypted copies away from this server (scripts/setup-offsite-backup.sh)

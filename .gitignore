@@ -82,3 +82,5 @@ backups/
 # Local UX feedback (screenshots + notes kept locally, not tracked)
 Pasted image*.png
 UX-feedback.md
+.setup.json*
+.env.new

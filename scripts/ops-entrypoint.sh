@@ -90,6 +90,8 @@ DISK_CHECK_SCHEDULE="${OPS_DISK_CHECK_SCHEDULE:-0 * * * *}"
 HEALTH_REPORT_SCHEDULE="${OPS_HEALTH_REPORT_SCHEDULE:-0 7 * * *}"
 PRUNE_SCHEDULE="${OPS_PRUNE_SCHEDULE:-0 4 * * 0}"
 VERIFY_SCHEDULE="${OPS_VERIFY_SCHEDULE:-0 5 * * 0}"
+SITE_CHECK_SCHEDULE="${OPS_SITE_CHECK_SCHEDULE:-*/5 * * * *}"
+CERTIFICATE_SCHEDULE="${OPS_CERTIFICATE_SCHEDULE:-0 9 * * *}"
 APP_TASKS_SCHEDULE="${OPS_APP_TASKS_SCHEDULE:-15 * * * *}"
 
 cat > /var/spool/cron/crontabs/root <<CRON
@@ -110,6 +112,12 @@ ${PRUNE_SCHEDULE} /usr/local/bin/ops-docker-prune.sh >> /proc/1/fd/1 2>&1
 # Weekly backup verification (Sundays)
 ${VERIFY_SCHEDULE} /usr/local/bin/ops-backup-verify.sh >> /proc/1/fd/1 2>&1
 
+# Every five minutes: does the login page open at the public address?
+${SITE_CHECK_SCHEDULE} /usr/local/bin/ops-site-check.sh >> /proc/1/fd/1 2>&1
+
+# Daily: is the security certificate being renewed?
+${CERTIFICATE_SCHEDULE} /usr/local/bin/ops-site-check.sh certificate >> /proc/1/fd/1 2>&1
+
 # Hourly: permanently delete client files whose approved deletion is due
 ${APP_TASKS_SCHEDULE} /usr/local/bin/ops-app-tasks.sh >> /proc/1/fd/1 2>&1
 
@@ -123,6 +131,8 @@ echo "    Disk check:     ${DISK_CHECK_SCHEDULE}"
 echo "    Health report:  ${HEALTH_REPORT_SCHEDULE}"
 echo "    Docker prune:   ${PRUNE_SCHEDULE}"
 echo "    Verify backup:  ${VERIFY_SCHEDULE}"
+echo "    Site check:     ${SITE_CHECK_SCHEDULE}"
+echo "    Certificate:    ${CERTIFICATE_SCHEDULE}"
 echo "    App tasks:      ${APP_TASKS_SCHEDULE}"
 echo ""
 echo "=== Ops sidecar ready. Starting crond. ==="

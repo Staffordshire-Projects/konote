@@ -74,6 +74,8 @@ if ! docker pull -q "$IMAGE:$NEW" >/dev/null 2>&1 || ! docker pull -q "$IMAGE-op
         || stop "$NEW could not be built. Nothing was changed."
 fi
 
+# Security fixes for the databases and the web proxy, within the same major version
+docker compose --progress quiet pull db audit_db caddy >/dev/null 2>&1 || true
 cp -p .env .env.before-update
 
 # --- Close KoNote and make a backup -------------------------------------------
