@@ -16,6 +16,7 @@ from urllib.parse import parse_qs
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
+from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -1130,7 +1131,8 @@ def goal_detail(request, target_id):
             progress_note__status="default",
         )
         .select_related("progress_note")
-        .order_by("-progress_note__created_at")
+        .order_by(
+            Coalesce("progress_note__backdate", "progress_note__created_at").desc())
     )
 
     # Build descriptors list for template: [{date, descriptor}, ...]
@@ -1139,13 +1141,13 @@ def goal_detail(request, target_id):
     for entry in progress_entries:
         if entry.progress_descriptor:
             descriptors.append({
-                "date": entry.progress_note.created_at,
+                "date": entry.progress_note.effective_date,
                 "descriptor": entry.get_progress_descriptor_display(),
             })
         words = entry.client_words
         if words:
             client_words_list.append({
-                "date": entry.progress_note.created_at,
+                "date": entry.progress_note.effective_date,
                 "text": words,
             })
 
@@ -1172,14 +1174,16 @@ def goal_detail(request, target_id):
                 metric_def=metric_def,
             )
             .select_related("progress_note_target__progress_note")
-            .order_by("progress_note_target__progress_note__created_at")
+            .order_by(Coalesce(
+                "progress_note_target__progress_note__backdate",
+                "progress_note_target__progress_note__created_at"))
         )
 
         if values:
             chart_data.append({
                 "metric_name": metric_def.translated_name,
                 "labels": [
-                    v.progress_note_target.progress_note.created_at.strftime("%Y-%m-%d")
+                    v.progress_note_target.progress_note.effective_date.strftime("%Y-%m-%d")
                     for v in values
                 ],
                 "values": [v.value for v in values],
@@ -1228,7 +1232,9 @@ def progress_view(request):
             "progress_note_target__progress_note",
             "progress_note_target__plan_target",
         )
-        .order_by("progress_note_target__progress_note__created_at")
+        .order_by(Coalesce(
+                "progress_note_target__progress_note__backdate",
+                "progress_note_target__progress_note__created_at"))
     )
 
     # Group by metric definition for chart rendering
@@ -1245,7 +1251,7 @@ def progress_view(request):
                 "description": mv.metric_def.translated_portal_description or "",
                 "goal_names": set(),
             }
-        note_date = mv.progress_note_target.progress_note.created_at.strftime("%Y-%m-%d")
+        note_date = mv.progress_note_target.progress_note.effective_date.strftime("%Y-%m-%d")
         metrics_data[metric_name]["labels"].append(note_date)
         metrics_data[metric_name]["values"].append(mv.value)
         # Track which goals this metric is associated with

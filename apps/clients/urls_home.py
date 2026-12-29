@@ -17,6 +17,7 @@ def home(request):
     from apps.clients.models import ClientFile, ClientProgramEnrolment
     from apps.clients.views import _get_accessible_clients, _get_accessible_programs, get_client_queryset
     from apps.events.models import Alert
+    from apps.groups.models import GroupSessionAttendance
     from apps.notes.models import NoteDraft, ProgressNote
     from apps.programs.access import get_blocked_client_ids, get_client_or_403, get_user_program_ids, in_programs
     from apps.programs.models import UserProgramRole
@@ -93,7 +94,7 @@ def home(request):
         alert_count = active_alerts.count()
 
         # --- Notes recorded today ---
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         notes_today_count = ProgressNote.objects.filter(
             own_work,
             client_file_id__in=accessible_ids,
@@ -103,22 +104,30 @@ def home(request):
         # --- Pending follow-ups for this user ---
         pending_follow_ups = ProgressNote.objects.filter(
             author=request.user,
-            follow_up_date__lte=timezone.now().date(),
+            follow_up_date__lte=timezone.localdate(),
             follow_up_completed_at__isnull=True,
             status="default",
         ).exclude(
             client_file_id__in=get_blocked_client_ids(request.user),
-        ).select_related("client_file").order_by("follow_up_date")[:10]
+        ).select_related("client_file").order_by("follow_up_date")
         follow_up_count = pending_follow_ups.count()
+        pending_follow_ups = pending_follow_ups[:10]
 
         # --- Clients not seen in 30+ days ---
         thirty_days_ago = timezone.now() - timedelta(days=30)
-        # Get clients with recent notes
+        # Get clients with recent notes, or present at a recent group session
         clients_with_recent_notes = set(
             ProgressNote.objects.filter(
                 client_file_id__in=accessible_ids,
                 created_at__gte=thirty_days_ago,
             ).values_list("client_file_id", flat=True)
+        )
+        clients_with_recent_notes |= set(
+            GroupSessionAttendance.objects.filter(
+                present=True,
+                membership__client_file_id__in=accessible_ids,
+                group_session__session_date__gte=timezone.localdate(thirty_days_ago),
+            ).values_list("membership__client_file_id", flat=True)
         )
         # Active clients without recent notes
         needs_attention = []
@@ -127,14 +136,14 @@ def home(request):
         # when only 10 are displayed.
         attention_qs = accessible.filter(status="active").exclude(
             pk__in=clients_with_recent_notes
-        )[:10]
+        )
+        needs_attention_count = attention_qs.count()
 
-        for c in attention_qs:
+        for c in attention_qs[:10]:
             needs_attention.append({
                 "client": c,
                 "name": f"{c.first_name} {c.last_name}",
             })
-        needs_attention_count = len(needs_attention)
 
     # --- Organization header branding ---
     site_settings = InstanceSetting.get_all()
@@ -202,7 +211,7 @@ def home(request):
         "needs_attention_count": needs_attention_count,
         "pending_follow_ups": pending_follow_ups,
         "follow_up_count": follow_up_count,
-        "today": timezone.now().date(),
+        "today": timezone.localdate(),
         "org_name": org_name,
         "accessible_programs": accessible_programs,
         "can_create": can_create,

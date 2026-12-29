@@ -34,7 +34,7 @@
             <div class="field-date">
                 <label for="{{ form.session_date.id_for_label }}">{% trans "Session Date" %}</label>
                 <input type="date" name="session_date" id="{{ form.session_date.id_for_label }}"
-                       value="{{ form.session_date.value|default:'' }}"
+                       value="{% firstof form.session_date.value|date:'Y-m-d' form.session_date.value %}" max="{% now 'Y-m-d' %}"
                        hx-get="{% url 'notes:check_note_date' client_id=client.pk %}"
                        hx-trigger="change delay:300ms"
                        hx-target="#duplicate-note-warning"
@@ -74,14 +74,13 @@
         {% endfor %}
     </fieldset>
 
-    <!-- Zone 2: Target cards — compact by default, expandable -->
+    <!-- Zone 2: Target cards — shown when the target is ticked -->
     <h2>{{ term.target_plural|default:"Targets" }}</h2>
     {% for tf in target_forms %}
-    <div id="target-card-{{ tf.target.pk }}" class="target-card compact" hidden data-target-id="{{ tf.target.pk }}">
+    <div id="target-card-{{ tf.target.pk }}" class="target-card" hidden data-target-id="{{ tf.target.pk }}">
         {{ tf.note_form.target_id }}
 
-        <div class="target-card-header" role="button" tabindex="0"
-             aria-expanded="false" aria-controls="target-card-body-{{ tf.target.pk }}">
+        <div class="target-card-header">
             <div class="target-card-title">
                 <strong>{{ tf.target.name }}</strong>
                 <span class="target-section-name">— {{ tf.target.plan_section.name }}</span>
@@ -97,11 +96,10 @@
                         aria-label="{% trans 'Edit target:' %} {{ tf.target.name }}" hidden>
                     {% trans "Edit" %}
                 </button>
-                <span class="expand-indicator" aria-hidden="true">&#9662;</span>
             </div>
         </div>
 
-        <!-- Compact: always visible — descriptor pills -->
+        <!-- Descriptor pills -->
         <div class="target-card-compact">
             {% if tf.target.client_goal %}
             <div class="client-goal-callout" role="note">
@@ -121,8 +119,7 @@
             {% if tf.note_form.progress_descriptor.errors %}<small class="error" id="descriptor-error-{{ tf.target.pk }}" role="alert">{{ tf.note_form.progress_descriptor.errors.0 }}</small>{% endif %}
         </div>
 
-        <!-- Expanded: hidden until card is expanded -->
-        <div id="target-card-body-{{ tf.target.pk }}" class="target-card-body" hidden>
+        <div class="target-card-body">
             {% if tf.metric_forms %}
             <div class="target-metrics">
             {% for mf in tf.metric_forms %}
@@ -378,78 +375,27 @@ document.querySelectorAll(".target-selector").forEach(function (cb) {
     });
 });
 
-// Target card expand/collapse
-document.querySelectorAll(".target-card-header").forEach(function (header) {
-    function toggle() {
-        var card = header.closest(".target-card");
-        var body = card.querySelector(".target-card-body");
-        var isExpanded = !body.hidden;
-        body.hidden = isExpanded;
-        header.setAttribute("aria-expanded", !isExpanded);
-        card.classList.toggle("compact", isExpanded);
-        card.classList.toggle("expanded", !isExpanded);
-        if (!isExpanded) {
-            var firstInput = body.querySelector("input, textarea, select, [tabindex]");
-            if (firstInput) firstInput.focus();
-        }
-    }
-    header.addEventListener("click", function (e) {
-        if (!e.target.closest(".no-change-btn")) toggle();
-    });
-    header.addEventListener("keydown", function (e) {
-        if ((e.key === "Enter" || e.key === " ") && !e.target.closest(".no-change-btn")) {
-            e.preventDefault();
-            // app.js also turns Enter/Space into a click on role="button",
-            // which would close the card again straight away.
-            e.stopPropagation();
-            toggle();
-        }
-    });
-});
-
-// "No change" shortcut
+// "No change" records "Holding steady" and folds the card into one line.
+// "Edit" on that line opens it again.
+function foldCard(card, folded) {
+    var edit = card.querySelector(".expand-btn");
+    card.classList.toggle("collapsed-done", folded);
+    edit.hidden = !folded;
+    var next = folded ? edit : card.querySelector(".target-card-compact input");
+    if (next) next.focus();
+    updateCompleteness();
+}
 document.querySelectorAll(".no-change-btn").forEach(function (btn) {
-    btn.addEventListener("click", function (e) {
-        e.stopPropagation();
+    btn.addEventListener("click", function () {
         var card = btn.closest(".target-card");
-        var targetId = btn.getAttribute("data-target-id");
-        // Set descriptor to "holding" (Holding steady)
-        var holdingRadio = card.querySelector(
-            'input[name="target_' + targetId + '-progress_descriptor"][value="holding"]'
-        );
-        if (holdingRadio) holdingRadio.checked = true;
-        
-        // Collapse into single-line strip
-        card.classList.add("collapsed-done");
-        
-        // Hide the card body
-        var body = card.querySelector(".target-card-body");
-        if (body) body.hidden = true;
-        card.classList.remove("expanded");
-        card.classList.add("compact");
-        var header = card.querySelector(".target-card-header");
-        if (header) header.setAttribute("aria-expanded", "false");
-        
-        updateCompleteness();
+        var holding = card.querySelector('.descriptor-pills input[value="holding"]');
+        if (holding) holding.checked = true;
+        foldCard(card, true);
     });
 });
-
-// "Edit" button on collapsed strip
 document.querySelectorAll(".expand-btn").forEach(function (btn) {
-    btn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        var card = btn.closest(".target-card");
-        card.classList.remove("collapsed-done");
-        
-        // Expand the card body
-        var body = card.querySelector(".target-card-body");
-        if (body) body.hidden = false;
-        card.classList.add("expanded");
-        card.classList.remove("compact");
-        var header = card.querySelector(".target-card-header");
-        if (header) header.setAttribute("aria-expanded", "true");
-        
-        updateCompleteness();
+    btn.addEventListener("click", function () {
+        foldCard(btn.closest(".target-card"), false);
     });
 });
 
@@ -530,7 +476,7 @@ if (templateSelect && interactionSelect && defaultsEl) {
         }
     });
 }
-// --- Auto-expand target cards that contain validation errors ---
+// --- Show target cards that contain validation errors ---
 (function () {
     document.querySelectorAll(".target-card").forEach(function (card) {
         if (!card.querySelector("small.error")) return;
@@ -541,15 +487,6 @@ if (templateSelect && interactionSelect && defaultsEl) {
         if (targetId) {
             var cb = document.querySelector('.target-selector[data-target-id="' + targetId + '"]');
             if (cb) cb.checked = true;
-        }
-        // Expand the card body so the error is visible
-        var body = card.querySelector(".target-card-body");
-        if (body) {
-            body.hidden = false;
-            card.classList.remove("compact");
-            card.classList.add("expanded");
-            var header = card.querySelector(".target-card-header");
-            if (header) header.setAttribute("aria-expanded", "true");
         }
     });
 })();

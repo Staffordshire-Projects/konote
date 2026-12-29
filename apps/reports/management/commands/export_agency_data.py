@@ -13,8 +13,7 @@ Usage:
     # Dry run (shows row counts)
     python manage.py export_agency_data --dry-run
 
-    # Single client
-    python manage.py export_agency_data --client-id 42 --plaintext --output /path/client_42.zip
+For one person's file, use "Export All Data" on their page in KoNote.
 
 File format (encrypted mode):
     VERSION byte (0x01) + 16-byte salt + 12-byte IV + AES-256-GCM ciphertext
@@ -238,12 +237,6 @@ class Command(BaseCommand):
             help="Show model list and row counts without writing files.",
         )
         parser.add_argument(
-            "--client-id",
-            type=int,
-            default=None,
-            help="Export only data for a single client (by ID).",
-        )
-        parser.add_argument(
             "--authorized-by",
             type=str,
             default="",
@@ -266,7 +259,6 @@ class Command(BaseCommand):
         dry_run = options["dry_run"]
         plaintext = options["plaintext"]
         output_path = options["output"]
-        client_id = options["client_id"]
         include_demo = options["include_demo"]
         authorized_by = options["authorized_by"]
         skip_confirm = options["yes"]
@@ -275,7 +267,7 @@ class Command(BaseCommand):
 
         # ── Dry Run ───────────────────────────────────────────────────
         if dry_run:
-            self._print_summary(exportable, client_id, include_demo)
+            self._print_summary(exportable, include_demo)
             return
 
         # ── Validate output ───────────────────────────────────────────
@@ -291,7 +283,7 @@ class Command(BaseCommand):
             os.makedirs(output_dir, exist_ok=True)
 
         # ── Summary + Confirmation ────────────────────────────────────
-        self._print_summary(exportable, client_id, include_demo)
+        self._print_summary(exportable, include_demo)
 
         if not skip_confirm:
             expected = "CONFIRM PLAINTEXT" if plaintext else "CONFIRM"
@@ -316,8 +308,6 @@ class Command(BaseCommand):
             "authorized_by": authorized_by or "(not specified)",
             "include_demo": include_demo,
         }
-        if client_id:
-            audit_metadata["client_id"] = client_id
 
         AuditLog.objects.using("audit").create(
             event_timestamp=now,
@@ -329,7 +319,7 @@ class Command(BaseCommand):
         # ── Build the export ──────────────────────────────────────────
         tmpdir = tempfile.mkdtemp(prefix="konote_export_")
         try:
-            self._build_export(tmpdir, exportable, client_id, include_demo, now)
+            self._build_export(tmpdir, exportable, include_demo, now)
             zip_bytes = self._zip_directory(tmpdir)
 
             if plaintext:
@@ -365,13 +355,9 @@ class Command(BaseCommand):
 
     # ── Summary printer ───────────────────────────────────────────────
 
-    def _print_summary(self, exportable, client_id, include_demo=False):
+    def _print_summary(self, exportable, include_demo=False):
         """Print a table of models and row counts."""
         self.stdout.write(self.style.HTTP_INFO("\n  Agency Data Export — Summary\n"))
-        if client_id:
-            self.stdout.write(f"  Scope: single client (ID {client_id})\n")
-        else:
-            self.stdout.write("  Scope: full agency\n")
         if not include_demo:
             self.stdout.write("  Demo data: excluded (use --include-demo to include)\n")
 
@@ -384,8 +370,6 @@ class Command(BaseCommand):
             qs = model.objects.all()
             if not include_demo:
                 qs = self._exclude_demo(qs, model)
-            if client_id:
-                qs = self._filter_for_client(qs, model, client_id)
             count = qs.count()
             total += count
             self.stdout.write(f"  {label:<45} {count:>8}")
@@ -395,7 +379,7 @@ class Command(BaseCommand):
 
     # ── Build export directory ────────────────────────────────────────
 
-    def _build_export(self, tmpdir, exportable, client_id, include_demo, now):
+    def _build_export(self, tmpdir, exportable, include_demo, now):
         """Create the full export directory structure."""
         export_name = f"export-{now.strftime('%Y-%m-%d')}"
         base = os.path.join(tmpdir, export_name)
@@ -413,8 +397,6 @@ class Command(BaseCommand):
             qs = model.objects.all()
             if not include_demo:
                 qs = self._exclude_demo(qs, model)
-            if client_id:
-                qs = self._filter_for_client(qs, model, client_id)
 
             label = f"{model._meta.app_label}_{model._meta.model_name}"
             records = serialize_queryset(qs)
@@ -428,7 +410,7 @@ class Command(BaseCommand):
             self._write_json(os.path.join(data_dir, f"{label}.json"), records)
 
         # ── Nested client-centric file ────────────────────────────────
-        self._build_clients_complete(data_dir, client_id, include_demo, now)
+        self._build_clients_complete(data_dir, include_demo, now)
 
         # ── Config files ──────────────────────────────────────────────
         self._build_config_files(config_dir)
@@ -437,7 +419,6 @@ class Command(BaseCommand):
         manifest = {
             "schema_version": SCHEMA_VERSION,
             "exported_at": now.isoformat(),
-            "client_id": client_id,
             "models": manifest_models,
         }
         self._write_json(os.path.join(meta_dir, "manifest.json"), manifest)
@@ -463,7 +444,7 @@ class Command(BaseCommand):
 
     # ── Nested client-centric file ────────────────────────────────────
 
-    def _build_clients_complete(self, data_dir, client_id, include_demo, now):
+    def _build_clients_complete(self, data_dir, include_demo, now):
         """Build clients_complete.json with nested per-client data."""
         from apps.clients.models import ClientFile, ClientDetailValue
         from apps.notes.models import ProgressNote, ProgressNoteTarget, MetricValue
@@ -471,8 +452,6 @@ class Command(BaseCommand):
         from apps.events.models import Event
 
         client_qs = ClientFile.objects.all() if include_demo else ClientFile.objects.real()
-        if client_id:
-            client_qs = client_qs.filter(pk=client_id)
 
         clients_data = []
         for client in client_qs.iterator():
@@ -592,24 +571,6 @@ class Command(BaseCommand):
         # terminology.json
         terms = serialize_queryset(TerminologyOverride.objects.all())
         self._write_json(os.path.join(config_dir, "terminology.json"), terms)
-
-    # ── Client filtering ──────────────────────────────────────────────
-
-    def _filter_for_client(self, qs, model, client_id):
-        """Narrow a queryset to rows related to a specific client."""
-        # Direct FK to ClientFile
-        for field in model._meta.get_fields():
-            if isinstance(field, models.ForeignKey):
-                related = field.related_model
-                if related and related._meta.label_lower == "clients.clientfile":
-                    return qs.filter(**{field.name: client_id})
-
-        # If the model IS ClientFile, filter by pk
-        if model._meta.label_lower == "clients.clientfile":
-            return qs.filter(pk=client_id)
-
-        # Models without client FK — return full set (config, metadata)
-        return qs
 
     def _exclude_demo(self, qs, model):
         """Exclude demo/training records from a queryset.

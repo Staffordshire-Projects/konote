@@ -2054,13 +2054,7 @@ label {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    cursor: pointer;
     gap: var(--kn-space-base);
-}
-.target-card-header:focus-visible {
-    outline: 2px solid var(--kn-primary);
-    outline-offset: 2px;
-    border-radius: var(--pico-border-radius);
 }
 .target-card-title {
     flex: 1;
@@ -2092,10 +2086,6 @@ label {
     font-size: 0.875rem;
     color: var(--kn-text-muted);
 }
-.target-card.expanded .expand-indicator {
-    transform: rotate(180deg);
-}
-
 /* Collapsed "No change" state */
 .target-card.collapsed-done {
     padding: var(--kn-space-sm) var(--kn-space-base);
@@ -2120,8 +2110,7 @@ label {
 }
 .target-card.collapsed-done .target-card-compact,
 .target-card.collapsed-done .target-card-body,
-.target-card.collapsed-done .no-change-btn,
-.target-card.collapsed-done .expand-indicator {
+.target-card.collapsed-done .no-change-btn {
     display: none;
 }
 .target-card.collapsed-done .expand-btn {
@@ -2145,8 +2134,7 @@ label {
 }
 
 /* Hide expand indicator + no-change button when card is done */
-.target-card.done .no-change-btn,
-.target-card.done .expand-indicator {
+.target-card.done .no-change-btn {
     display: none;
 }
 
@@ -2275,8 +2263,9 @@ label {
     font-size: 0.9375rem;
     margin-bottom: var(--kn-space-xs);
 }
-.alliance-intro {
+.alliance-fieldset .alliance-intro {
     display: block;
+    margin-top: 0;
     color: var(--kn-text-secondary);
     margin-bottom: var(--kn-space-sm);
 }

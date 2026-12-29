@@ -67,6 +67,7 @@
             } else if (el.type === "radio") {
                 if (data[el.name] === el.value) {
                     el.checked = true;
+                    el.dispatchEvent(new Event("change"));
                 }
             } else if (data.hasOwnProperty(el.name)) {
                 el.value = data[el.name];

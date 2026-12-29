@@ -177,6 +177,12 @@ Documenting a session that happened earlier?
 1. In the note form, change the **Session date** to the actual date
 2. The note will appear in the timeline based on that date
 
+A date in the future is not accepted.
+
+### Follow-up reminders
+
+Fill in **Follow up by** on a note to get a reminder on your home page. It stays there until you press **Done**. Writing another note does not remove it.
+
 ### Cancelling a Note
 
 Made a mistake? You can cancel a note within 24 hours:

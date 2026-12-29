@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n permissions_tags %}
 
 {% block title %}{% blocktrans with name=group.name %}Attendance Report — {{ name }}{% endblocktrans %} — {{ site.product_name|default:"KoNote" }}{% endblock %}
 
@@ -44,9 +44,10 @@
 </p>
 
 {% if sessions %}
+{% has_permission "group.log_session" as can_log_session %}
 <figure>
-<div style="overflow-x: auto;">
-<table role="grid" aria-label="{% trans 'Attendance matrix' %}">
+<div style="overflow-x: auto;" tabindex="0" role="region" aria-label="{% trans 'Attendance matrix' %}">
+<table>
     <thead>
         <tr>
             <th scope="col">{% trans "Member" %}</th>
@@ -54,7 +55,7 @@
             <th scope="col">{% trans "Relationship" %}</th>
             {% endif %}
             {% for s in sessions %}
-            <th scope="col"><small>{{ s.session_date|date:"M j" }}</small></th>
+            <th scope="col"><small>{% if can_log_session %}<a href="{% url 'groups:session_edit' session_id=s.pk %}" aria-label="{% blocktrans with date=s.session_date|date:'Y-m-d' %}Correct the session of {{ date }}{% endblocktrans %}">{{ s.session_date|date:"M j" }}</a>{% else %}{{ s.session_date|date:"M j" }}{% endif %}</small></th>
             {% endfor %}
             <th scope="col">{% trans "Present" %}</th>
             <th scope="col" title="{% trans 'Percentage of sessions attended' %}">{% trans "Attendance Rate" %}</th>

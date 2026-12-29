@@ -20,7 +20,7 @@ from django.urls import reverse
 
 from apps.auth_app.decorators import requires_permission, requires_permission_global
 from apps.clients.models import ClientFile
-from apps.clients.views import _get_accessible_clients, _get_user_program_ids
+from apps.clients.views import _get_accessible_clients, _get_user_program_ids, _strip_accents
 from apps.programs.access import get_blocked_client_ids
 from apps.programs.models import UserProgramRole
 from konote.viewed_clients import record_shown
@@ -59,6 +59,11 @@ def _visible_memberships(group, user, **filters):
 def _get_program_from_group(request, group_id, **kwargs):
     """Extract program from group_id in URL kwargs."""
     return get_object_or_404(Group, pk=group_id).program
+
+
+def _get_program_from_session(request, session_id, **kwargs):
+    """Extract program from session_id in URL kwargs."""
+    return get_object_or_404(GroupSession, pk=session_id).group.program
 
 
 def _get_program_from_group_or_related(request, group_id=None, membership_id=None, **kwargs):
@@ -209,7 +214,7 @@ def group_detail(request, group_id):
                 filter=models.Q(attendance_records__present=True),
             ),
         )
-        .order_by("-session_date")[:10]
+        .order_by("-session_date", "-pk")[:10]
     )
 
     context = {
@@ -300,63 +305,145 @@ def session_log(request, group_id):
         return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
             "group_label": _get_group_label(request).lower(),
         })
-    members = _visible_memberships(group, request.user, status="active")
+    return _session_form(request, group)
+
+
+@login_required
+@requires_permission("group.log_session", _get_program_from_session)
+def session_edit(request, session_id):
+    """Correct a saved session: its date, notes or attendance."""
+    session = get_object_or_404(GroupSession.objects.select_related("group"), pk=session_id)
+    if session.group.program_id not in _get_user_program_ids(request.user):
+        return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
+            "group_label": _get_group_label(request).lower(),
+        })
+    return _session_form(request, session.group, session)
+
+
+@login_required
+@requires_permission("group.log_session", _get_program_from_session)
+def session_delete(request, session_id):
+    """Remove a session saved by mistake, with its attendance."""
+    session = get_object_or_404(GroupSession.objects.select_related("group"), pk=session_id)
+    group = session.group
+    if group.program_id not in _get_user_program_ids(request.user):
+        return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
+            "group_label": _get_group_label(request).lower(),
+        })
+    if request.method == "POST":
+        _record_session_change(request, session, "delete")
+        session.delete()
+        messages.success(request, _("Session deleted."))
+        return redirect("groups:group_detail", group_id=group.pk)
+    return render(request, "groups/session_delete.html", {
+        "session": session,
+        "group": group,
+        "breadcrumbs": _build_group_breadcrumbs(
+            request, group, _("Delete Session"), attendance_context=True),
+    })
+
+
+def _record_session_change(request, session, action, previous=None):
+    """Keep the attendance as it was in the activity log, without names."""
+    from apps.audit.models import AuditLog
+    from konote.utils import get_client_ip
+
+    AuditLog.objects.using("audit").create(
+        event_timestamp=timezone.now(),
+        user_id=request.user.pk,
+        user_display=request.user.display_name,
+        ip_address=get_client_ip(request),
+        action=action,
+        resource_type="group_session",
+        resource_id=session.pk,
+        program_id=session.group.program_id,
+        is_demo_context=request.user.is_demo,
+        old_values=previous or _session_values(session),
+        new_values=_session_values(session) if action == "update" else {},
+    )
+
+
+def _session_values(session):
+    records = session.attendance_records.filter(present=True).order_by("membership_id")
+    return {
+        "session_date": str(session.session_date),
+        "present_membership_ids": list(records.values_list("membership_id", flat=True)),
+    }
+
+
+def _session_form(request, group, session=None):
+    """Show and save the attendance sheet for a new or a saved session.
+
+    On a new sheet everyone is ticked: the worker unticks whoever was absent.
+    """
+    members = _visible_memberships(group, request.user)
+    attended, highlights = {}, {}
+    if session:
+        attended = dict(session.attendance_records.values_list("membership_id", "present"))
+        highlights = {h.membership_id: h for h in session.highlights.all()}
+        # Someone who joined later was not at this session, but can be ticked.
+        members = [m for m in members if m.status == "active" or m.pk in attended]
+    else:
+        members = [m for m in members if m.status == "active"]
+    members.sort(key=lambda member: _strip_accents(member.display_name).casefold())
 
     if request.method == "POST":
-        form = SessionLogForm(request.POST)
+        form = SessionLogForm(request.POST, group=group, session=session)
         attendance_form = SessionAttendanceForm(request.POST, members=members)
         if form.is_valid() and attendance_form.is_valid():
+            previous = _session_values(session) if session else None
             with transaction.atomic():
-                # 1. Create the session
-                session = GroupSession(
-                    group=group,
-                    session_date=form.cleaned_data["session_date"],
-                    facilitator=request.user,
-                    group_vibe=form.cleaned_data["group_vibe"],
-                )
-                session.notes = form.cleaned_data["notes"]
-                session.save()
-
-                # 2. Record attendance and highlights for each member
-                for member, present, highlight_notes in attendance_form.get_attendance_data():
-                    GroupSessionAttendance.objects.create(
-                        group_session=session,
-                        membership=member,
-                        present=present,
-                    )
-                    if highlight_notes:
-                        highlight = GroupSessionHighlight(
-                            group_session=session,
-                            membership=member,
+                saved = session or GroupSession(group=group, facilitator=request.user)
+                saved.session_date = form.cleaned_data["session_date"]
+                saved.group_vibe = form.cleaned_data["group_vibe"]
+                saved.notes = form.cleaned_data["notes"]
+                saved.save()
+                for member, present, text in attendance_form.get_attendance_data():
+                    # Do not mark a later member absent from an old session.
+                    if present or member.pk in attended or not session:
+                        GroupSessionAttendance.objects.update_or_create(
+                            group_session=saved, membership=member,
+                            defaults={"present": present},
                         )
-                        highlight.notes = highlight_notes
+                    highlight = highlights.get(member.pk)
+                    if text:
+                        highlight = highlight or GroupSessionHighlight(
+                            group_session=saved, membership=member)
+                        highlight.notes = text
                         highlight.save()
-
-            messages.success(request, _("Session logged."))
+                    elif highlight:
+                        highlight.delete()
+            if session:
+                _record_session_change(request, saved, "update", previous)
+            messages.success(
+                request, _("Session corrected.") if session else _("Session logged."))
             return redirect("groups:group_detail", group_id=group.pk)
+    elif session:
+        form = SessionLogForm(group=group, session=session, initial={
+            "session_date": session.session_date,
+            "group_vibe": session.group_vibe,
+            "notes": session.notes,
+        })
+        attendance_form = SessionAttendanceForm(members=members, initial={
+            **{f"present_{m.pk}": attended.get(m.pk, False) for m in members},
+            **{f"highlight_{pk}": h.notes for pk, h in highlights.items()},
+        })
     else:
-        form = SessionLogForm(initial={"session_date": timezone.now().date()})
-        attendance_form = SessionAttendanceForm(members=members)
+        form = SessionLogForm(group=group, initial={"session_date": timezone.localdate()})
+        attendance_form = SessionAttendanceForm(
+            members=members, initial={f"present_{m.pk}": True for m in members})
 
-    # Build attendance data -- all checked by default (Rec #9)
-    attendance_data = [
-        {
-            "membership": m,
-            "present": True,
-        }
-        for m in members
-    ]
-
+    record_shown(m.client_file_id for m in members)
     return render(request, "groups/session_log.html", {
         "group": group,
+        "session": session,
         "form": form,
-        "attendance_form": attendance_form,
-        "attendance_data": attendance_data,
-        "members": members,
+        "attendance_rows": attendance_form.rows(),
+        "has_highlights": bool(highlights),
         "breadcrumbs": _build_group_breadcrumbs(
             request,
             group,
-            _("Log Session"),
+            _("Correct Session") if session else _("Log Session"),
             attendance_context=True,
         ),
         "user_role_for_program": _get_user_role_for_group(request, group),
@@ -509,7 +596,7 @@ def attendance_report(request, group_id):
         })
 
     # Date range (default: last 3 months)
-    today = timezone.now().date()
+    today = timezone.localdate()
     default_from = today - timedelta(days=90)
     date_from = request.GET.get("date_from", "")
     date_to = request.GET.get("date_to", "")

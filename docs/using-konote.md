@@ -218,6 +218,12 @@ If you're documenting a session that happened earlier:
 1. In the progress note form, change the **Session date** to the actual date.
 2. The note will appear in the timeline based on that date.
 
+A date in the future is not accepted.
+
+### Follow-up reminders
+
+Fill in **Follow up by** on a note to get a reminder on your home page. It stays there until you press **Done**. Writing another note does not remove it.
+
 ### Cancelling a note
 
 Made a mistake? You can cancel a note within 24 hours:
@@ -401,7 +407,14 @@ You can add up to 200 people at a time. KoNote uses the file of a person who is 
 
 ### Record attendance
 
-Click **Log Session**, choose the date and mark who was there.
+Click **Log Session**, choose the date and mark who was there. If a session is already saved for that day, KoNote asks before it saves another.
+
+### Correct attendance
+
+1. Open the group and click **Correct** beside the session. For an older session, open **Attendance Report** and click its date.
+2. Change the date, the ticks or the notes, and save.
+
+To remove a session saved by mistake, open it the same way and click **Delete Session**. Corrections and deletions are recorded in the activity log.
 
 ---
 

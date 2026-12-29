@@ -1,6 +1,7 @@
 """Forms for progress notes."""
 from django import forms
 from django.db.models import Count
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.plans.models import SELF_EFFICACY_METRIC_NAME
@@ -230,6 +231,13 @@ class FullNoteForm(forms.Form):
             # Auto-select when participant belongs to exactly one circle
             if len(circle_choices) == 1:
                 self.fields["circle"].initial = circle_choices[0][0]
+
+    def clean_session_date(self):
+        """A note records something that has happened, so not a future date."""
+        session_date = self.cleaned_data.get("session_date")
+        if session_date and session_date > timezone.localdate():
+            raise forms.ValidationError(_("The session date can't be in the future."))
+        return session_date
 
 
 class TargetNoteForm(forms.Form):
@@ -497,6 +505,13 @@ class AssessmentNoteForm(forms.Form):
         label=_("Assessment date"),
         help_text=_("Change if this assessment was done on a different day."),
     )
+
+    def clean_session_date(self):
+        """A note records something that has happened, so not a future date."""
+        session_date = self.cleaned_data.get("session_date")
+        if session_date and session_date > timezone.localdate():
+            raise forms.ValidationError(_("The session date can't be in the future."))
+        return session_date
 
 
 class NoteCancelForm(forms.Form):
