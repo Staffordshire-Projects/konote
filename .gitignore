@@ -24,6 +24,7 @@ venv/
 .env
 *.env.local
 .env.staging
+.env.before-update
 konote-credentials-*
 
 # IDE

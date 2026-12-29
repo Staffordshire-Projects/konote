@@ -222,6 +222,25 @@ Browser tests require Playwright and Chromium. Scenario-evaluation tests also
 require the separate holdout scenario repository. There is currently no
 configured formatter, linter, or static type-checker in CI.
 
+## Publishing a Release
+
+Agencies run numbered releases, not the newest code on `main`.
+
+1. Check that the changes on `main` are listed in `CHANGELOG.md`.
+2. Choose the number. `v1.2.1` only fixes faults, `v1.3.0` adds something, and `v2.0.0` needs action from the agency.
+3. Tag the commit on `main` and push the tag:
+
+   ```bash
+   git checkout main && git pull
+   git tag v1.2.0 && git push origin v1.2.0
+   ```
+
+The release workflow runs the tests, publishes the web and backup images, and adds the release to the GitHub list. Update a test server with `scripts/update-konote.sh` before you tell agencies.
+
+**First release only:** GitHub may create the two packages, `konote` and `konote-ops`, as private. An owner of the organization makes them public under **Packages > Package settings**. Until then, servers build the release themselves, which works but takes longer.
+
+Never move or reuse a tag that has been published.
+
 ## Troubleshooting
 
 - `relation "users" does not exist`: run `migrate_default` before creating a

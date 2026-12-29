@@ -47,6 +47,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**One command to update**
+- `sudo /opt/konote/scripts/update-konote.sh` moves a server to the newest numbered release. It backs up first and checks that the login page opens. If it does not, the old version and the backup are put back without help.
+- Numbered releases are built and published on GitHub, so servers no longer follow unreleased code.
+
 **Add a whole group at once**
 - On a group's page, "Paste a List of Names" adds up to 200 people from a spreadsheet or a typed list, with birth dates if you have them. A check page shows what will happen first. People already on file are reused, so pasting the same list twice does no harm.
 

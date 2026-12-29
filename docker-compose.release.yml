@@ -1,0 +1,8 @@
+# Use the ready-built images of one numbered release instead of building KoNote
+# on the server. scripts/update-konote.sh turns this on by setting COMPOSE_FILE
+# and KONOTE_RELEASE in .env. Do not edit either one by hand.
+services:
+  web:
+    image: ghcr.io/staffordshire-projects/konote:${KONOTE_RELEASE:?set by scripts/update-konote.sh}
+  ops:
+    image: ghcr.io/staffordshire-projects/konote-ops:${KONOTE_RELEASE:?set by scripts/update-konote.sh}
