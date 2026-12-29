@@ -1,0 +1,29 @@
+{% load i18n %}{# One row per score, for the manager of the program. #}
+<div class="table-responsive">
+<table>
+    <thead>
+        <tr>
+            {% if row_group_label %}<th scope="col">{{ row_group_label }}</th>{% endif %}
+            <th scope="col">{% trans "Client Record ID" %}</th>
+            <th scope="col">{% trans "Goal" %}</th>
+            <th scope="col">{% trans "Metric Name" %}</th>
+            <th scope="col">{% trans "Value" %}</th>
+            <th scope="col">{% trans "Date" %}</th>
+            <th scope="col">{% trans "Author" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            {% if row_group_label %}<td>{{ row.group }}</td>{% endif %}
+            <td>{{ row.record_id }}</td>
+            <td>{{ row.goal_name }}</td>
+            <td>{{ row.metric_name }}</td>
+            <td>{{ row.value }}</td>
+            <td>{{ row.date }}</td>
+            <td>{{ row.author }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>

@@ -82,13 +82,13 @@
         {% endif %}
         {% elif lead_achievement %}
         <div class="insights-card-label">{{ lead_achievement.name }}</div>
-        <div class="insights-card-value">{{ lead_achievement.achieved_pct }}%</div>
+        <div class="insights-card-value">{{ lead_achievement.percent }}</div>
         {% if lead_achievement.target_rate %}
         <div class="insights-card-detail">{% blocktrans with target=lead_achievement.target_rate %}target: {{ target }}%{% endblocktrans %}</div>
         {% endif %}
         {% elif lead_distribution %}
         <div class="insights-card-label">{% trans "Goals within reach" %}</div>
-        <div class="insights-card-value">{{ lead_distribution.band_high_pct }}%</div>
+        <div class="insights-card-value">{% if lead_distribution.band_high_pct is None %}{% trans "suppressed" %}{% else %}{{ lead_distribution.band_high_pct }}%{% endif %}</div>
         <div class="insights-card-detail">{{ lead_distribution.name }}</div>
         {% else %}
         <div class="insights-card-label">{% trans "Active participants" %}</div>
@@ -100,12 +100,12 @@
     <div class="insights-card" aria-label="{% trans 'Secondary signal' %}">
         {% if two_lenses and two_lenses.has_sufficient_data and lead_achievement %}
         <div class="insights-card-label">{{ lead_achievement.name }}</div>
-        <div class="insights-card-value">{{ lead_achievement.achieved_pct }}%</div>
+        <div class="insights-card-value">{{ lead_achievement.percent }}</div>
         {% if lead_achievement.target_rate %}
         <div class="insights-card-detail">{% blocktrans with target=lead_achievement.target_rate %}target: {{ target }}%{% endblocktrans %}</div>
         {% endif %}
         {% elif trend_direction %}
-        <div class="insights-card-label">{% trans "Trend" %}</div>
+        <div class="insights-card-label">{% trans "Trend in staff ratings" %}</div>
         <div class="insights-card-value">
             {% if trend_direction == "improving" %}{% trans "Improving" %}
             {% elif trend_direction == "declining" %}{% trans "Declining" %}

@@ -21,6 +21,7 @@ from django.utils import timezone
 from cryptography.fernet import Fernet
 from datetime import timedelta
 
+from apps.reports.utils import get_current_fiscal_year
 from apps.auth_app.models import User
 from apps.programs.models import Program, UserProgramRole
 from apps.reports.models import SecureExportLink
@@ -721,8 +722,7 @@ class ExecutiveAggregateExportTest(TestCase):
         self.http_client.login(username=username, password="testpass123")
         resp = self.http_client.post("/reports/export/", {
             "program": self.program.pk,
-            "date_from": "2020-01-01",
-            "date_to": "2030-12-31",
+            "period": str(get_current_fiscal_year()),
             "metrics": [self.metric_def.pk],
             "format": "csv",
             "recipient": "Self — for my own records",
@@ -753,11 +753,12 @@ class ExecutiveAggregateExportTest(TestCase):
         link = SecureExportLink.objects.order_by("-created_at").first()
         with open(link.file_path, "r", encoding="utf-8") as f:
             content = f.read()
-        self.assertIn("Metric Name", content)
-        self.assertIn("Participants Measured", content)
-        self.assertIn("Average", content)
-        self.assertIn("Min", content)
-        self.assertIn("Max", content)
+        self.assertIn("People measured", content)
+        self.assertIn("First average", content)
+        # The lowest and highest scores each belong to one person.
+        self.assertNotIn("Min", content)
+        self.assertNotIn("Max", content)
+        self.assertIn("What these figures mean", content)
 
     def test_executive_csv_has_no_author_names(self):
         """Executive export must NOT contain any staff author names."""
@@ -769,15 +770,6 @@ class ExecutiveAggregateExportTest(TestCase):
         self.assertNotIn("PM User", content)
         self.assertNotIn("Author", content)
 
-    def test_executive_csv_has_aggregate_mode_header(self):
-        """Executive export must indicate aggregate mode in the header."""
-        resp = self._submit_export("exec")
-        self.assertEqual(resp.status_code, 200)
-        link = SecureExportLink.objects.order_by("-created_at").first()
-        with open(link.file_path, "r", encoding="utf-8") as f:
-            content = f.read()
-        self.assertIn("Aggregate Summary", content)
-
     # ── Admin: aggregate only (system config role) ──────────────
 
     def test_admin_gets_aggregate_only(self):
@@ -788,7 +780,6 @@ class ExecutiveAggregateExportTest(TestCase):
         with open(link.file_path, "r", encoding="utf-8") as f:
             content = f.read()
         self.assertNotIn("Client Record ID", content)
-        self.assertIn("Aggregate Summary", content)
         self.assertFalse(link.contains_pii)
 
     # ── PM: individual data (with friction) ───────────────────
@@ -1092,12 +1083,7 @@ class ClientAnalysisPermissionTest(TestCase):
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class HtmlReportRenderingTest(TestCase):
-    """Regression test: HTML format must use html_outcome_report.html, not the PDF template.
-
-    Previously, requesting HTML format returned the WeasyPrint PDF template
-    (pdf_funder_report.html) which rendered as unstyled HTML with @page CSS.
-    This test ensures the correct browser-friendly template is used.
-    """
+    """The HTML format is a complete, styled page."""
 
     databases = {"default", "audit"}
 
@@ -1156,13 +1142,12 @@ class HtmlReportRenderingTest(TestCase):
 
     @override_settings()
     def test_html_export_uses_styled_template(self):
-        """HTML export must contain styled HTML (not WeasyPrint @page CSS)."""
+        """HTML export must contain styled HTML ."""
         settings.SECURE_EXPORT_DIR = self.export_dir
         self.http_client.login(username="admin", password="testpass123")
         resp = self.http_client.post("/reports/export/", {
             "program": self.program.pk,
-            "date_from": "2020-01-01",
-            "date_to": "2030-12-31",
+            "period": str(get_current_fiscal_year()),
             "metrics": [self.metric_def.pk],
             "format": "html",
             "recipient": "Self — for my own records",
@@ -1177,10 +1162,9 @@ class HtmlReportRenderingTest(TestCase):
             content = f.read()
 
         # Must have styled HTML elements from html_outcome_report.html
-        self.assertIn("stat-box", content, "HTML export missing stat-box class — wrong template used")
-        self.assertIn("report-header-bar", content, "HTML export missing report-header-bar — wrong template used")
-        # Must NOT have WeasyPrint-specific CSS
-        self.assertNotIn("@page", content, "HTML export contains @page CSS — PDF template was used")
+        self.assertIn("<style>", content)
+        self.assertIn("pdf-header", content)
+        self.assertIn("What these figures mean", content)
 
 
 # ═════════════════════════════════════════════════════════════════════

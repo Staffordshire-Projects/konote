@@ -18,7 +18,14 @@ Report templates let you customise how demographic breakdowns appear in reports.
 
 When executives export reports, they can select a report template to use custom demographic breakdowns instead of the defaults.
 
-**Small-cell suppression:** If any demographic group has fewer than 5 participants, the count is suppressed (shown as "<5") to prevent identification of individuals. This is standard practice for Canadian funders.
+**Small groups:** A count under 5 is shown as "< 5", and nothing else about that group is shown. One more group is marked "suppressed" so that nobody can work out the small count by subtraction. Confidential programs are never broken down.
+
+**Who counts:**
+
+- **People served:** anyone the program recorded a contact with, or marked present at a group session, in the period. Each person counts once. People who have since finished are included. An unanswered call does not count.
+- **New people:** people who started in the program for the first time. Someone who left and came back is not new.
+- **Results:** the average of people's first and latest scores in the period, for those with at least two. Results such as Job Placement show how many people reached them.
+- A program is credited only with its own notes and groups. When a report covers several programs, the overall total counts each person once.
 
 ---
 

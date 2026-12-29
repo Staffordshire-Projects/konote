@@ -1,238 +1,132 @@
-"""Metric aggregation engine for template-driven reports.
-
-Computes aggregated metric values (count, average, threshold_percentage, etc.)
-per demographic group, as defined by ReportMetric.aggregation.
-
-See tasks/design-rationale/reporting-architecture.md § Aggregation Rules.
-"""
-from __future__ import annotations
-
-import logging
-from collections import defaultdict
-from datetime import date, datetime, time
-from decimal import Decimal
-from typing import Any
-
-from django.db.models import Q
-from django.utils import timezone
+"""The measures a report template asks for, by group of people."""
 from django.utils.translation import gettext as _
 
-from apps.clients.models import ClientProgramEnrolment
-from apps.notes.models import MetricValue, ProgressNote
+from .funder_report import demographic_groups
+from .outcomes import latest_successes, scores_by_person
+from .suppression import (
+    cells_to_hide, is_small, protect_share, suppress_small_cell, suppressed,
+)
 
-logger = logging.getLogger(__name__)
-
-
-def _to_float(value: str) -> float | None:
-    """Safely convert a string value to float, returning None if invalid."""
-    if not value:
-        return None
-    try:
-        return float(value)
-    except (ValueError, TypeError):
-        return None
+PERCENTAGES = ("percentage", "threshold_percentage")
 
 
-def compute_metric_aggregation(
-    client_values: dict[int, list[tuple[datetime, float]]],
-    aggregation_type: str,
-    threshold_value: float | None = None,
-) -> dict[str, Any]:
-    """Aggregate per-client metric time-series into a single result.
+def _calculate(report_metric, people):
+    """Return exact figures: {"n": people counted, "value" or "part"}.
 
-    Args:
-        client_values: {client_id: [(effective_datetime, numeric_value), ...]}
-            Each client's time-series of metric recordings, unsorted.
-        aggregation_type: One of the ReportMetric.AGGREGATION_TYPES choices.
-        threshold_value: Required for threshold_count, threshold_percentage,
-            and percentage aggregation types.
-
-    Returns:
-        Dict with:
-            - "value": the aggregated number (float or int)
-            - "n": count of clients contributing to the result
-            - "label_suffix": e.g. "(mean)", "(n)", "(%)" for display
+    ``part`` is a number of people out of ``n``; ``value`` is a score.
     """
-    if not client_values:
-        return {"value": 0, "n": 0, "label_suffix": ""}
+    metric_def = report_metric.metric_definition
+    kind = report_metric.aggregation
+    if kind == "count":
+        return {"n": len(people), "value": len(people)}
+    if metric_def.metric_type == "achievement":
+        return {"n": len(people), "part": len(latest_successes(metric_def, people))}
 
-    n = len(client_values)
-
-    if aggregation_type == "count":
-        return {"value": n, "n": n, "label_suffix": "(n)"}
-
-    # For most types, compute each client's representative value (latest)
-    client_latest = {}
-    for client_id, values in client_values.items():
-        sorted_vals = sorted(values, key=lambda x: x[0] if x[0] else datetime.min)
-        client_latest[client_id] = sorted_vals[-1][1]
-
-    if aggregation_type == "average":
-        if not client_latest:
-            return {"value": 0, "n": 0, "label_suffix": _("(mean)")}
-        avg = sum(client_latest.values()) / len(client_latest)
-        return {"value": round(avg, 1), "n": n, "label_suffix": _("(mean)")}
-
-    if aggregation_type == "sum":
-        total = sum(client_latest.values())
-        return {"value": round(total, 1), "n": n, "label_suffix": _("(total)")}
-
-    if aggregation_type == "average_change":
-        changes = []
-        for client_id, values in client_values.items():
-            if len(values) < 2:
-                continue
-            sorted_vals = sorted(
-                values, key=lambda x: x[0] if x[0] else datetime.min,
-            )
-            change = sorted_vals[-1][1] - sorted_vals[0][1]
-            changes.append(change)
-        if not changes:
-            return {"value": 0, "n": 0, "label_suffix": _("(change)")}
-        avg_change = sum(changes) / len(changes)
-        return {
-            "value": round(avg_change, 1),
-            "n": len(changes),
-            "label_suffix": _("(change)"),
-        }
-
-    if aggregation_type in ("threshold_count", "threshold_percentage", "percentage"):
-        tv = float(threshold_value) if threshold_value is not None else 0
-        met_count = sum(1 for v in client_latest.values() if v >= tv)
-        if aggregation_type == "threshold_count":
-            return {"value": met_count, "n": n, "label_suffix": f"(>= {tv})"}
-        pct = round((met_count / n) * 100, 1) if n > 0 else 0
-        return {"value": pct, "n": n, "label_suffix": "(%)"}
-
-    raise ValueError(
-        f"Unknown aggregation type {aggregation_type!r}. "
-        f"Valid types: count, average, sum, average_change, "
-        f"threshold_count, threshold_percentage, percentage."
-    )
-
-
-def compute_template_metrics(
-    program,
-    date_from: date,
-    date_to: date,
-    report_metrics,
-    demographic_groups: dict[str, list[int]],
-    user=None,
-) -> list[dict[str, Any]]:
-    """Compute aggregated metrics per demographic group for a report template.
-
-    Args:
-        program: Program instance.
-        date_from: Start of reporting period (inclusive).
-        date_to: End of reporting period (inclusive).
-        report_metrics: Iterable of ReportMetric instances (with
-            .metric_definition, .aggregation, .threshold_value, .translated_label).
-        demographic_groups: {"All Participants": [client_ids], "Age 13-17": [...], ...}
-        user: Optional user for demo/real filtering.
-
-    Returns:
-        List of metric result dicts:
-        [
-            {
-                "label": "Youth Engagement Index",
-                "aggregation": "average",
-                "values": {
-                    "All Participants": {"value": 3.8, "n": 50, "label_suffix": "(mean)"},
-                    "Age 13-17": {"value": 3.2, "n": 12, "label_suffix": "(mean)"},
-                    ...
-                },
-            },
-            ...
-        ]
-    """
-    report_metrics = list(report_metrics)
-    if not report_metrics:
-        return []
-
-    # Collect all metric definitions we need
-    metric_defs = [rm.metric_definition for rm in report_metrics]
-    metric_def_ids = {md.pk for md in metric_defs}
-
-    # Get enrolled client IDs
-    enrolled_client_ids = set(
-        ClientProgramEnrolment.objects.filter(
-            program=program, status="active",
-        ).values_list("client_file_id", flat=True)
-    )
-
-    # Filter by demo status if needed
-    if user is not None:
-        from apps.clients.models import ClientFile
-        if user.is_demo:
-            accessible_ids = set(
-                ClientFile.objects.demo().values_list("pk", flat=True)
-            )
+    scores = scores_by_person(people)
+    if kind == "average_change":
+        changes = [s[-1] - s[0] for s in scores.values() if len(s) > 1]
+        return {"n": len(changes),
+                "value": round(sum(changes) / len(changes), 1) if changes else None}
+    latest = [series[-1] for series in scores.values()]
+    if kind in PERCENTAGES or kind == "threshold_count":
+        goal = float(report_metric.threshold_value or 0)
+        if metric_def.higher_is_better:
+            reached = sum(1 for score in latest if score >= goal)
         else:
-            accessible_ids = set(
-                ClientFile.objects.real().values_list("pk", flat=True)
-            )
-        enrolled_client_ids = enrolled_client_ids & accessible_ids
+            reached = sum(1 for score in latest if score <= goal)
+        return {"n": len(latest), "part": reached}
+    if kind not in ("average", "sum"):
+        raise ValueError(f"Unknown aggregation type {kind!r}.")
+    if not latest:
+        return {"n": 0, "value": None}
+    value = sum(latest) if kind == "sum" else sum(latest) / len(latest)
+    return {"n": len(latest), "value": round(value, 1)}
 
-    # Build date filter for notes
-    date_from_dt = timezone.make_aware(datetime.combine(date_from, time.min))
-    date_to_dt = timezone.make_aware(datetime.combine(date_to, time.max))
 
-    note_filter = Q(client_file_id__in=enrolled_client_ids, status="default")
-    note_filter &= (
-        Q(backdate__range=(date_from_dt, date_to_dt))
-        | Q(backdate__isnull=True, created_at__range=(date_from_dt, date_to_dt))
-    )
-    notes = ProgressNote.objects.filter(note_filter)
-
-    # Query all metric values for our metrics in one go
-    metric_values_qs = MetricValue.objects.filter(
-        progress_note_target__progress_note__in=notes,
-        metric_def_id__in=metric_def_ids,
-    ).select_related(
-        "metric_def",
-        "progress_note_target__progress_note",
+def _is_small(figures, threshold):
+    if is_small(figures["n"], threshold):
+        return True
+    return "part" in figures and (
+        is_small(figures["part"], threshold)
+        or is_small(figures["n"] - figures["part"], threshold)
     )
 
-    # Build structure: {metric_def_id: {client_id: [(datetime, value)]}}
-    metric_data: dict[int, dict[int, list[tuple[datetime, float]]]] = defaultdict(
-        lambda: defaultdict(list)
-    )
-    for mv in metric_values_qs:
-        numeric_val = _to_float(mv.value)
-        if numeric_val is None:
+
+def _cell(figures, kind, threshold, hidden):
+    small = is_small(figures["n"], threshold)
+    if hidden or small:
+        return {"n": suppress_small_cell(figures["n"], threshold) if small else suppressed(),
+                "value": suppressed(), "number": None}
+    if "part" in figures:
+        count, percent = protect_share(figures["part"], figures["n"], threshold)
+        exact = not count.startswith(("<", ">"))
+        as_count = kind == "threshold_count"
+        number = None
+        if exact and figures["n"]:
+            number = figures["part"] if as_count else round(
+                figures["part"] / figures["n"] * 100, 1)
+        return {"n": figures["n"], "value": count if as_count else percent, "number": number}
+    value = figures["value"]
+    return {"n": figures["n"], "value": "—" if value is None else value, "number": value}
+
+
+def _how(report_metric):
+    """Say how the figure was worked out."""
+    kind = report_metric.aggregation
+    metric_def = report_metric.metric_definition
+    if kind == "count":
+        return _("people")
+    if metric_def.metric_type == "achievement":
+        return _("people who reached it") if kind == "threshold_count" else "%"
+    if kind in PERCENTAGES or kind == "threshold_count":
+        goal = {"goal": f"{float(report_metric.threshold_value or 0):g}"}
+        unit = _("people") if kind == "threshold_count" else "%"
+        if metric_def.higher_is_better:
+            return f"{unit}, " + _("%(goal)s or higher") % goal
+        return f"{unit}, " + _("%(goal)s or lower") % goal
+    return {
+        "average": _("average"), "sum": _("total"),
+        "average_change": _("average change"),
+    }[kind]
+
+
+def metric_table(period, template, report_metrics):
+    """Return the template's measures by group, or None when there is nothing to show.
+
+    A measure nobody in this program was scored on is left out.
+    """
+    if not report_metrics:
+        return None
+    threshold = template.suppression_threshold
+    answers = period.answers([rm.metric_definition for rm in report_metrics])
+    people_by_metric = {metric.pk: people for metric, people in answers.items()}
+    sections = [groups for _title, groups in demographic_groups(period, template)]
+    labels = [str(label) for groups in sections for label in groups]
+
+    rows = []
+    for report_metric in report_metrics:
+        people = people_by_metric.get(report_metric.metric_definition_id, {})
+        kind = report_metric.aggregation
+        everyone = _calculate(report_metric, people)
+        if not everyone["n"]:
             continue
-        note = mv.progress_note_target.progress_note
-        effective_dt = note.backdate or note.created_at
-        client_id = note.client_file_id
-        metric_data[mv.metric_def_id][client_id].append((effective_dt, numeric_val))
-
-    # Compute aggregation per metric × per demographic group
-    results = []
-    for rm in report_metrics:
-        md_id = rm.metric_definition_id
-        all_client_values = metric_data.get(md_id, {})
-
-        threshold = (
-            float(rm.threshold_value) if rm.threshold_value is not None else None
-        )
-
-        group_results = {}
-        for group_label, group_client_ids in demographic_groups.items():
-            group_ids_set = set(group_client_ids)
-            # Filter to clients in this demographic group
-            filtered = {
-                cid: vals
-                for cid, vals in all_client_values.items()
-                if cid in group_ids_set
-            }
-            group_results[group_label] = compute_metric_aggregation(
-                filtered, rm.aggregation, threshold,
-            )
-
-        results.append({
-            "label": rm.translated_label,
-            "aggregation": rm.aggregation,
-            "values": group_results,
+        cells = [_cell(everyone, kind, threshold, False)]
+        for groups in sections:
+            figures = [
+                (label, _calculate(report_metric, {
+                    client_id: people[client_id] for client_id in ids if client_id in people
+                }))
+                for label, ids in groups.items()
+            ]
+            hidden = cells_to_hide(
+                [(label, f["n"], _is_small(f, threshold)) for label, f in figures], threshold)
+            cells += [_cell(f, kind, threshold, label in hidden) for label, f in figures]
+        how = _how(report_metric)
+        rows.append({
+            "label": f"{report_metric.translated_label} ({how})",
+            "percent": how.startswith("%"),
+            "cells": cells,
         })
-
-    return results
+    if not rows:
+        return None
+    return {"groups": [_("Everyone")] + labels, "rows": rows}

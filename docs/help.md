@@ -472,7 +472,7 @@ Reports now automatically include episode-level statistics — such as total ser
 
 **Program managers and admins** can export data:
 
-- **Metric Export (CSV)** — Export metric data filtered by program, metrics, and date range
+- **Build a Report** — People served, contacts, group attendance and results for one program and a fixed period, as a spreadsheet, PDF or web page. Leave the measures unticked for service figures only
 - **Client Data Export** — Download a client's complete data (for GDPR/privacy requests)
 - **PDF Reports** — Generate printable progress reports
 

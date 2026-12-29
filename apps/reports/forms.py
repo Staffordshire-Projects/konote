@@ -13,6 +13,7 @@ from .demographics import get_demographic_field_choices
 from .models import Partner, ReportTemplate
 from .utils import (
     get_fiscal_year_choices, get_fiscal_year_range,
+    get_period_choices, get_period_dates,
     get_quarter_choices, get_quarter_range,
     is_aggregate_only_user,
 )
@@ -144,38 +145,26 @@ class ProgramSelectionMixin:
 
 
 class MetricExportForm(ProgramSelectionMixin, ExportRecipientMixin, forms.Form):
-    """Filter form for the aggregate metric CSV export."""
-
-    # Sentinel value for "All Programs" in the ChoiceField
-    ALL_PROGRAMS_VALUE = "__all__"
+    """Build a Report: a program, a period, and the measures to include."""
 
     program = forms.ChoiceField(
         required=True,
         label=_("Program"),
     )
 
-    # Period quick-select (optional — overrides manual dates when selected)
-    fiscal_year = forms.ChoiceField(
-        required=False,
+    period = forms.ChoiceField(
+        required=True,
         label=_("Period"),
-        help_text=_("Select a fiscal year or quarter to auto-fill dates, or leave blank for custom range."),
+        error_messages={"required": _("Please select a reporting period.")},
     )
 
     metrics = forms.ModelMultipleChoiceField(
         queryset=MetricDefinition.objects.filter(is_enabled=True, status="active"),
-        required=True,
+        required=False,
         widget=forms.CheckboxSelectMultiple,
         label=_("Metrics to include"),
-    )
-    date_from = forms.DateField(
-        required=False,  # Made optional — fiscal_year can provide dates
-        label=_("Date from"),
-        widget=forms.DateInput(attrs={"type": "date"}),
-    )
-    date_to = forms.DateField(
-        required=False,  # Made optional — fiscal_year can provide dates
-        label=_("Date to"),
-        widget=forms.DateInput(attrs={"type": "date"}),
+        help_text=_("Leave them all unticked to report only on people served, "
+                    "contacts and group attendance."),
     )
 
     # Demographic grouping (optional)
@@ -199,54 +188,6 @@ class MetricExportForm(ProgramSelectionMixin, ExportRecipientMixin, forms.Form):
         ),
     )
 
-    def __init__(self, *args, **kwargs):
-        user = kwargs.pop("user", None)
-        super().__init__(*args, **kwargs)
-        self.contains_client_identifying_data = bool(user and not is_aggregate_only_user(user))
-        # Store user for clean_program RBAC validation
-        self._user = user
-        # Build program choices: "All Programs" sentinel + individual programs
-        if user:
-            from .utils import get_manageable_programs
-            programs = get_manageable_programs(user)
-        else:
-            programs = Program.objects.filter(status="active")
-        program_choices = [("", _("\u2014 Select a program \u2014"))]
-        # Only show "All Programs" when user has access to more than one program
-        if programs.count() > 1:
-            program_choices.append(
-                (self.ALL_PROGRAMS_VALUE, _("All Programs \u2014 Organisation Summary"))
-            )
-        for p in programs.order_by("name"):
-            program_choices.append((str(p.pk), str(p)))
-        self.fields["program"].choices = program_choices
-        # Build period choices: blank + fiscal years + quarters (as optgroups)
-        period_choices = [
-            ("", _("\u2014 Custom date range \u2014")),
-            (_("Fiscal Years"), get_fiscal_year_choices()),
-            (_("Quarters"), get_quarter_choices()),
-        ]
-        self.fields["fiscal_year"].choices = period_choices
-        # Build demographic grouping choices dynamically
-        self.fields["group_by"].choices = get_demographic_field_choices()
-        # Scope report templates to programs the user can access (through partner)
-        if user:
-            from .utils import get_manageable_programs
-            accessible_programs = get_manageable_programs(user)
-            template_qs = (
-                ReportTemplate.objects.filter(
-                    partner__programs__in=accessible_programs
-                ).distinct().order_by("name")
-            )
-            if template_qs.exists():
-                self.fields["report_template"].queryset = template_qs
-            else:
-                del self.fields["report_template"]
-        else:
-            del self.fields["report_template"]
-        # Add recipient tracking fields for audit purposes
-        self.add_recipient_fields()
-
     FORMAT_CHOICES = [
         ("csv", _("CSV (spreadsheet)")),
         ("pdf", _("PDF (printable report)")),
@@ -260,84 +201,42 @@ class MetricExportForm(ProgramSelectionMixin, ExportRecipientMixin, forms.Form):
         label=_("Export format"),
     )
 
-    include_achievement_rate = forms.BooleanField(
-        required=False,
-        initial=False,
-        label=_("Include achievement rate"),
-        help_text=_("Calculate and include outcome achievement statistics in the export."),
-    )
-
-    def clean_program(self):
-        """Validate the program selection.
-
-        Returns a Program instance for single-program exports, or None
-        for the "All Programs" sentinel (organisation-wide summary).
-        """
-        value = self.cleaned_data.get("program", "")
-        if value == self.ALL_PROGRAMS_VALUE:
-            return None  # Sentinel: all accessible programs
-        if not value:
-            raise forms.ValidationError(_("Please select a program."))
-        try:
-            program = Program.objects.get(pk=int(value), status="active")
-        except (Program.DoesNotExist, ValueError, TypeError):
-            raise forms.ValidationError(_("Invalid program selection."))
-        # RBAC: verify user has access to this program
-        if self._user:
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
+        super().__init__(*args, **kwargs)
+        self.contains_client_identifying_data = bool(user and not is_aggregate_only_user(user))
+        self._setup_program_choices(user)
+        self.fields["period"].choices = [
+            ("", _("— Select a period —")), *get_period_choices(),
+        ]
+        self.fields["group_by"].choices = get_demographic_field_choices()
+        # Scope report templates to programs the user can access (through partner)
+        template_qs = ReportTemplate.objects.none()
+        if user:
             from .utils import get_manageable_programs
-            if not get_manageable_programs(self._user).filter(pk=program.pk).exists():
-                raise forms.ValidationError(_("You do not have access to this program."))
-        return program
-
-    @property
-    def is_all_programs(self):
-        """Return True if the user selected the 'All Programs' option."""
-        if hasattr(self, "cleaned_data"):
-            return self.cleaned_data.get("program") is None
-        return False
+            template_qs = ReportTemplate.objects.filter(
+                partner__programs__in=get_manageable_programs(user),
+            ).distinct().order_by("name")
+        if template_qs.exists():
+            self.fields["report_template"].queryset = template_qs
+        else:
+            del self.fields["report_template"]
+        # Add recipient tracking fields for audit purposes
+        self.add_recipient_fields()
 
     def clean(self):
         cleaned = super().clean()
         self._validate_all_programs_format(cleaned)
-        fiscal_year = cleaned.get("fiscal_year")
-        date_from = cleaned.get("date_from")
-        date_to = cleaned.get("date_to")
-
-        # If a period preset is selected, use those dates instead of manual entry
-        if fiscal_year:
-            if fiscal_year.startswith("Q"):
-                # Quarter preset, e.g. "Q1-2025"
-                try:
-                    q_str, fy_str = fiscal_year.split("-")
-                    q_num = int(q_str[1:])
-                    fy_start_year = int(fy_str)
-                    date_from, date_to = get_quarter_range(q_num, fy_start_year)
-                    cleaned["date_from"] = date_from
-                    cleaned["date_to"] = date_to
-                except (ValueError, IndexError, KeyError):
-                    raise forms.ValidationError(_("Invalid quarter selection."))
-            else:
-                # Fiscal year preset
-                try:
-                    fy_start_year = int(fiscal_year)
-                    date_from, date_to = get_fiscal_year_range(fy_start_year)
-                    cleaned["date_from"] = date_from
-                    cleaned["date_to"] = date_to
-                except (ValueError, TypeError):
-                    raise forms.ValidationError(_("Invalid fiscal year selection."))
-        else:
-            # Manual date entry — both fields required
-            if not date_from:
-                self.add_error("date_from", _("This field is required when not using a fiscal year."))
-            if not date_to:
-                self.add_error("date_to", _("This field is required when not using a fiscal year."))
-
-        # Validate date order (after potentially setting from fiscal year)
-        date_from = cleaned.get("date_from")
-        date_to = cleaned.get("date_to")
-        if date_from and date_to and date_from > date_to:
-            raise forms.ValidationError(_("'Date from' must be before 'Date to'."))
-
+        if cleaned.get("period"):
+            cleaned["date_from"], cleaned["date_to"] = get_period_dates(cleaned["period"])
+        program = cleaned.get("program")
+        if (
+            program and program.is_confidential
+            and cleaned.get("group_by") and not cleaned.get("report_template")
+        ):
+            self.add_error("group_by", _(
+                "Confidential programs are not broken down by age or any other "
+                "characteristic. Choose “No grouping”."))
         return cleaned
 
 
@@ -470,7 +369,7 @@ def _get_period_start_month(template):
 
 
 def _fiscal_year_label(start_month, year, month):
-    """Return e.g. 'FY2025-26' for fiscal years, or just '2026' for calendar."""
+    """Return e.g. 'FY 2025-26' for fiscal years, or just '2026' for calendar."""
     if start_month == 1:
         return str(year)
     # Determine the fiscal year that contains this month
@@ -479,7 +378,7 @@ def _fiscal_year_label(start_month, year, month):
     else:
         fy_start = year - 1
     fy_end_short = str(fy_start + 1)[-2:]
-    return f"FY{fy_start}-{fy_end_short}"
+    return gettext("FY %(start)s-%(end)s") % {"start": fy_start, "end": fy_end_short}
 
 
 def build_period_choices(template):
@@ -487,12 +386,17 @@ def build_period_choices(template):
     Build (value, label) choices for the period dropdown.
 
     Value format: "YYYY-MM-DD|YYYY-MM-DD" (pipe-delimited start|end dates).
-    Returns empty list for custom period_type (uses raw date inputs instead).
+    A template with no regular period offers every fixed period.
     """
     today = date.today()
 
     if template.period_type == "custom":
-        return []
+        choices = []
+        for _group, options in get_period_choices():
+            for value, label in options:
+                start, end = get_period_dates(value)
+                choices.append((f"{start}|{end}", label))
+        return choices
 
     start_month = _get_period_start_month(template)
 
@@ -689,18 +593,6 @@ class TemplateExportForm(ExportRecipientMixin, forms.Form):
         choices=[],
     )
 
-    # For custom period_type only
-    date_from = forms.DateField(
-        required=False,
-        label=_("Date from"),
-        widget=forms.DateInput(attrs={"type": "date"}),
-    )
-    date_to = forms.DateField(
-        required=False,
-        label=_("Date to"),
-        widget=forms.DateInput(attrs={"type": "date"}),
-    )
-
     FORMAT_CHOICES = [
         ("csv", _("CSV (spreadsheet)")),
         ("pdf", _("PDF (printable report)")),
@@ -778,31 +670,18 @@ class TemplateExportForm(ExportRecipientMixin, forms.Form):
         if not template:
             return cleaned
 
-        if template.period_type == "custom":
-            # Custom period uses raw date fields
-            df = cleaned.get("date_from")
-            dt = cleaned.get("date_to")
-            if not df:
-                self.add_error("date_from", _("This field is required for a custom date range."))
-            if not dt:
-                self.add_error("date_to", _("This field is required for a custom date range."))
-            if df and dt and df > dt:
-                raise forms.ValidationError(_("'Date from' must be before 'Date to'."))
-            if df and dt:
-                cleaned["period_label"] = f"{df} to {dt}"
-        else:
-            # Parse the selected period value to date_from / date_to
-            period_val = cleaned.get("period")
-            if not period_val:
-                self.add_error("period", _("Please select a reporting period."))
-                return cleaned
-            try:
-                df, dt, label = parse_period_value(period_val, template)
-                cleaned["date_from"] = df
-                cleaned["date_to"] = dt
-                cleaned["period_label"] = label
-            except ValueError as e:
-                self.add_error("period", str(e))
+        # Parse the selected period value to date_from / date_to
+        period_val = cleaned.get("period")
+        if not period_val:
+            self.add_error("period", _("Please select a reporting period."))
+            return cleaned
+        try:
+            df, dt, label = parse_period_value(period_val, template)
+            cleaned["date_from"] = df
+            cleaned["date_to"] = dt
+            cleaned["period_label"] = label
+        except ValueError as e:
+            self.add_error("period", str(e))
 
         return cleaned
 

@@ -1,0 +1,10 @@
+{% load i18n %}<div class="preview-actions no-print" style="margin: 1.5rem 0; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+    <form method="post" action="{{ download_url }}" style="display: flex; gap: 1rem; margin: 0;">
+        {% csrf_token %}
+        {% for name, value in form_pairs %}<input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+        <button type="submit" name="format" value="pdf">{% trans "Download PDF" %}</button>
+        <button type="submit" name="format" value="csv" class="secondary">{% trans "Download CSV" %}</button>
+    </form>
+    <button type="button" class="outline secondary" data-print-page>{% trans "Print" %}</button>
+</div>

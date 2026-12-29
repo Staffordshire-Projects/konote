@@ -415,7 +415,7 @@ class ProgramLearningCardTest(TestCase):
         # Create 10+ participants with achievement data (meet n >= 10 threshold)
         for i in range(12):
             client = self._create_enrolled_client(f"ACH-{i:03d}")
-            value = "Employed" if i < 8 else "Unemployed"
+            value = "Employed" if i < 7 else "Unemployed"
             self._record_achievement(client, metric, value)
 
         resp = self._get_dashboard_response()

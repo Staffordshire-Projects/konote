@@ -32,6 +32,13 @@ def get_pdf_unavailable_reason():
     return _WEASYPRINT_ERROR
 
 
+def html_to_pdf(html_string):
+    """Turn a rendered page into the bytes of a PDF."""
+    # Use STATIC_ROOT as base_url so WeasyPrint can resolve {% static %} paths
+    base_url = getattr(settings, "STATIC_ROOT", None) or "."
+    return HTML(string=html_string, base_url=base_url).write_pdf()
+
+
 def render_pdf(template_name, context, filename="report.pdf"):
     """Render a Django template to a PDF HttpResponse.
 
@@ -43,10 +50,7 @@ def render_pdf(template_name, context, filename="report.pdf"):
             f"Error: {_WEASYPRINT_ERROR}"
         )
 
-    html_string = render_to_string(template_name, context)
-    # Use STATIC_ROOT as base_url so WeasyPrint can resolve {% static %} paths
-    base_url = getattr(settings, "STATIC_ROOT", None) or "."
-    pdf_bytes = HTML(string=html_string, base_url=base_url).write_pdf()
+    pdf_bytes = html_to_pdf(render_to_string(template_name, context))
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response

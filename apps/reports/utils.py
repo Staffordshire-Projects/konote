@@ -250,47 +250,34 @@ def get_quarter_choices(num_quarters: int = 8) -> List[Tuple[str, str]]:
     return choices
 
 
-def aggregate_all_programs_totals(data_or_sections):
-    """Aggregate service metrics across all program reports.
+def get_calendar_year_choices(num_years: int = 5) -> List[Tuple[str, str]]:
+    """Return choices such as ("C2026", "January to December 2026")."""
+    this_year = date.today().year
+    return [
+        (f"C{year}", _("January to December %(year)s") % {"year": year})
+        for year in range(this_year, this_year - num_years, -1)
+    ]
 
-    When any program's value has been suppressed (replaced with a string
-    like ``"< 5"``), the org-level total for that field is also marked
-    ``"suppressed"``. Showing the sum would reveal the suppressed program's
-    approximate count, which defeats the purpose of suppression.
 
-    Args:
-        data_or_sections: List of (program, report_data) tuples.
+def get_period_choices():
+    """The fixed periods a report can cover.
 
-    Returns:
-        dict with total_served, total_new_clients, total_contacts, and programs list.
+    Every one is made of whole quarters. Free dates would let someone compare
+    two totals that differ by a single day, and so by a single person.
     """
-    total_served = 0
-    total_new = 0
-    total_contacts = 0
-    served_suppressed = False
-    new_suppressed = False
-    contacts_suppressed = False
-    programs = []
-    for program, rd in data_or_sections:
-        served = rd.get("total_individuals_served")
-        new = rd.get("new_clients_this_period")
-        contacts = rd.get("total_contacts")
-        if isinstance(served, int):
-            total_served += served
-        elif served is not None:
-            served_suppressed = True
-        if isinstance(new, int):
-            total_new += new
-        elif new is not None:
-            new_suppressed = True
-        if isinstance(contacts, int):
-            total_contacts += contacts
-        elif contacts is not None:
-            contacts_suppressed = True
-        programs.append({"name": program.name, "report_data": rd})
-    return {
-        "total_served": "suppressed" if served_suppressed else total_served,
-        "total_new_clients": "suppressed" if new_suppressed else total_new,
-        "total_contacts": "suppressed" if contacts_suppressed else total_contacts,
-        "programs": programs,
-    }
+    return [
+        (_("Fiscal Years"), get_fiscal_year_choices()),
+        (_("Calendar years"), get_calendar_year_choices()),
+        (_("Quarters"), get_quarter_choices()),
+    ]
+
+
+def get_period_dates(value: str) -> Tuple[date, date]:
+    """Turn a value from ``get_period_choices`` into its first and last day."""
+    if value.startswith("Q"):
+        quarter, year = value[1:].split("-")
+        return get_quarter_range(int(quarter), int(year))
+    if value.startswith("C"):
+        year = int(value[1:])
+        return date(year, 1, 1), date(year, 12, 31)
+    return get_fiscal_year_range(int(value))

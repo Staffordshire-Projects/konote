@@ -26,7 +26,7 @@ KoNote has two types of programs. The type is chosen when a program is created a
 | **Cross-program matching** | Enabled — helps prevent duplicate records | Completely disabled — no matching ever |
 | **Visible to other staff?** | Yes — staff in other standard programs can discover shared clients | No — clients are invisible to everyone outside the program |
 | **Visible in Django admin?** | Yes | No — even superusers cannot browse individual records |
-| **Appears in reports?** | Yes, with full counts | Aggregate counts only, with small-cell suppression (shows "< 10" when fewer than 10 clients) |
+| **Appears in reports?** | Yes. Counts under 5 are hidden here too | Totals only. Counts under 5 are shown as "< 5", and people are never broken down by age or any other characteristic |
 | **Can be reversed?** | N/A | No — once a program is marked confidential, it cannot be changed back without a formal Privacy Impact Assessment |
 
 ### Why two types?
@@ -134,7 +134,7 @@ These logs are stored in a separate database and cannot be deleted through KoNot
 
 ### 3. Small-cell suppression is active
 
-Aggregate reports show "< 10" instead of exact counts when a confidential program has fewer than 10 clients. This prevents inference attacks (e.g., "there's exactly 1 client in DV services this week — it must be...").
+Reports show "< 5" instead of an exact count under 5, with no averages or percentages for that group, and never break down a confidential program by age, gender or anything else. This prevents inference attacks (e.g., "there's exactly 1 client in DV services this week — it must be...").
 
 ### 4. Tests verify the boundary
 
@@ -194,7 +194,7 @@ Confidential program access uses a **hard boundary** — an architectural wall t
 | **What it controls** | Whether client records exist at all from the perspective of outside staff |
 | **How it's enforced** | Query-level filtering that excludes confidential clients from all search, matching, admin browse, and report detail paths |
 | **Can admins override it?** | No — even superusers and Django admin cannot browse individual confidential client records |
-| **Can staff discover hidden clients?** | No — no search, matching, or browsing path reveals confidential clients to outside staff. Aggregate reports use small-cell suppression ("< 10") to prevent inference |
+| **Can staff discover hidden clients?** | No — no search, matching, or browsing path reveals confidential clients to outside staff. Reports hide counts under 5 to prevent inference |
 | **Purpose** | Protects sensitive service participation (DV, addiction, mental health) from disclosure to any staff outside the program |
 
 ### Key distinction for privacy assessments

@@ -1,0 +1,7 @@
+{% load i18n %}{# People served by group. Needs: program (one program's part of the report) #}
+{% if program.breakdowns_withheld %}
+<p>{% trans "This program is confidential, so its people are not broken down by age or any other characteristic." %}</p>
+{% endif %}
+{% for breakdown in program.breakdowns %}
+{% include "reports/_people_table.html" %}
+{% endfor %}

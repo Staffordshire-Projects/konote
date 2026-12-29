@@ -77,6 +77,6 @@ In demo mode, the app also seeds a sample template named **Reporting template** 
 Report templates control how aggregate data is grouped — they do not expose individual client data. The reporting system enforces these safeguards regardless of template configuration:
 
 - **Confidential programs** — No demographic grouping is allowed.
-- **Small programs** — Programs with fewer than 50 enrolled clients cannot use demographic grouping.
-- **Small-cell suppression** — Groups with fewer than 10 individuals are suppressed (shown as "< 10").
+- **Small groups** — A count under 5 is shown as "< 5", and nothing else about that group is shown. A template can use 10 instead. One more group is hidden with it, marked "suppressed", so that nobody can work out the small count by subtraction.
+- **Fixed periods** — Reports cover whole years, half-years, quarters or months, never a few chosen days.
 - **PII fields blocked** — Fields like Preferred Name, Postal Code, and Emergency Contact are never available for grouping, even in legacy mode.
