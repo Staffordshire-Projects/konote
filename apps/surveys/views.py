@@ -17,7 +17,11 @@ from django.views.decorators.http import require_POST
 
 from apps.auth_app.decorators import admin_required, requires_permission
 from apps.portal.survey_helpers import sections_to_show
-from apps.programs.access import get_client_or_403, get_program_from_client
+from apps.programs.access import (
+    get_blocked_client_ids,
+    get_client_or_403,
+    get_program_from_client,
+)
 
 from .features import is_surveys_enabled
 from .forms import (
@@ -128,7 +132,10 @@ def survey_detail(request, survey_id):
     _surveys_or_404()
     survey = get_object_or_404(Survey, pk=survey_id)
     sections = survey.sections.filter(is_active=True).prefetch_related("questions")
-    responses = survey.responses.order_by("-submitted_at")[:20]
+    # Answers from a client this user is blocked from are not listed
+    responses = survey.responses.exclude(
+        client_file__in=get_blocked_client_ids(request.user)
+    ).order_by("-submitted_at")[:20]
     response_count = survey.responses.count()
     return render(request, "surveys/admin/survey_detail.html", {
         "survey": survey,
@@ -238,7 +245,10 @@ def survey_response_detail(request, survey_id, response_id):
     _surveys_or_404()
     survey = get_object_or_404(Survey, pk=survey_id)
     response = get_object_or_404(
-        SurveyResponse, pk=response_id, survey=survey,
+        SurveyResponse.objects.exclude(
+            client_file__in=get_blocked_client_ids(request.user)
+        ),
+        pk=response_id, survey=survey,
     )
     answers = response.answers.select_related("question__section").order_by(
         "question__section__sort_order", "question__sort_order",

@@ -110,6 +110,7 @@ PERMISSIONS = {
         "client.delete": DENY,  # Handled by admin erasure workflow
         "plan.delete": DENY,   # Plans should be archived, not deleted
         "erasure.manage": DENY,  # PM-only via erasure workflow
+        "access_block.manage": DENY,  # PM or administrator only
 
         # System administration (admin-only via @admin_required — separate system)
         "user.manage": DENY,  # Enforced by @admin_required (not matrix-driven)
@@ -218,6 +219,7 @@ PERMISSIONS = {
         "client.delete": DENY,  # Handled by admin erasure workflow
         "plan.delete": DENY,   # Plans should be archived, not deleted
         "erasure.manage": DENY,  # PM-only via erasure workflow
+        "access_block.manage": DENY,  # PM or administrator only
 
         # System administration (admin-only via @admin_required — separate system)
         "user.manage": DENY,  # Enforced by @admin_required (not matrix-driven)
@@ -332,6 +334,8 @@ PERMISSIONS = {
         "plan.delete": DENY,   # Plans should be archived, not deleted
         "erasure.manage": PROGRAM,  # PMs manage erasure requests for their own programs.
                                    # Enforced by @requires_permission_global + internal scoping
+        "access_block.manage": PROGRAM,  # Block a worker from a client's file, or lift a block.
+                                   # Enforced by @requires_permission; nobody can lift their own
 
         # System administration — PROGRAM for program managers (own program only)
         "user.manage": PROGRAM,  # Own program team. CANNOT elevate roles
@@ -437,6 +441,7 @@ PERMISSIONS = {
         "client.delete": DENY,  # Handled by admin erasure workflow
         "plan.delete": DENY,   # Plans should be archived, not deleted
         "erasure.manage": DENY,
+        "access_block.manage": DENY,  # PM or administrator only
 
         # System administration — DENY by default for executives.
         # Override to ALLOW for agencies where executive is operational ED (not board member).
@@ -605,6 +610,7 @@ def permission_to_plain_english(perm_key, perm_level):
         "note.delete": "Delete progress notes (notes should be cancelled, not deleted)",
         "client.delete": "Delete/erase client records (admin-only via erasure workflow)",
         "erasure.manage": "Request, approve, reject, or cancel client data erasure",
+        "access_block.manage": "Block a worker from a client's file, or lift the block",
         "plan.delete": "Delete treatment plans (plans should be archived, not deleted)",
 
         # System administration

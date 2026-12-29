@@ -313,6 +313,20 @@
 </section>
 {% endif %}
 
+{# Blocked workers — the managers who may change them, never anyone else #}
+{% has_permission "access_block.manage" as can_manage_access_blocks %}
+{% if can_manage_access_blocks and user_role == "program_manager" %}
+<section>
+    <details>
+        <summary><h2 style="display: inline; font-size: 1rem; margin: 0;">{% trans "Blocked workers" %}</h2></summary>
+        <div style="margin-top: var(--kn-space-base);">
+            <p class="secondary">{% trans "Stop a worker from opening this file because of a conflict of interest, a personal relationship or a safety concern." %}</p>
+            <a href="{% url 'clients:client_block_list' client_id=client.pk %}" role="button" class="outline" style="font-size: 0.875rem;">{% trans "Manage blocked workers" %}</a>
+        </div>
+    </details>
+</section>
+{% endif %}
+
 {# Privacy & Data Management — collapsed, PM+ only, not shown for anonymised clients #}
 {% if is_pm_or_admin and not client.is_anonymised %}
 <section>

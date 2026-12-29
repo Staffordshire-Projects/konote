@@ -76,6 +76,7 @@ class AuditLog(models.Model):
         "export": _("Export"),
         "consent": _("Consent"),
         "erasure": _("Erasure request"),
+        "client_access_block": _("Block on a worker"),
         "registration": _("Registration"),
         "settings": _("Settings"),
     }

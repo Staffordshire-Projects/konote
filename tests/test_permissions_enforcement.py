@@ -136,6 +136,9 @@ PERMISSION_URL_MAP = {
     # Erasure
     "erasure.manage": {"url": "/erasure/"},
 
+    # Blocking a worker from one file (tests/test_access_blocks.py)
+    "access_block.manage": {"skip": "client_scoped"},
+
     # Admin keys — enforced by @admin_required, not permission matrix
     "user.manage": {"url": "/manage/users/"},  # Now uses @requires_permission with allow_admin=True
     "settings.manage": {"url": "/admin/settings/", "admin_only": True},

@@ -14,6 +14,7 @@ from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 from apps.auth_app.decorators import requires_permission
 from apps.clients.models import ClientFile, CustomFieldDefinition
 from apps.clients.views import get_client_queryset
+from apps.programs.access import get_blocked_client_ids
 from apps.programs.models import UserProgramRole
 
 from .audit import log_registration_event
@@ -28,6 +29,13 @@ def _get_pm_program_ids(user):
         UserProgramRole.objects.filter(
             user=user, role=ROLE_PROGRAM_MANAGER, status="active",
         ).values_list("program_id", flat=True)
+    )
+
+
+def _visible_submissions(user):
+    """Submissions the user may work with: none for a client they are blocked from."""
+    return RegistrationSubmission.objects.exclude(
+        client_file__in=get_blocked_client_ids(user)
     )
 
 
@@ -180,7 +188,7 @@ def submission_list(request):
     """List registration submissions with filtering."""
     status_filter = request.GET.get("status", "")
 
-    submissions = RegistrationSubmission.objects.select_related(
+    submissions = _visible_submissions(request.user).select_related(
         "registration_link",
         "registration_link__program",
         "reviewed_by",
@@ -202,7 +210,7 @@ def submission_list(request):
         sub.is_duplicate = _check_duplicate(sub)
 
     # Count by status (scoped to same visibility)
-    base_qs = RegistrationSubmission.objects.all()
+    base_qs = _visible_submissions(request.user)
     if not request.user.is_admin:
         base_qs = base_qs.filter(registration_link__program_id__in=pm_program_ids)
 
@@ -227,7 +235,7 @@ def submission_list(request):
 def submission_detail(request, pk):
     """View details of a registration submission."""
     submission = get_object_or_404(
-        RegistrationSubmission.objects.select_related(
+        _visible_submissions(request.user).select_related(
             "registration_link",
             "registration_link__program",
             "reviewed_by",
@@ -243,7 +251,7 @@ def submission_detail(request, pk):
 
     duplicate_matches = []
     if submission.status == "pending":
-        duplicate_matches = find_duplicate_clients(submission)
+        duplicate_matches = find_duplicate_clients(submission, request.user)
 
     custom_fields = []
     for field_id, value in submission.field_values.items():
@@ -265,7 +273,7 @@ def submission_detail(request, pk):
 @requires_permission("registration.manage", allow_admin=True)
 def submission_approve(request, pk):
     """Approve a registration submission and create client record."""
-    submission = get_object_or_404(RegistrationSubmission, pk=pk)
+    submission = get_object_or_404(_visible_submissions(request.user), pk=pk)
 
     if not request.user.is_admin:
         pm_program_ids = _get_pm_program_ids(request.user)
@@ -310,7 +318,7 @@ def submission_approve(request, pk):
 @requires_permission("registration.manage", allow_admin=True)
 def submission_reject(request, pk):
     """Reject a registration submission."""
-    submission = get_object_or_404(RegistrationSubmission, pk=pk)
+    submission = get_object_or_404(_visible_submissions(request.user), pk=pk)
 
     if not request.user.is_admin:
         pm_program_ids = _get_pm_program_ids(request.user)
@@ -359,7 +367,7 @@ def submission_reject(request, pk):
 @requires_permission("registration.manage", allow_admin=True)
 def submission_waitlist(request, pk):
     """Move a submission to waitlist."""
-    submission = get_object_or_404(RegistrationSubmission, pk=pk)
+    submission = get_object_or_404(_visible_submissions(request.user), pk=pk)
 
     if not request.user.is_admin:
         pm_program_ids = _get_pm_program_ids(request.user)
@@ -402,7 +410,7 @@ def submission_waitlist(request, pk):
 @requires_permission("registration.manage", allow_admin=True)
 def submission_merge(request, pk):
     """Merge a submission with an existing client instead of creating a new one."""
-    submission = get_object_or_404(RegistrationSubmission, pk=pk)
+    submission = get_object_or_404(_visible_submissions(request.user), pk=pk)
 
     if not request.user.is_admin:
         pm_program_ids = _get_pm_program_ids(request.user)
@@ -420,7 +428,9 @@ def submission_merge(request, pk):
             return redirect("registration:submission_detail", pk=pk)
 
         try:
-            existing_client = get_client_queryset(request.user).get(pk=client_id)
+            existing_client = get_client_queryset(request.user).exclude(
+                pk__in=get_blocked_client_ids(request.user)
+            ).get(pk=client_id)
         except ClientFile.DoesNotExist:
             messages.error(request, _("Selected participant not found."))
             return redirect("registration:submission_detail", pk=pk)

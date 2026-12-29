@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from apps.auth_app.decorators import admin_required
+from apps.programs.access import get_blocked_client_ids
 
 from .forms import MergeConfirmForm
 from .merge import (
@@ -46,7 +47,9 @@ def merge_candidates_list(request):
 @admin_required
 def merge_compare(request, client_a_id, client_b_id):
     """Side-by-side comparison of two clients with merge form."""
-    base_qs = get_client_queryset(request.user)
+    base_qs = get_client_queryset(request.user).exclude(
+        pk__in=get_blocked_client_ids(request.user)
+    )
     client_a = get_object_or_404(base_qs, pk=client_a_id)
     client_b = get_object_or_404(base_qs, pk=client_b_id)
 

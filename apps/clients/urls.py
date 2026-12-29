@@ -9,7 +9,7 @@ from apps.portal.staff_views import (
     portal_revoke_access,
 )
 
-from . import bulk_views, erasure_views, views
+from . import access_block_views, bulk_views, erasure_views, views
 from .dashboard_views import alert_overview_by_program, executive_dashboard, executive_dashboard_export, executive_dashboard_pdf
 from .data_access_views import data_access_log
 from .dv_views import dv_safe_enable, dv_safe_request_remove, dv_safe_review_remove
@@ -62,6 +62,9 @@ urlpatterns = [
     path("<int:client_id>/dv-safe/enable/", dv_safe_enable, name="dv_safe_enable"),
     path("<int:client_id>/dv-safe/request-remove/", dv_safe_request_remove, name="dv_safe_request_remove"),
     path("<int:client_id>/dv-safe/review-remove/<int:request_id>/", dv_safe_review_remove, name="dv_safe_review_remove"),
+    # Workers blocked from this file (conflict of interest, safety)
+    path("<int:client_id>/blocked-workers/", access_block_views.client_block_list, name="client_block_list"),
+    path("<int:client_id>/blocked-workers/<int:block_id>/lift/", access_block_views.client_block_lift, name="client_block_lift"),
     # Portal client resources
     # Portal staff note
     path("<int:client_id>/portal-note/", create_staff_portal_note, name="create_staff_portal_note"),

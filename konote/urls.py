@@ -67,6 +67,7 @@ urlpatterns = [
 
     # ── /admin/ routes (Admin only) ──
     path("admin/settings/", include("apps.admin_settings.urls")),
+    path("admin/blocked-workers/", include("apps.clients.access_block_urls")),
     # Redirect /settings/ to /admin/settings/ for convenience
     path("settings/", login_required(RedirectView.as_view(url="/admin/settings/", permanent=False))),
 

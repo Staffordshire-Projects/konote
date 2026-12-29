@@ -93,6 +93,22 @@ def _apply_audit_filters(qs, request, filter_keys=_ADMIN_FILTER_KEYS):
     return qs, vals, filter_query
 
 
+def _without_blocked_clients(qs, user):
+    """Leave out entries about a client this manager is blocked from.
+
+    They would show who works with the client and when, and that a block was
+    made. Lists that showed the client among others stay.
+    """
+    from apps.programs.access import get_blocked_client_ids
+
+    match = Q(pk__in=[])
+    for client_id in get_blocked_client_ids(user).values_list("client_file_id", flat=True):
+        match |= Q(resource_type__in=CLIENT_RESOURCE_TYPES, resource_id=client_id)
+        match |= Q(metadata__clients_shown=f",{client_id},")
+    # Not .exclude(match): entries with no metadata would drop out too
+    return qs.exclude(pk__in=AuditLog.objects.using("audit").filter(match).values("pk"))
+
+
 def _scoped_audit_qs(request):
     """Return an AuditLog queryset scoped to the user's access level.
 
@@ -109,7 +125,9 @@ def _scoped_audit_qs(request):
         # client-scoped URLs, so we query program IDs directly
         # (consistent with all other admin views).
         user_program_ids = get_user_program_ids(request.user)
-        qs = qs.filter(program_id__in=user_program_ids)
+        qs = _without_blocked_clients(
+            qs.filter(program_id__in=user_program_ids), request.user,
+        )
 
     return qs
 
@@ -223,6 +241,7 @@ def program_audit_log(request, program_id):
         models.Q(program_id=program.pk) |
         models.Q(resource_type__in=CLIENT_RESOURCE_TYPES, resource_id__in=client_ids)
     )
+    qs = _without_blocked_clients(qs, request.user)
 
     qs, vals, filter_query = _apply_audit_filters(qs, request, _PROGRAM_FILTER_KEYS)
 

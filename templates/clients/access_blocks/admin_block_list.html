@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Blocked workers" %}{% endblock %}
+
+{% block content %}
+<h1>{% trans "Blocked workers" %}</h1>
+<p>{% trans "A blocked worker cannot open a file or see the person in lists, whatever their role. Program managers normally do this from the person's own file. Use this page when the manager is the one with the conflict, or when nobody else can open the file." %}</p>
+<p>{% trans "This page shows record IDs only, not names or reasons. The program's managers can read the reasons in the file. A block about you, or in a file you are blocked from, is not listed here." %}</p>
+
+<section aria-labelledby="block-a-worker">
+    <h2 id="block-a-worker">{% trans "Block a worker" %}</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
+        {% include "includes/_form_field.html" with field=form.record_id %}
+        {% include "includes/_form_field.html" with field=form.worker %}
+        {% include "includes/_form_field.html" with field=form.reason %}
+        <button type="submit">{% trans "Block this worker" %}</button>
+    </form>
+</section>
+
+<section aria-labelledby="all-blocks">
+    <h2 id="all-blocks">{% trans "All blocks" %}</h2>
+    {% if page.object_list %}
+    <figure>
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Record ID" %}</th>
+                    <th scope="col">{% trans "Worker" %}</th>
+                    <th scope="col">{% trans "Blocked" %}</th>
+                    <th scope="col">{% trans "Lifted" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for access_block in page %}
+                <tr>
+                    <td>{% if access_block.client_file.record_id %}{{ access_block.client_file.record_id }}{% else %}#{{ access_block.client_file_id }}{% endif %}</td>
+                    <td>{{ access_block.user.get_display_name }}</td>
+                    <td>{{ access_block.created_at|date:"Y-m-d" }}{% if access_block.created_by %}, {{ access_block.created_by.get_display_name }}{% endif %}</td>
+                    <td>{% if access_block.is_active %}<a href="{% url 'access_block_admin_lift' block_id=access_block.pk %}" aria-label="{% blocktrans with name=access_block.user.get_display_name %}Lift the block on {{ name }}{% endblocktrans %}">{% trans "Lift block" %}</a>{% else %}{{ access_block.ended_at|date:"Y-m-d"|default:"—" }}{% if access_block.ended_by %}, {{ access_block.ended_by.get_display_name }}{% endif %}{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </figure>
+    {% if page.has_other_pages %}
+    <nav aria-label="{% trans 'Pagination' %}">
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% trans "Previous" %}</a>{% endif %}
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% trans "Next" %}</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p class="secondary">{% trans "There are no blocks to show." %}</p>
+    {% endif %}
+</section>
+{% endblock %}

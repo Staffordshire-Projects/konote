@@ -27,6 +27,8 @@ The first numbered version. It is a pre-release, and so is every version that st
 - A message left for "any worker" reaches only one program's team. Front desk staff who serve several programs choose the team.
 - A worker blocked from a participant no longer sees that person in lists, search, the home page, messages, meetings, groups or approvals.
 - The "Related note" list is gone from the event form. Links made earlier are kept.
+- Program managers can now block a worker from a participant's file, for a conflict of interest, a personal relationship or a safety concern. Open the file, then **Info → Blocked workers**. Administrators can do it by record ID under **Admin → Blocked workers**. Nobody can lift a block on themselves, and the history is kept.
+- Blocks now also cover the duplicate check, merging, deletion requests, survey answers, registration forms, the Sessions by Participant report, the program activity log, and files prepared before the block. Merging two files keeps the blocks from both.
 
 **Deleting a participant's file**
 - Approved deletions now happen. The server deletes the file 24 hours after the last approval; until then it can be cancelled. A deletion that has not run is marked overdue.
@@ -35,7 +37,8 @@ The first numbered version. It is a pre-release, and so is every version that st
 - A file cannot be deleted before its retention date. A file with no date can be, once the manager has checked the agency's policy.
 - A new Former Participants list lets managers delete the files of people who have left all their programs.
 - Only the managers involved see whose file a request is about.
-- An administrator can approve when the person asking is the only manager.
+- An administrator can approve when the person asking is the only manager, or the only one who is not blocked from the file.
+- On a server with several agencies, approved deletions, old note drafts and expired export files are now cleared for every agency. Before, only the main one was covered.
 
 **Server log**
 - The server log no longer records what staff type in a search. Each line keeps the page, time and result.
@@ -47,6 +50,7 @@ The first numbered version. It is a pre-release, and so is every version that st
 - The access request page has a shorter checklist that starts with this export.
 
 **Everyday work**
+- The Pending Submissions page opens again after a registration form has been linked to a participant.
 - When a new program has a name such as "Counselling", the form again suggests making it confidential.
 - Groups can be created and edited again.
 - The progress, working-relationship and engagement choices appear again in detailed notes, and "No change" is saved.
@@ -57,7 +61,7 @@ The first numbered version. It is a pre-release, and so is every version that st
 - **Back up before this update.** Text typed earlier stays readable in older backups until they expire, and in audit log entries already written.
 - The audit log records every page or report that shows a participant, not only the participant's own page. Administrators can filter it by record ID to see who has seen a file.
 - Typed reasons are no longer copied into the audit log.
-- Changing the encryption key now covers every encrypted field. Some were missed before.
+- Changing the encryption key now covers every encrypted field. Some were missed before. It also works on a server with several agencies, where it could stop with an error.
 - The program audit log shows participant page views again.
 
 **Exports for outside evaluators removed**
@@ -94,6 +98,9 @@ The first numbered version. It is a pre-release, and so is every version that st
 - Security updates that need a restart now restart the server at night.
 - New installations use the restricted account for the activity log, so KoNote itself cannot change or delete entries.
 - Two short guides, Installing KoNote and Looking After KoNote, replace the long ones. The older installer script is gone.
+
+**Settings that had no effect**
+- These optional settings in the `.env` file never reached KoNote on a Docker server, and now do: outside proxy addresses, the Django admin switch, how long export links last, the wait before large exports, who is told about them, text messages (Twilio), and separate staff and portal addresses. **Check your `.env` file before you update:** a value typed there earlier now takes effect.
 
 **One command to update**
 - `sudo /opt/konote/scripts/update-konote.sh` moves a server to the newest numbered release. It backs up first and checks that the login page opens. If it does not, the old version and the backup are put back without help.

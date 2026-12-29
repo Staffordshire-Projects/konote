@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Blocked workers" %} — {{ client.display_name }} {{ client.last_name }}{% endblock %}
+
+{% block content %}
+<hgroup>
+    <h1>{% trans "Blocked workers" %}</h1>
+    <p>{{ client.display_name }} {{ client.last_name }}{% if client.record_id %} · {{ client.record_id }}{% endif %}</p>
+</hgroup>
+
+<p>{% trans "A blocked worker cannot open this file or see this person in lists, whatever their role, even if they are a manager or an administrator. Use a block for a conflict of interest, a personal relationship or a safety concern. It takes effect at once and lasts until someone lifts it." %}</p>
+
+<section aria-labelledby="blocked-now">
+    <h2 id="blocked-now">{% trans "Blocked now" %}</h2>
+    {% for access_block in active_blocks %}
+    <article>
+        <p style="margin-bottom: var(--kn-space-xs);"><strong>{{ access_block.user.get_display_name }}</strong></p>
+        <p style="margin-bottom: var(--kn-space-xs); overflow-wrap: anywhere;">{{ access_block.reason|linebreaksbr }}</p>
+        <p class="secondary"><small>{% if access_block.created_by %}{% blocktrans with name=access_block.created_by.get_display_name date=access_block.created_at|date:"Y-m-d" %}Blocked by {{ name }} on {{ date }}.{% endblocktrans %}{% else %}{% blocktrans with date=access_block.created_at|date:"Y-m-d" %}Blocked on {{ date }}.{% endblocktrans %}{% endif %}</small></p>
+        <a href="{% url 'clients:client_block_lift' client_id=client.pk block_id=access_block.pk %}" role="button" class="outline secondary" aria-label="{% blocktrans with name=access_block.user.get_display_name %}Lift the block on {{ name }}{% endblocktrans %}">{% trans "Lift block" %}</a>
+    </article>
+    {% empty %}
+    <p class="secondary">{% trans "Nobody is blocked from this file." %}</p>
+    {% endfor %}
+</section>
+
+<section aria-labelledby="block-a-worker">
+    <h2 id="block-a-worker">{% trans "Block a worker" %}</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
+        {% include "includes/_form_field.html" with field=form.worker %}
+        {% include "includes/_form_field.html" with field=form.reason %}
+        <p><small>{% trans "You can block yourself if you have a conflict. You will lose access to this file, and someone else must lift the block." %}</small></p>
+        <p><small>{% trans "Files the worker has already downloaded or printed are not affected." %}</small></p>
+        <button type="submit">{% trans "Block this worker" %}</button>
+        <a href="{% url 'clients:client_detail' client_id=client.pk %}" role="button" class="outline secondary">{% trans "Back to the file" %}</a>
+    </form>
+</section>
+
+{% if ended_blocks %}
+<section>
+    <details>
+        <summary><h2 style="display: inline; font-size: 1rem; margin: 0;">{% trans "Earlier blocks" %}</h2></summary>
+        {% for access_block in ended_blocks %}
+        <article>
+            <p style="margin-bottom: var(--kn-space-xs);"><strong>{{ access_block.user.get_display_name }}</strong></p>
+            <p style="margin-bottom: var(--kn-space-xs); overflow-wrap: anywhere;">{{ access_block.reason|linebreaksbr }}</p>
+            <p class="secondary"><small>{% if access_block.created_by %}{% blocktrans with name=access_block.created_by.get_display_name date=access_block.created_at|date:"Y-m-d" %}Blocked by {{ name }} on {{ date }}.{% endblocktrans %}{% else %}{% blocktrans with date=access_block.created_at|date:"Y-m-d" %}Blocked on {{ date }}.{% endblocktrans %}{% endif %}
+            {% if access_block.ended_by %}{% blocktrans with name=access_block.ended_by.get_display_name date=access_block.ended_at|date:"Y-m-d" %}Lifted by {{ name }} on {{ date }}.{% endblocktrans %}{% else %}{% trans "No longer active." %}{% endif %}</small></p>
+            {% if access_block.end_reason %}<p style="overflow-wrap: anywhere;">{% trans "Reason for lifting the block" %}: {{ access_block.end_reason|linebreaksbr }}</p>{% endif %}
+        </article>
+        {% endfor %}
+    </details>
+</section>
+{% endif %}
+{% endblock %}

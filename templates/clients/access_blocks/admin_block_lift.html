@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Lift block" %}{% endblock %}
+
+{% block content %}
+<h1>{% blocktrans with name=access_block.user.get_display_name %}Lift the block on {{ name }}{% endblocktrans %}</h1>
+<dl class="info-grid-compact">
+    <div class="info-field">
+        <dt>{% trans "Record ID" %}</dt>
+        <dd>{% if access_block.client_file.record_id %}{{ access_block.client_file.record_id }}{% else %}#{{ access_block.client_file_id }}{% endif %}</dd>
+    </div>
+    <div class="info-field">
+        <dt>{% trans "Blocked by" %}</dt>
+        <dd>{{ access_block.created_by.get_display_name|default:"—" }}, {{ access_block.created_at|date:"Y-m-d" }}</dd>
+    </div>
+</dl>
+<p>{% trans "Before you lift a block, ask the person who made it, or a manager of the program, why it is there. It may protect someone's safety." %}</p>
+
+<form method="post">
+    {% csrf_token %}
+    {% include "includes/_form_errors.html" %}
+    {% include "includes/_form_field.html" with field=form.reason %}
+    <button type="submit">{% trans "Lift block" %}</button>
+    <a href="{% url 'access_block_admin_list' %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
+</form>
+{% endblock %}
