@@ -23,7 +23,7 @@ from apps.programs.access import (
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_STAFF
 from apps.auth_app.decorators import requires_permission, requires_permission_global
 
-from .forms import CommunicationLogForm, PersonalNoteForm, QuickLogForm, SendEmailForm, StaffMessageForm
+from .forms import CommunicationLogForm, PersonalNoteForm, QuickLogForm, StaffMessageForm
 from .models import Communication
 
 
@@ -52,88 +52,6 @@ def communication_log(request, client_id):
     """Deprecated: manual contact logging has moved to Quick Notes."""
     messages.info(request, _("Contact logging has moved to Quick Notes."))
     return redirect("notes:quick_note_create", client_id=client_id)
-
-
-# ---------------------------------------------------------------------------
-# Compose Email — staff sends a free-form email to a participant
-# ---------------------------------------------------------------------------
-
-@login_required
-@requires_permission("communication.log", _get_program_from_client)
-def compose_email(request, client_id):
-    """Compose and send a free-form email to a participant.
-
-    GET: Show compose form (or explanation if email can't be sent).
-    POST action=preview: Show preview of the message.
-    POST action=send: Send the email and log it.
-    """
-    client = get_client_or_403(request, client_id)
-    if client is None:
-        return HttpResponseForbidden(_("You do not have access to this client."))
-
-    from .services import can_send, send_staff_email
-
-    allowed, reason = can_send(client, "email")
-
-    # Mask email for display
-    masked_email = ""
-    if client.has_email:
-        email_addr = client.email
-        if email_addr and "@" in email_addr:
-            local, domain = email_addr.split("@", 1)
-            masked_email = f"{local[:2]}***@{domain}"
-        elif email_addr:
-            masked_email = "***"
-
-    action = request.POST.get("action", "")
-
-    if request.method == "POST" and action == "send":
-        form = SendEmailForm(request.POST)
-        if form.is_valid() and allowed:
-            success, error = send_staff_email(
-                client_file=client,
-                subject=form.cleaned_data["subject"],
-                body_text=form.cleaned_data["message"],
-                logged_by=request.user,
-                author_program=get_working_program(request, client, "communication.log"),
-                request=request,
-            )
-            if success:
-                messages.success(request, _("Email sent successfully."))
-                return redirect("clients:client_detail", client_id=client.pk)
-            else:
-                messages.error(request, error)
-                return render(request, "communications/compose_email.html", {
-                    "client": client,
-                    "form": form,
-                    "allowed": allowed,
-                    "reason": reason,
-                    "masked_email": masked_email,
-                    "preview": True,
-                })
-
-    elif request.method == "POST" and action == "preview":
-        form = SendEmailForm(request.POST)
-        if form.is_valid():
-            return render(request, "communications/compose_email.html", {
-                "client": client,
-                "form": form,
-                "allowed": allowed,
-                "reason": reason,
-                "masked_email": masked_email,
-                "preview": True,
-            })
-    else:
-        form = SendEmailForm()
-
-    return render(request, "communications/compose_email.html", {
-        "client": client,
-        "form": form,
-        "allowed": allowed,
-        "reason": reason,
-        "masked_email": masked_email,
-        "preview": False,
-    })
 
 
 def _get_program_from_event(request, event_id, **kwargs):

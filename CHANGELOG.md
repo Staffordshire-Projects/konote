@@ -47,6 +47,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Writing emails and the draft report template removed**
+- Staff no longer write emails to participants inside KoNote. They use the agency's own email and log the contact. Appointment reminders by email and text stay.
+- The draft "Program Outcome Report Template" is gone. The Standard Report covers the same content for the reports each funder needs. Old bookmarks lead to it.
+
 **Survey automation and scoring removed, survey access corrected**
 - Surveys no longer assign themselves, add up scores, or show and hide sections. Staff assign each survey. For a scored tool, record an assessment on the participant's file. A section that used to appear only after a certain answer now always appears: check the required questions in it.
 - Surveys on a participant's file follow the same rules as notes: front desk staff and executives cannot open them, and only the participant's own staff can dismiss one.

@@ -17,7 +17,6 @@
         {% has_permission "client.edit" as can_edit_client %}
         {% has_permission "client.transfer" as can_transfer_client %}
         {% has_permission "metric.view_individual" as can_view_metrics %}
-        {% has_permission "communication.log" as can_log_comm %}
         {% has_permission "meeting.create" as can_create_meeting %}
         {% if not is_receptionist and document_storage.is_configured and document_folder_url %}
         <a href="{{ document_folder_url }}" role="button" class="outline secondary" target="_blank" rel="noopener noreferrer" aria-label="{% if document_storage.provider == 'google_drive' %}{% trans 'Search documents for' %}{% else %}{% trans 'Open documents folder for' %}{% endif %} {{ client.display_name }} {{ client.last_name }}">{% trans "Documents" %}</a>
@@ -40,11 +39,8 @@
                 {% if can_create_meeting %}
                 <li role="none"><a role="menuitem" href="{% url 'events:meeting_create' client_id=client.pk %}">{% trans "Schedule Meeting" %}</a></li>
                 {% endif %}
-                {% if can_log_comm or can_view_metrics or user_role == "program_manager" %}
+                {% if can_view_metrics or user_role == "program_manager" %}
                 <li class="dropdown-divider" role="separator"></li>
-                {% endif %}
-                {% if can_log_comm %}
-                <li role="none"><a role="menuitem" href="{% url 'communications:compose_email' client_id=client.pk %}">{% trans "Send Email" %}</a></li>
                 {% endif %}
                 {% if can_view_metrics %}
                 <li role="none"><a role="menuitem" href="{% url 'reports:client_progress_pdf' client_id=client.pk %}" class="actions-confirm" data-confirm-message="{% trans 'Export PDF for' %} {{ client.display_name }} {{ client.last_name }}? {% trans 'This file will contain personal information.' %}">{% trans "Export PDF" %}</a></li>

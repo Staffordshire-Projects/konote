@@ -105,7 +105,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 ### Communications & Messaging
 - Log phone calls, emails, SMS, and in-person contacts on the client timeline
 - Quick-log buttons for common interactions
-- **Send SMS and email** — compose and send messages to participants with consent tracking (Twilio for SMS, SMTP for email)
+- **Appointment reminders by SMS and email**, with consent tracking (Twilio for SMS, SMTP for email)
 - Appointment reminder previews before sending, with CASL-required unsubscribe links
 - Staff-to-staff messaging about participants with unread badges and My Messages dashboard
 - Safety-first mode — block all outbound messages when clients may be in unsafe situations

@@ -45,10 +45,10 @@
     <article style="{% if staff_messaging_enabled %}border-color: var(--kn-primary, #3b82f6); border-width: 2px;{% endif %}">
         <label style="cursor: pointer;">
             {{ form.staff_messaging_enabled }}
-            <strong>{% trans "Staff-sent messages" %}</strong>
+            <strong>{% trans "Reminders sent by staff" %}</strong>
         </label>
         <p class="secondary" style="font-size: 0.875rem;">
-            {% trans "Staff can compose and send individual messages to participants from within KoNote. Every message requires a person to review and click send." %}
+            {% trans "Staff can send an appointment reminder from a meeting. They see the message first and choose to send it." %}
         </p>
         {% if not email_configured and not sms_configured %}
         <p style="font-size: 0.8125rem; color: var(--kn-danger-fg);">

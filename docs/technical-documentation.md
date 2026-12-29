@@ -305,7 +305,6 @@ does not connect as `audit_reader`.
 **Key Views:**
 - `quick_log` — Deprecated redirect; contact logging has moved to Quick Notes
 - `communication_log` — Deprecated redirect; contact logging has moved to Quick Notes
-- `compose_email` — Compose and send a free-form email to a participant (with preview step)
 - `send_reminder_preview` — Preview and send meeting reminder (SMS or email) with personal note
 - `email_unsubscribe` — Public token-based consent withdrawal (no login required)
 - `leave_message` — Leave a staff-to-staff message about a participant
@@ -956,7 +955,7 @@ MIDDLEWARE = [
 /reports/insights/                                  GET         Program outcome insights
 /reports/client/<id>/insights/                      GET         Client insights partial
 /reports/export/                                    GET, POST   Metric CSV export
-/reports/funder-report/                             GET, POST   Funder report export
+/reports/generate/                                  GET, POST   Standard Report
 /reports/client/<id>/analysis/                      GET         Client analysis charts
 /reports/client/<id>/pdf/                           GET         Client progress PDF
 /reports/client/<id>/export/                        GET         Client data export
@@ -971,7 +970,6 @@ MIDDLEWARE = [
 ```
 /communications/client/<id>/quick-log/                          GET         Quick-log (deprecated, redirects)
 /communications/client/<id>/log/                                GET         Full log (deprecated, redirects)
-/communications/client/<id>/compose-email/                      GET, POST   Compose and send email
 /communications/client/<id>/meeting/<event_id>/send-reminder/   GET, POST   Send meeting reminder
 /communications/unsubscribe/<token>/                            GET, POST   Unsubscribe (public)
 /communications/my-messages/                                    GET         Staff message dashboard

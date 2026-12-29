@@ -554,14 +554,6 @@ class ReportsFrenchTest(FrenchJourneyBaseTest):
         self.assertContains(resp, "Rapport sur les r\u00e9sultats du programme")
         self.assertContains(resp, "Cr\u00e9er un rapport")  # "Build a Report" button
 
-    def test_funder_report_form_in_french(self):
-        """Funder report form renders in French."""
-        self._login_admin_fr()
-        resp = self.http.get("/reports/funder-report/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Mod\u00e8le de rapport sur les r\u00e9sultats du programme")
-        self.assertContains(resp, "G\u00e9n\u00e9rer l'aper\u00e7u")
-
     def test_analysis_tab_in_french(self):
         """Client analysis tab shows French labels."""
         self._login_staff_fr()

@@ -51,7 +51,7 @@ KoNote is modular — you enable only the features your agency needs and disable
    - No → disable if consent is managed outside the system
    - Default: On
 
-10. **Do you want to send email reminders or messages to participants?**
+10. **Do you want to send email reminders to participants?**
     - Yes → enable "Email Messaging" (requires SMTP configuration — your IT contact will need to provide email server details)
     - No → disable if you contact participants outside the system
     - Default: Off

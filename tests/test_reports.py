@@ -1465,72 +1465,6 @@ class FormatNumberTests(TestCase):
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class FunderReportFormTests(TestCase):
-    """Tests for the FunderReportForm class."""
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.program = Program.objects.create(name="Test Program", status="active")
-
-    def test_form_has_required_fields(self):
-        """Funder report form should have program, fiscal_year, and format fields."""
-        from apps.reports.forms import FunderReportForm
-        form = FunderReportForm()
-        self.assertIn("program", form.fields)
-        self.assertIn("fiscal_year", form.fields)
-        self.assertIn("format", form.fields)
-
-    def test_form_fiscal_year_is_required(self):
-        """Funder report form should require fiscal year (unlike regular export form)."""
-        from apps.reports.forms import FunderReportForm
-        form = FunderReportForm(data={
-            "program": self.program.pk,
-            "format": "csv",
-        })
-        self.assertFalse(form.is_valid())
-        self.assertIn("fiscal_year", form.errors)
-
-    def test_form_valid_with_all_fields(self):
-        """Funder report form should be valid with program and fiscal year."""
-        from apps.reports.forms import FunderReportForm
-        form = FunderReportForm(data={
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-
-    def test_form_populates_date_range_from_fiscal_year(self):
-        """Funder report form should populate date_from and date_to from fiscal year."""
-        from apps.reports.forms import FunderReportForm
-        form = FunderReportForm(data={
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["date_from"], date(2025, 4, 1))
-        self.assertEqual(form.cleaned_data["date_to"], date(2026, 3, 31))
-
-    def test_form_generates_fiscal_year_label(self):
-        """Funder report form should generate fiscal year label."""
-        from apps.reports.forms import FunderReportForm
-        form = FunderReportForm(data={
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["fiscal_year_label"], "FY 2025-26")
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class GenerateFunderReportDataTests(TestCase):
     """Tests for the generate_funder_report_data function."""
 
@@ -1719,355 +1653,6 @@ class GenerateFunderReportCSVRowsTests(TestCase):
         self.assertIn("Test Org", flat_text)
         self.assertIn("Test Program", flat_text)
         self.assertIn("75.0%", flat_text)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class FunderReportViewTests(TestCase):
-    """Tests for the Funder report view."""
-
-    databases = ["default", "audit"]
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.client = Client()
-        self.admin = User.objects.create_user(
-            username="admin", password="testpass123", is_admin=True
-        )
-        self.staff = User.objects.create_user(
-            username="staff", password="testpass123", is_admin=False
-        )
-        self.program = Program.objects.create(name="Test Program", status="active")
-        self.program_two = Program.objects.create(name="Second Program", status="active")
-
-    def _seed_template_report(self):
-        from apps.reports.models import Partner, ReportTemplate
-
-        client_file = ClientFile.objects.create()
-        client_file.first_name = "Test"
-        client_file.last_name = "Participant"
-        client_file.save()
-        ClientProgramEnrolment.objects.create(
-            client_file=client_file,
-            program=self.program,
-            status="active",
-        )
-        metric = MetricDefinition.objects.create(
-            name="Housing Stability",
-            definition="Housing stability scale",
-        )
-        # Create a report template
-        partner = Partner.objects.create(
-            name="Test Partner", partner_type="funder", is_active=True,
-        )
-        partner.programs.add(self.program)
-        self.report_template = ReportTemplate.objects.create(
-            partner=partner,
-            name="Test Template",
-            created_by=self.admin,
-        )
-        section = PlanSection.objects.create(client_file=client_file, program=self.program)
-        target = PlanTarget(plan_section=section, client_file=client_file)
-        target.name = "Stable housing"
-        target.save()
-        PlanTargetMetric.objects.create(plan_target=target, metric_def=metric)
-        note = ProgressNote.objects.create(
-            client_file=client_file,
-            note_type="quick",
-            author=self.admin,
-            author_program=self.program,
-            status="default",
-            backdate=timezone.now(),
-        )
-        note.notes_text = "Follow-up"
-        note.save()
-        note_target = ProgressNoteTarget.objects.create(
-            progress_note=note,
-            plan_target=target,
-        )
-        MetricValue.objects.create(
-            progress_note_target=note_target,
-            metric_def=metric,
-            value="3",
-        )
-
-    def test_admin_can_access_funder_report_form(self):
-        """Admin users should be able to access the Funder report form."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/funder-report/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Program Outcome Report Template")
-        self.assertContains(
-            resp,
-            "Client records are counted, but no personal identifiers are included",
-        )
-
-    def test_nonadmin_cannot_access_funder_report(self):
-        """Non-admin users should not be able to access Funder report."""
-        self.client.login(username="staff", password="testpass123")
-        resp = self.client.get("/reports/funder-report/")
-        self.assertEqual(resp.status_code, 403)
-
-    def test_funder_report_form_displays_program_dropdown(self):
-        """Funder report form should display program dropdown."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/funder-report/")
-        self.assertContains(resp, "Program")
-        self.assertContains(resp, "Test Program")
-
-    def test_funder_report_form_displays_fiscal_year_dropdown(self):
-        """Funder report form should display fiscal year dropdown."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/funder-report/")
-        self.assertContains(resp, "Fiscal Year")
-
-    def test_funder_report_form_shows_template_preview_details(self):
-        """Authorized users should see read-only reporting template preview details."""
-        from apps.reports.models import DemographicBreakdown, Partner, ReportTemplate
-
-        partner = Partner.objects.create(
-            name="Canadian Community Foundation",
-            partner_type="funder",
-        )
-        partner.programs.add(self.program)
-        template = ReportTemplate.objects.create(
-            name="Canadian Community Foundation — Quarterly Outcomes",
-            description="Matches the demographic breakdown required by the Canadian Community Foundation.",
-            partner=partner,
-        )
-        DemographicBreakdown.objects.create(
-            report_template=template,
-            label="Age Group",
-            source_type="age",
-            bins_json=[
-                {"min": 0, "max": 12, "label": "Child (0-12)"},
-                {"min": 13, "max": 17, "label": "Youth (13-17)"},
-            ],
-            sort_order=0,
-        )
-
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/funder-report/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "template-preview")
-        self.assertContains(resp, "Canadian Community Foundation")
-        self.assertContains(resp, "Child (0-12)")
-        self.assertContains(resp, "Demographic breakdowns in this template:")
-
-    def _get_download_content(self, download_resp):
-        """Read content from a download response (streaming or regular)."""
-        if hasattr(download_resp, "streaming_content"):
-            return b"".join(download_resp.streaming_content).decode("utf-8")
-        return download_resp.content.decode("utf-8")
-
-    def _submit_funder_report_through_approval(self, form_data, agency_notes=""):
-        """Submit form → follow redirect to preview → POST approve.
-
-        Returns the approve response (the confirmation page).
-        """
-        resp = self.client.post("/reports/funder-report/", form_data)
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(resp["Location"], "/reports/funder-report/preview/")
-
-        # Verify preview page loads
-        preview_resp = self.client.get("/reports/funder-report/preview/")
-        self.assertEqual(preview_resp.status_code, 200)
-
-        # Approve
-        approve_resp = self.client.post("/reports/funder-report/approve/", {
-            "agency_notes": agency_notes,
-        })
-        return approve_resp
-
-    def test_funder_report_form_redirects_to_preview(self):
-        """POST to funder report form should redirect to preview (RPT-APPROVE1)."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.post("/reports/funder-report/", {
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(resp["Location"], "/reports/funder-report/preview/")
-
-    def test_funder_report_preview_shows_summary(self):
-        """Preview page should show report summary and agency notes textarea."""
-        self.client.login(username="admin", password="testpass123")
-        self.client.post("/reports/funder-report/", {
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        resp = self.client.get("/reports/funder-report/preview/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Review Report Before Approving")
-        self.assertContains(resp, "Test Program")
-        self.assertContains(resp, "Agency Notes")
-        self.assertContains(resp, "Approve and Export")
-
-    def test_funder_report_preview_requires_session(self):
-        """Preview page without session data should redirect to form."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/funder-report/preview/")
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(resp["Location"], "/reports/funder-report/")
-
-    def test_funder_report_approve_with_notes(self):
-        """Approve with agency notes populates SecureExportLink fields."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self._submit_funder_report_through_approval(
-            {
-                "program": self.program.pk,
-                "fiscal_year": "2025",
-                "format": "csv",
-                "recipient": "self",
-                "recipient_reason": "Test export",
-            },
-            agency_notes="Q1 figures include a legal settlement.",
-        )
-        self.assertEqual(resp.status_code, 200)
-        link = SecureExportLink.objects.latest("created_at")
-        self.assertEqual(link.agency_notes, "Q1 figures include a legal settlement.")
-        self.assertEqual(link.approved_by, self.admin)
-        self.assertIsNotNone(link.approved_at)
-
-    def test_funder_report_approve_without_notes(self):
-        """Approve without notes should work (notes are optional)."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self._submit_funder_report_through_approval(
-            {
-                "program": self.program.pk,
-                "fiscal_year": "2025",
-                "format": "csv",
-                "recipient": "self",
-                "recipient_reason": "Test export",
-            },
-        )
-        self.assertEqual(resp.status_code, 200)
-        link = SecureExportLink.objects.latest("created_at")
-        self.assertEqual(link.agency_notes, "")
-        self.assertIsNotNone(link.approved_at)
-
-    def test_funder_report_approve_includes_notes_in_csv(self):
-        """Agency notes should appear in the CSV export."""
-        self.client.login(username="admin", password="testpass123")
-        self._submit_funder_report_through_approval(
-            {
-                "program": self.program.pk,
-                "fiscal_year": "2025",
-                "format": "csv",
-                "recipient": "self",
-                "recipient_reason": "Test export",
-            },
-            agency_notes="Special note for funders.",
-        )
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-        content = self._get_download_content(download_resp)
-        self.assertIn("AGENCY NOTES", content)
-        self.assertIn("Special note for funders.", content)
-
-    def test_funder_report_csv_download(self):
-        """Funder report should create a secure link, and following it returns CSV."""
-        self.client.login(username="admin", password="testpass123")
-        self._submit_funder_report_through_approval({
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-        self.assertIn("attachment", download_resp["Content-Disposition"])
-        self.assertIn("Reporting_Template_Report", download_resp["Content-Disposition"])
-        self.assertIn("FY_2025-26", download_resp["Content-Disposition"])
-
-    def test_funder_report_csv_content(self):
-        """Funder report CSV export should contain expected sections via secure link."""
-        self.client.login(username="admin", password="testpass123")
-        self._submit_funder_report_through_approval({
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-        content = self._get_download_content(download_resp)
-        self.assertIn("PROGRAM OUTCOME REPORT TEMPLATE", content)
-        self.assertIn("Test Program", content)
-        self.assertIn("SERVICE STATISTICS", content)
-        self.assertIn("AGE DEMOGRAPHICS", content)
-
-    def test_funder_report_csv_export_with_template(self):
-        """A report that uses a report template exports without error."""
-        self._seed_template_report()
-        self.client.login(username="admin", password="testpass123")
-        resp = self._submit_funder_report_through_approval(
-            {
-                "program": self.program.pk,
-                "fiscal_year": "2025",
-                "format": "csv",
-                "report_template": self.report_template.pk,
-                "recipient": "self",
-                "recipient_reason": "Template export",
-            },
-        )
-        self.assertEqual(resp.status_code, 200)
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-        self.assertEqual(download_resp.status_code, 200)
-
-    def test_funder_report_all_programs_html_export(self):
-        """All-programs mode with HTML format produces styled HTML, not CSV."""
-        self.client.login(username="admin", password="testpass123")
-        self._submit_funder_report_through_approval(
-            {
-                "program": "__all__",
-                "fiscal_year": "2025",
-                "format": "html",
-                "recipient": "self",
-                "recipient_reason": "Test export",
-            },
-        )
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-        content = self._get_download_content(download_resp)
-        # Verify styled HTML output, not CSV
-        self.assertIn("stat-box", content)
-        self.assertIn("Organisation Summary", content)
-        self.assertNotIn("# All Programs", content)  # CSV header marker
-        self.assertIn(".html", download_resp["Content-Disposition"])
-
-    def test_funder_report_all_programs_pdf_rejected(self):
-        """All-programs mode with PDF format should be rejected by form validation."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.post("/reports/funder-report/", {
-            "program": "__all__",
-            "fiscal_year": "2025",
-            "format": "pdf",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        # Should return the form with an error, not redirect to preview
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(
-            "PDF export is not available for All Programs. Please select CSV or HTML.",
-            resp.context["form"].errors["format"],
-        )
-
-    def test_legacy_funder_url_redirects(self):
-        """QA-R8-UX11: /reports/funder/ should 301 redirect to /reports/funder-report/."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/funder/")
-        self.assertEqual(resp.status_code, 301)
-        self.assertEqual(resp["Location"], "/reports/funder-report/")
-
 
 
 class AggregateAllProgramsTotalsTest(TestCase):
@@ -2827,53 +2412,50 @@ class DemoRealExportSeparationTests(TestCase):
         # Demo admin must NOT see real client's record ID
         self.assertNotIn("REAL-001", content)
 
-    def _submit_funder_through_approval(self, form_data):
-        """Submit funder report form → preview → approve. Returns approve response."""
-        resp = self.client.post("/reports/funder-report/", form_data)
-        self.assertEqual(resp.status_code, 302)
-        self.client.get("/reports/funder-report/preview/")
-        return self.client.post("/reports/funder-report/approve/", {"agency_notes": ""})
+    def _standard_report_total(self, username):
+        """Download a Standard Report and return its count of people served."""
+        from apps.reports.models import Partner, ReportTemplate
 
-    def test_demo_admin_funder_report_only_shows_demo_clients(self):
-        """
-        Demo admin Funder report should only count demo client data (EXP0c).
-        """
-        self.client.login(username="demo_admin", password="testpass123")
-        self._submit_funder_through_approval({
-            "program": self.program.pk,
-            "fiscal_year": "2025",
+        partner = Partner.objects.create(name="Test Partner", partner_type="funder")
+        partner.programs.add(self.program)
+        template = ReportTemplate.objects.create(
+            partner=partner, name="Annual", period_type="custom", output_format="mixed",
+        )
+        # Different totals, both large enough not to be hidden as small numbers.
+        for is_demo, extra in ((True, 11), (False, 16)):
+            for i in range(extra):
+                person = ClientFile.objects.create(
+                    record_id=f"{is_demo}-{i}", status="active", is_demo=is_demo,
+                )
+                ClientProgramEnrolment.objects.create(
+                    client_file=person, program=self.program, status="active",
+                )
+                ProgressNote.objects.create(
+                    client_file=person, note_type="quick", author=self.real_admin,
+                    author_program=self.program, status="default",
+                )
+        self.client.login(username=username, password="testpass123")
+        resp = self.client.post("/reports/generate/", {
+            "report_template": template.pk,
+            "date_from": "2020-01-01",
+            "date_to": "2030-12-31",
             "format": "csv",
             "recipient": "self",
             "recipient_reason": "Test export",
         })
+        self.assertEqual(resp.status_code, 200)
         link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
+        content = self._get_download_content(
+            self.client.get(f"/reports/download/{link.id}/"))
+        row = [r for r in content.splitlines() if "Total Individuals Served" in r]
+        self.assertEqual(len(row), 1, content)
+        return row[0].split(",")[1]
 
-        # The Funder report counts individuals served - should only count demo clients
-        content = self._get_download_content(download_resp)
+    def test_demo_admin_standard_report_counts_only_demo_participants(self):
+        self.assertEqual(self._standard_report_total("demo_admin"), "12")
 
-        # We have 1 demo client enrolled, so max individuals served should be 1 or 0
-        # (depending on whether they have notes in the fiscal year period)
-        # The key is that it shouldn't be 2 (which would mean real client is included)
-        self.assertIn("Test Program", content)
-
-    def test_real_admin_funder_report_only_shows_real_clients(self):
-        """
-        Real admin Funder report should only count real client data (EXP0c).
-        """
-        self.client.login(username="real_admin", password="testpass123")
-        self._submit_funder_through_approval({
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-
-        content = self._get_download_content(download_resp)
-        self.assertIn("Test Program", content)
+    def test_real_admin_standard_report_counts_only_real_participants(self):
+        self.assertEqual(self._standard_report_total("real_admin"), "17")
 
 
 # =============================================================================
@@ -2989,37 +2571,6 @@ class ExportWarningDialogTests(TestCase):
         self.assertTrue(SecureExportLink.objects.exists())
 
     # -----------------------------------------------------------------
-    # Recipient Required — Funder Report (/reports/funder-report/)
-    # -----------------------------------------------------------------
-
-    def test_funder_report_post_without_recipient_is_invalid(self):
-        """POST to /reports/funder-report/ without recipient should fail validation."""
-        resp = self.client.post("/reports/funder-report/", {
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            # No recipient field
-        })
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn("recipient", resp.context["form"].errors)
-
-    def test_funder_report_post_with_recipient_proceeds(self):
-        """POST to /reports/funder-report/ with recipient should redirect to preview."""
-        resp = self.client.post("/reports/funder-report/", {
-            "program": self.program.pk,
-            "fiscal_year": "2025",
-            "format": "csv",
-            "recipient": "funder",
-            "recipient_reason": "Test export",
-        })
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(resp["Location"], "/reports/funder-report/preview/")
-        # Complete the approval flow to create the export
-        self.client.get("/reports/funder-report/preview/")
-        self.client.post("/reports/funder-report/approve/", {"agency_notes": ""})
-        self.assertTrue(SecureExportLink.objects.exists())
-
-    # -----------------------------------------------------------------
     # PII Warnings Display
     # -----------------------------------------------------------------
 
@@ -3028,13 +2579,6 @@ class ExportWarningDialogTests(TestCase):
         resp = self.client.get("/reports/export/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "personal information")
-
-    def test_funder_report_get_shows_draft_template_notice(self):
-        """GET to /reports/funder-report/ should display a Draft Template notice."""
-        resp = self.client.get("/reports/funder-report/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Draft Template")
-
 
 # =================================================================
 # Individual Client Export — PIPEDA Data Portability (EXP2x-aa)

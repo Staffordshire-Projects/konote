@@ -185,9 +185,9 @@
         <p>{% trans "Configure appointment reminders, message templates, and channel settings." %}</p>
         <p class="settings-indicator">
             {% if staff_messaging_enabled and automated_reminders_enabled %}
-                {% trans "Staff messages + automated reminders" %}
+                {% trans "Reminders sent by staff and automatically" %}
             {% elif staff_messaging_enabled %}
-                {% trans "Staff-sent messages enabled" %}
+                {% trans "Reminders sent by staff" %}
             {% elif automated_reminders_enabled %}
                 {% trans "Automated reminders enabled" %}
             {% else %}

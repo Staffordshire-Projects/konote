@@ -271,8 +271,8 @@ class MetricsExportPermissionTest(TestCase):
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class FunderReportPermissionTest(TestCase):
-    """Test funder_report_form view permissions for different roles."""
+class StandardReportPermissionTest(TestCase):
+    """Who can open the Standard Report."""
 
     def setUp(self):
         enc_module._fernet = None
@@ -303,24 +303,24 @@ class FunderReportPermissionTest(TestCase):
             user=self.exec_user, program=self.program_a, role=ROLE_EXECUTIVE
         )
 
-    def test_admin_can_access_funder_report(self):
+    def test_admin_can_access_standard_report(self):
         self.http_client.login(username="admin", password="testpass123")
-        resp = self.http_client.get("/reports/funder-report/")
+        resp = self.http_client.get("/reports/generate/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_pm_can_access_funder_report(self):
+    def test_pm_can_access_standard_report(self):
         self.http_client.login(username="pm", password="testpass123")
-        resp = self.http_client.get("/reports/funder-report/")
+        resp = self.http_client.get("/reports/generate/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_staff_gets_403_on_funder_report(self):
+    def test_staff_gets_403_on_standard_report(self):
         self.http_client.login(username="staff", password="testpass123")
-        resp = self.http_client.get("/reports/funder-report/")
+        resp = self.http_client.get("/reports/generate/")
         self.assertEqual(resp.status_code, 403)
 
-    def test_executive_can_access_funder_report(self):
+    def test_executive_can_access_standard_report(self):
         self.http_client.login(username="exec", password="testpass123")
-        resp = self.http_client.get("/reports/funder-report/")
+        resp = self.http_client.get("/reports/generate/")
         self.assertEqual(resp.status_code, 200)
 
 

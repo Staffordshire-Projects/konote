@@ -864,23 +864,6 @@ class AllProgramsFormChoicesTest(TestCase):
         choice_values = [v for v, _label in form.fields["program"].choices]
         self.assertNotIn(MetricExportForm.ALL_PROGRAMS_VALUE, choice_values)
 
-    def test_funder_form_all_programs_shown_for_multi_program_user(self):
-        """FunderReportForm also shows 'All Programs' for multi-program users."""
-        from apps.reports.forms import FunderReportForm
-
-        form = FunderReportForm(user=self.user)
-        choice_values = [v for v, _label in form.fields["program"].choices]
-        self.assertIn(FunderReportForm.ALL_PROGRAMS_VALUE, choice_values)
-
-    def test_funder_form_all_programs_hidden_for_single_program_user(self):
-        """FunderReportForm hides 'All Programs' for single-program users."""
-        from apps.reports.forms import FunderReportForm
-
-        form = FunderReportForm(user=self.single_user)
-        choice_values = [v for v, _label in form.fields["program"].choices]
-        self.assertNotIn(FunderReportForm.ALL_PROGRAMS_VALUE, choice_values)
-
-
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class AllProgramsCleanProgramTest(TestCase):
     """clean_program() must handle the sentinel, empty, valid, and invalid values."""
@@ -1012,94 +995,6 @@ class AllProgramsCleanProgramTest(TestCase):
         )
         self.assertFalse(form.is_valid())
         self.assertIn("program", form.errors)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class AllProgramsFunderFormCleanTest(TestCase):
-    """FunderReportForm clean_program() and clean() with All Programs."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        import konote.encryption as enc_module
-        enc_module._fernet = None
-
-        from apps.auth_app.models import User
-        from apps.programs.models import Program, UserProgramRole
-        from apps.reports.models import Partner, ReportTemplate
-
-        self.user = User.objects.create_user(
-            username="funder_pm", password="pass", display_name="Funder PM"
-        )
-        self.program_a = Program.objects.create(name="Housing")
-        self.program_b = Program.objects.create(name="Employment")
-        UserProgramRole.objects.create(
-            user=self.user, program=self.program_a, role=ROLE_PROGRAM_MANAGER, status="active"
-        )
-        UserProgramRole.objects.create(
-            user=self.user, program=self.program_b, role=ROLE_PROGRAM_MANAGER, status="active"
-        )
-        # Create a report template linked to program A
-        partner = Partner.objects.create(name="Test Funder", partner_type="funder")
-        partner.programs.add(self.program_a)
-        self.template = ReportTemplate.objects.create(
-            partner=partner, name="Annual Report",
-        )
-
-    def tearDown(self):
-        import konote.encryption as enc_module
-        enc_module._fernet = None
-
-    def test_all_programs_sentinel_returns_none(self):
-        """FunderReportForm with '__all__' returns None and is_all_programs is True."""
-        from apps.reports.forms import FunderReportForm
-
-        form = FunderReportForm(
-            data={
-                "program": FunderReportForm.ALL_PROGRAMS_VALUE,
-                "fiscal_year": "2025",
-                "format": "csv",
-                "recipient": "Test Recipient",
-                "recipient_reason": "Testing",
-            },
-            user=self.user,
-        )
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertIsNone(form.cleaned_data["program"])
-        self.assertTrue(form.is_all_programs)
-
-    def test_all_programs_skips_template_program_validation(self):
-        """With All Programs, template-program cross-validation is skipped.
-
-        Normally FunderReportForm.clean() checks that a selected template is
-        linked to the selected program. With All Programs (program=None),
-        this check should be skipped — templates apply across all.
-        """
-        from apps.reports.forms import FunderReportForm
-
-        form = FunderReportForm(
-            data={
-                "program": FunderReportForm.ALL_PROGRAMS_VALUE,
-                "fiscal_year": "2025",
-                "format": "csv",
-                "report_template": str(self.template.pk),
-                "recipient": "Test Recipient",
-                "recipient_reason": "Testing",
-            },
-            user=self.user,
-        )
-        self.assertTrue(form.is_valid(), form.errors)
-
-    def test_is_all_programs_false_before_validation(self):
-        """is_all_programs returns False before is_valid() is called."""
-        from apps.reports.forms import FunderReportForm
-
-        form = FunderReportForm(
-            data={"program": FunderReportForm.ALL_PROGRAMS_VALUE},
-            user=self.user,
-        )
-        # Before calling is_valid(), cleaned_data doesn't exist
-        self.assertFalse(form.is_all_programs)
 
 
 class MergeAchievementSummariesTest(SimpleTestCase):
