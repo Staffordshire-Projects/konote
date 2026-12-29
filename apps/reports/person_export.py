@@ -149,11 +149,10 @@ def _always(client, user, programs):
         [("name", _("Program")), ("status", _("Status")), ("enrolled", _("Enrolled")),
          ("unenrolled", _("Unenrolled")), ("worker", _("Assigned worker")),
          ("referral_source", _("Referral source")), ("end_reason", _("End reason")),
-         ("status_reason", _("Reason for status")),
-         ("aggregate_reporting", _("Agreed to be counted in shared reports"))],
+         ("status_reason", _("Reason for status"))],
         [(_program(e.program), e.get_status_display(), _day(e.enrolled_at), _day(e.unenrolled_at),
           _name(e.primary_worker), _choice(e, "referral_source"), _choice(e, "end_reason"),
-          e.status_reason, e.consent_to_aggregate_reporting)
+          e.status_reason)
          for e in enrolments],
     )
 
