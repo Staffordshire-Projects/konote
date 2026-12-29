@@ -55,7 +55,6 @@ PERMISSIONS = {
         "group.edit": DENY,
         "group.manage_members": DENY,
         "group.create": DENY,
-        "group.manage_content": DENY,
         "group.view_report": DENY,
 
         "note.view": DENY,  # Enforced by @requires_permission
@@ -160,7 +159,6 @@ PERMISSIONS = {
                                          # All changes must create audit entry (PHIPA — group type reveals diagnosis).
                                          # Enforced by @requires_permission
         "group.create": PROGRAM,  # Staff can create groups in their program. Enforced by @requires_permission
-        "group.manage_content": PROGRAM,  # Milestones + outcomes for project groups. Enforced by @requires_permission
         "group.view_report": PROGRAM,  # Attendance reports for groups in their program. Enforced by @requires_permission
 
         "note.view": PROGRAM,  # Enforced by @requires_permission. Migrate from @program_role_required
@@ -269,7 +267,6 @@ PERMISSIONS = {
         "group.edit": ALLOW,  # Can configure groups
         "group.manage_members": ALLOW,  # Can add/remove members. Enforced by @requires_permission
         "group.create": ALLOW,  # Managers configure program groups. Enforced by @requires_permission
-        "group.manage_content": ALLOW,  # Managers oversee project milestones/outcomes. Enforced by @requires_permission
         "group.view_report": ALLOW,  # Attendance reports. Enforced by @requires_permission
 
         "note.view": GATED,  # Tier 3: requires AccessGrant. Tiers 1-2: relaxed to ALLOW by decorator.
@@ -382,7 +379,6 @@ PERMISSIONS = {
         "group.edit": DENY,
         "group.manage_members": DENY,
         "group.create": DENY,
-        "group.manage_content": DENY,
         "group.view_report": DENY,
 
         "note.view": DENY,  # Enforced by @requires_permission
@@ -555,7 +551,6 @@ def permission_to_plain_english(perm_key, perm_level):
         "group.edit": "Edit group configuration",
         "group.manage_members": "Add or remove group members",
         "group.create": "Create new groups",
-        "group.manage_content": "Manage project milestones and outcomes",
         "group.view_report": "View group attendance reports",
 
         "note.view": "Read progress notes",

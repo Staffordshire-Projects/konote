@@ -30,8 +30,6 @@
     "alerts": true,
     "analysis_charts": true,
     "groups": true,
-    "shift_summaries": false,
-    "client_avatar": false,
     "participant_portal": false,
     "messaging_sms": false,
     "messaging_email": true

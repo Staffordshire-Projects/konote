@@ -21,11 +21,6 @@
     <a href="{% url 'metrics:metric_export' %}" role="button" class="outline secondary">
         {% trans "Export to CSV" %}
     </a>
-    {% if is_admin %}
-    <a href="{% url 'admin_settings:plausibility_tuning' %}" role="button" class="outline secondary">
-        {% trans "Plausibility Tuning" %}
-    </a>
-    {% endif %}
 </div>
 
 {% if category_choices %}

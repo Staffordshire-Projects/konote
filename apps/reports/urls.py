@@ -45,7 +45,4 @@ urlpatterns = [
     # Sessions by Participant report (REP-SESS1)
     path("sessions/", views.session_report_form, name="session_report"),
     # Report Schedules
-    path("schedules/", oversight_views.report_schedule_list, name="schedule_list"),
-    path("schedules/create/", oversight_views.report_schedule_create, name="schedule_create"),
-    path("schedules/<int:schedule_id>/edit/", oversight_views.report_schedule_edit, name="schedule_edit"),
 ]

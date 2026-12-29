@@ -250,16 +250,28 @@ class RadioChoicesSubmitTest(TestCase):
     def tearDown(self):
         enc_module._fernet = None
 
-    def test_group_form_choices_have_values_and_create_a_group(self):
+    def test_group_form_creates_a_group_without_asking_its_type(self):
         url = reverse("groups:group_create")
-        response = self.client.get(url)
-        self.assertContains(response, 'name="group_type" value="group"')
-        self.assertContains(response, 'name="group_type" value="project"')
-        self.assertContains(response, "A recurring")
-        self.client.post(url, {"name": "Team A", "group_type": "group", "program": self.program.pk})
+        self.assertNotContains(self.client.get(url), "group_type")
+        self.client.post(url, {"name": "Team A", "program": self.program.pk})
         group = Group.objects.get(name="Team A")
         edit = self.client.get(reverse("groups:group_edit", args=[group.pk]))
-        self.assertContains(edit, 'name="group_type" value="group"')
+        self.assertContains(edit, "Team A")
+        self.assertEqual(group.group_type, "group")
+
+    def test_a_group_needs_a_program(self):
+        self.client.post(reverse("groups:group_create"), {"name": "Nobody can open this"})
+        self.assertFalse(Group.objects.exists())
+
+    def test_edit_button_only_for_those_who_can_edit(self):
+        group = Group.objects.create(name="Team B", program=self.program, group_type="group")
+        page = reverse("groups:group_detail", args=[group.pk])
+        edit = reverse("groups:group_edit", args=[group.pk])
+        self.assertContains(self.client.get(page), edit)
+        worker = User.objects.create_user(username="dw", password="testpass123", display_name="DW")
+        UserProgramRole.objects.create(user=worker, program=self.program, role="staff")
+        self.client.force_login(worker)
+        self.assertNotContains(self.client.get(page), edit)
 
     def test_no_template_uses_a_radio_attribute_django_lacks(self):
         """Django ignores unknown template names, so the page fails silently."""

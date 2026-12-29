@@ -187,6 +187,18 @@ class ImpersonationGuardTest(TestCase):
         resp = self.http_client.post(f"/manage/users/{self.demo_user.pk}/impersonate/")
         self.assertEqual(resp.status_code, 403)
 
+    @override_settings(DEMO_MODE=False)
+    def test_demo_tools_do_not_exist_on_a_live_site(self):
+        """With demo mode off, no demo page or demo sign-in can be reached."""
+        self.http_client.login(username="admin", password="testpass123")
+        for url in (
+            f"/manage/users/{self.demo_user.pk}/impersonate/",
+            "/admin/settings/demo-directory/",
+            "/admin/settings/demo-data/",
+        ):
+            self.assertEqual(self.http_client.get(url).status_code, 404, url)
+        self.assertNotContains(self.http_client.get("/admin/settings/"), "Demo Accounts")
+
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY, DEMO_MODE=True)
 class DemoAdminReadOnlyTest(TestCase):
@@ -241,7 +253,7 @@ class DemoAdminReadOnlyTest(TestCase):
         self.assertNotEqual(resp.status_code, 403)
 
     def test_all_protected_endpoints_block_demo_post(self):
-        """Parameterised: all 8 @demo_read_only endpoints return 403 on POST."""
+        """Parameterised: all @demo_read_only endpoints return 403 on POST."""
         protected_urls = [
             "/admin/settings/terminology/",
             "/admin/settings/terminology/reset/client/",
@@ -250,7 +262,6 @@ class DemoAdminReadOnlyTest(TestCase):
             "/admin/settings/instance/",
             "/admin/settings/messaging/",
             "/admin/settings/organization/",
-            "/admin/settings/backup/",
         ]
         self.http_client.login(username="demo-admin", password="testpass123")
         for url in protected_urls:

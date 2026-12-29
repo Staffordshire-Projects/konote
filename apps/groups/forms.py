@@ -1,10 +1,10 @@
-"""Group forms for session logging, membership, milestones, and outcomes."""
+"""Group forms for session logging and membership."""
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.programs.models import Program
 
-from .models import Group, GroupSession, ProjectMilestone
+from .models import Group, GroupSession
 
 
 # ---------------------------------------------------------------------------
@@ -16,7 +16,7 @@ class GroupForm(forms.ModelForm):
 
     class Meta:
         model = Group
-        fields = ["name", "group_type", "program", "description"]
+        fields = ["name", "program", "description"]
 
     def __init__(self, *args, user_program_ids=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -27,18 +27,18 @@ class GroupForm(forms.ModelForm):
         if user_program_ids is not None:
             qs = qs.filter(pk__in=user_program_ids)
         self.fields["program"].queryset = qs
-        self.fields["program"].required = False
-        self.fields["program"].empty_label = _("No program")
+        # Access to a group comes from its program: without one, nobody can open it
+        self.fields["program"].required = True
+        self.fields["program"].empty_label = _("Choose a program")
 
         # Pre-select when user has exactly one program (BUG-22)
         if not self.is_bound and qs.count() == 1:
             self.initial["program"] = qs.first().pk
 
-        # Radio buttons for group type (descriptions rendered in template)
-        self.fields["group_type"].widget = forms.RadioSelect(
-            choices=Group.GROUP_TYPE_CHOICES,
-        )
-        self.fields["group_type"].initial = "group"
+    def save(self, commit=True):
+        if not self.instance.group_type:
+            self.instance.group_type = "group"
+        return super().save(commit)
 
 
 # ---------------------------------------------------------------------------
@@ -99,43 +99,6 @@ class SessionAttendanceForm(forms.Form):
             ).strip()
             result.append((member, present, highlight))
         return result
-
-
-# ---------------------------------------------------------------------------
-# 4. ProjectMilestoneForm (ModelForm)
-# ---------------------------------------------------------------------------
-
-class ProjectMilestoneForm(forms.ModelForm):
-    """Create or edit a project milestone."""
-
-    class Meta:
-        model = ProjectMilestone
-        fields = ["title", "status", "due_date", "notes"]
-        widgets = {
-            "due_date": forms.DateInput(attrs={"type": "date"}),
-        }
-
-
-# ---------------------------------------------------------------------------
-# 5. ProjectOutcomeForm (plain Form -- description could be long)
-# ---------------------------------------------------------------------------
-
-class ProjectOutcomeForm(forms.Form):
-    """Record an outcome for a project-type group."""
-
-    outcome_date = forms.DateField(
-        widget=forms.DateInput(attrs={"type": "date"}),
-        label=_("Outcome date"),
-    )
-    description = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 3}),
-        label=_("Description"),
-    )
-    evidence = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 2}),
-        required=False,
-        label=_("Evidence"),
-    )
 
 
 # ---------------------------------------------------------------------------

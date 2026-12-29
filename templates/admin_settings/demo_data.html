@@ -15,15 +15,6 @@
 
     <div class="grid">
         <div>
-            <strong>{% trans "Demo Mode" %}</strong><br>
-            {% if demo_mode %}
-                <span class="badge badge-success">{% trans "Enabled" %}</span>
-            {% else %}
-                <span class="badge badge-secondary">{% trans "Disabled" %}</span>
-                <br><small>{% trans "Set DEMO_MODE=true in environment to enable." %}</small>
-            {% endif %}
-        </div>
-        <div>
             <strong>{% trans "Active Programs" %}</strong><br>
             {{ active_program_count }}
         </div>
@@ -56,7 +47,6 @@
 </fieldset>
 
 {# ---- Generate Demo Data ---- #}
-{% if demo_mode %}
 <fieldset>
     <legend>{% trans "Generate Demo Data" %}</legend>
     <p>
@@ -118,15 +108,6 @@
             {% trans "Clear All Demo Data" %}
         </button>
     </form>
-</fieldset>
-{% endif %}
-
-{% else %}
-{# Demo mode not enabled #}
-<fieldset>
-    <legend>{% trans "Demo Mode Required" %}</legend>
-    <p>{% trans "Demo mode must be enabled to generate or manage demo data." %}</p>
-    <p><small>{% trans "Set the DEMO_MODE=true environment variable in your deployment configuration, then restart the application." %}</small></p>
 </fieldset>
 {% endif %}
 

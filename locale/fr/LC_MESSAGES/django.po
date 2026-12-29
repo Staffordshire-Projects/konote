@@ -25438,3 +25438,15 @@ msgstr "Le nom officiel complet."
 
 msgid "The same text in French."
 msgstr "Le même texte en français."
+
+msgid "Choose a program"
+msgstr "Choisissez un programme"
+
+msgid "Groups and Circles"
+msgstr "Groupes et cercles"
+
+msgid "KoNote gives you two ways to work with multiple people:"
+msgstr "KoNote offre deux façons de travailler avec plusieurs personnes :"
+
+msgid "%(groups)s → Add"
+msgstr "%(groups)s → Ajouter"

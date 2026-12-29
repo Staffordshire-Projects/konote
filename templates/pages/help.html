@@ -22,7 +22,7 @@
             <li><a href="#plans">{{ term.plan }}s</a></li>
             <li><a href="#reports">{% trans "Analysis and Reports" %}</a></li>
             <li><a href="#insights">{% trans "Outcome Insights" %}</a></li>
-            <li><a href="#groups-circles">{% trans "Groups, Projects, and Circles" %}</a></li>
+            <li><a href="#groups-circles">{% trans "Groups and Circles" %}</a></li>
             <li><a href="#roles">{% trans "Roles" %}</a></li>
             <li><a href="#shortcuts">{% trans "Keyboard Shortcuts" %}</a></li>
             <li><a href="#troubleshooting">{% trans "Troubleshooting" %}</a></li>
@@ -344,18 +344,17 @@
         <p>{% blocktrans with client=term.client|default:"Participant" file=term.file|default:"File" %}You can also see insights for an individual {{ client }}. Open their {{ file }}, go to the Analysis tab, and scroll down to Qualitative Insights.{% endblocktrans %}</p>
     </section>
 
-    <!-- Groups, Projects, and Circles -->
+    <!-- Groups and Circles -->
     <section id="groups-circles">
-        <h2>{% trans "Groups, Projects, and Circles" %}</h2>
+        <h2>{% trans "Groups and Circles" %}</h2>
 
-        <p>{% trans "KoNote gives you three ways to work with multiple people:" %}</p>
+        <p>{% trans "KoNote gives you two ways to work with multiple people:" %}</p>
 
         <table>
             <thead>
                 <tr>
                     <th scope="col"></th>
                     <th scope="col">{% blocktrans with group=term.group|default:"Group" %}{{ group }}{% endblocktrans %}</th>
-                    <th scope="col">{% trans "Project" %}</th>
                     <th scope="col">{% blocktrans with circle=term.circle|default:"Circle" %}{{ circle }}{% endblocktrans %}</th>
                 </tr>
             </thead>
@@ -363,25 +362,21 @@
                 <tr>
                     <td><strong>{% trans "Use when" %}</strong></td>
                     <td>{% trans "You meet regularly as a group" %}</td>
-                    <td>{% trans "You're working toward a goal with a deadline" %}</td>
                     <td>{% trans "People are connected by family or caregiving" %}</td>
                 </tr>
                 <tr>
                     <td><strong>{% trans "Examples" %}</strong></td>
                     <td>{% trans "Parenting class, peer support group, drop-in program" %}</td>
-                    <td>{% trans "Community garden, fundraiser, advocacy campaign" %}</td>
                     <td>{% trans "The Garcia family, a child's care team" %}</td>
                 </tr>
                 <tr>
                     <td><strong>{% trans "You'll track" %}</strong></td>
                     <td>{% trans "Attendance, session notes, individual highlights" %}</td>
-                    <td>{% trans "Milestones, deadlines, outcomes with evidence" %}</td>
                     <td>{% trans "Relationships and who to contact first" %}</td>
                 </tr>
                 <tr>
                     <td><strong>{% trans "How to create" %}</strong></td>
-                    <td>{% blocktrans with groups=term.group_plural|default:"Groups" %}{{ groups }} → Add → choose "A recurring group"{% endblocktrans %}</td>
-                    <td>{% blocktrans with groups=term.group_plural|default:"Groups" %}{{ groups }} → Add → choose "A project"{% endblocktrans %}</td>
+                    <td>{% blocktrans with groups=term.group_plural|default:"Groups" %}{{ groups }} → Add{% endblocktrans %}</td>
                     <td>{% blocktrans with circles=term.circle_plural|default:"Circles" circle=term.circle|default:"Circle" %}{{ circles }} → New {{ circle }}{% endblocktrans %}</td>
                 </tr>
             </tbody>
@@ -390,7 +385,6 @@
         <h3>{% trans "Still not sure?" %}</h3>
         <ul>
             <li>{% trans "<em>\"Do we meet as a group?\"</em> → Create a Group" %}</li>
-            <li>{% trans "<em>\"Are we working toward a specific result?\"</em> → Create a Project" %}</li>
             <li>{% blocktrans with circle=term.circle|default:"Circle" %}<em>"Are these people connected to each other outside our agency?"</em> → Create a {{ circle }}{% endblocktrans %}</li>
         </ul>
     </section>
@@ -555,11 +549,6 @@
         </table>
         <p><strong>{% trans "Safe to experiment?" %}</strong> {% blocktrans with metrics=term.metric_plural|default:"Metrics" %}Yes. Disabling a {{ metrics }} hides it from new plans but does not delete existing data.{% endblocktrans %}</p>
 
-        <h4>{% trans "Plausibility Tuning" %}</h4>
-        <p>{% blocktrans with metric=term.metric|default:"Metric" %}When a staff member records a {{ metric }} value that seems unusual (e.g. a large jump between sessions), KoNote shows a gentle warning asking them to double-check. Plausibility tuning lets you see how often these warnings fire and whether thresholds need adjusting.{% endblocktrans %}</p>
-        <p><strong>{% trans "When to change it:" %}</strong> {% trans "If staff report too many false warnings (values that are correct but keep getting flagged), loosen the thresholds. If implausible values are slipping through unnoticed, tighten them." %}</p>
-        <p><strong>{% trans "Safe to experiment?" %}</strong> {% trans "Yes. Threshold changes only affect future warnings, not existing data." %}</p>
-
         <h4>{% trans "Note Templates" %}</h4>
         <p>{% blocktrans with notes=term.progress_note_plural|default:"Progress Notes" %}Note templates define the structure of {{ notes }} — for example, a "Standard session" template versus a "Crisis intervention" template. Each template can have different sections and prompts.{% endblocktrans %}</p>
         <p><strong>{% trans "When to change it:" %}</strong> {% trans "When you want to add a new note type (e.g. for a new programme) or adjust the prompts staff see when writing notes." %}</p>
@@ -604,7 +593,7 @@
         <p><strong>{% trans "Safe to experiment?" %}</strong> {% trans "Yes. Disabling a feature hides it from all users but preserves existing data. Re-enabling it brings everything back. A confirmation dialog warns you about any dependencies before you commit." %}</p>
 
         <h4>{% trans "Organisation Profile" %}</h4>
-        <p>{% trans "Your organisation's legal name, address, sector codes, and backup reminders. Used in reports and compliance records." %}</p>
+        <p>{% trans "Your organisation's name, mission and address." %}</p>
         <p><strong>{% trans "When to change it:" %}</strong> {% trans "During initial setup, or when your legal details change." %}</p>
         <p><strong>{% trans "Safe to experiment?" %}</strong> {% trans "Yes. All fields can be updated at any time." %}</p>
 
@@ -628,18 +617,16 @@
         <h4>{% trans "Configuration Overview" %}</h4>
         <p>{% trans "A read-only, printable summary of all your current settings in one place. Useful for onboarding new administrators or for annual reviews." %}</p>
 
-        <h4>{% trans "Config Generator" %}</h4>
-        <p>{% trans "Generates configuration files for new KoNote deployments. You likely won't need this unless you're setting up a new instance — your technical support team would use it." %}</p>
-
+        {% if demo_mode %}
         <h4>{% trans "Demo Accounts" %}</h4>
         <p>{% trans "View and manage demo users and participants. You can impersonate demo users to see what KoNote looks like from their perspective — useful for training and onboarding." %}</p>
         <p><strong>{% trans "Safe to experiment?" %}</strong> {% trans "Yes. Demo data is completely separate from real data." %}</p>
+        {% endif %}
 
         <h3>{% trans "General Tips" %}</h3>
         <ul>
             <li>{% trans "Most settings take effect immediately — you don't need to restart or redeploy anything." %}</li>
             <li>{% trans "No setting deletes data. Disabling a feature or metric hides it but keeps all existing records safe." %}</li>
-            <li>{% trans "If you're unsure about a change, try it on a demo account first (Admin → Demo Accounts → Impersonate)." %}</li>
             <li>{% trans "The Configuration Overview page is a good way to review everything before and after making changes." %}</li>
         </ul>
     </section>

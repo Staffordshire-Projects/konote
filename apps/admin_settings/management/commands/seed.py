@@ -255,10 +255,7 @@ class Command(BaseCommand):
         from apps.admin_settings.models import FeatureToggle
 
         defaults = [
-            ("shift_summaries", False),
-            ("client_avatar", False),
             ("programs", True),
-            ("plan_export_to_word", False),
             ("events", True),
             ("alerts", True),
             ("quick_notes", True),

@@ -492,7 +492,6 @@ class GroupPermissionLeakageScenario(UxScenarioBase):
     - Group detail for other program's group must return 403
     - Session log for other program's group must return 403
     - Membership remove in other program must return 403
-    - Milestone create/edit in other program must return 403
     - Outcome create in other program must return 403
     - Plan target history for other program's client must return 403
     """
@@ -536,56 +535,6 @@ class GroupPermissionLeakageScenario(UxScenarioBase):
             ))
         self.record_scenario(
             self.SCENARIO, role, "Membership remove blocked",
-            url, resp.status_code, issues,
-        )
-
-    def test_milestone_create_blocked(self):
-        """Casey can't create a milestone in a Youth Services group."""
-        self.login_as("staff")
-        role = "Direct Service"
-        url = f"/groups/{self.group_b.pk}/milestone/"
-        resp = self.client.post(url, {"title": "Hacked", "status": "not_started"})
-        issues = []
-        if resp.status_code != 403:
-            issues.append(self._make_issue(
-                Severity.CRITICAL, url, role,
-                "Milestone create (other program)",
-                f"Expected 403, got {resp.status_code}",
-            ))
-        self.record_scenario(
-            self.SCENARIO, role, "Milestone create blocked",
-            url, resp.status_code, issues,
-        )
-
-    def test_milestone_edit_blocked(self):
-        """Casey can't edit a milestone in a Youth Services group."""
-        self.login_as("staff", forbidden_content=CASEY_FORBIDDEN)
-        role = "Direct Service"
-        url = f"/groups/milestone/{self.milestone_b.pk}/edit/"
-        resp = self.visit_forbidden(role, "Milestone edit (other program, 403)", url)
-        self.record_scenario(
-            self.SCENARIO, role, "Milestone edit blocked",
-            url, resp.status_code, [],
-        )
-
-    def test_outcome_create_blocked(self):
-        """Casey can't record an outcome in a Youth Services group."""
-        self.login_as("staff")
-        role = "Direct Service"
-        url = f"/groups/{self.group_b.pk}/outcome/"
-        resp = self.client.post(url, {
-            "outcome_date": "2026-01-15",
-            "description": "Hacked outcome",
-        })
-        issues = []
-        if resp.status_code != 403:
-            issues.append(self._make_issue(
-                Severity.CRITICAL, url, role,
-                "Outcome create (other program)",
-                f"Expected 403, got {resp.status_code}",
-            ))
-        self.record_scenario(
-            self.SCENARIO, role, "Outcome create blocked",
             url, resp.status_code, issues,
         )
 

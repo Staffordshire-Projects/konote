@@ -42,10 +42,10 @@ KoNote uses multiple layers of protection. Each layer addresses a different type
 | Intake answers and survey answers | Questions, and which survey was sent and when |
 | Alerts, events, meeting locations, messages and call logs | Dates and types of notes, meetings and events |
 | Reasons and comments about consent, discharge, access blocks and erasure | Program enrolment and status, and the names of programs and groups |
-| Names of group members and portal users | Relationship labels in circles, and group milestones and outcomes |
+| Names of group members and portal users | Relationship labels in circles, and group milestones and outcomes entered before December 2026 |
 | Staff email addresses | Staff names and usernames, and the names of funder contacts |
 
-- **Do not identify clients in fields that are not encrypted**, such as a group name, a record ID or a group outcome.
+- **Do not identify clients in fields that are not encrypted**, such as a group name or a record ID.
 - **The audit log** is not encrypted. It holds record numbers, dates and staff names, not the encrypted fields.
 - **Exported files** are not encrypted unless you choose an encrypted export.
 - **Backups** hold the database as it is. The copy sent off the server is encrypted again as a whole, with a separate key.

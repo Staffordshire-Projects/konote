@@ -122,10 +122,9 @@ For the research basis behind these design choices, see [Design Principles](docs
 - Express and implied consent types with date tracking
 - Consent withdrawal tracking and signed, time-limited unsubscribe links
 
-### Groups & Projects
+### Groups
 - Session logs and attendance tracking for group-based services
-- Member highlights, milestones, and group-level outcomes
-- Two modes: drop-in groups (attendance) and goal-oriented projects (milestones)
+- Member highlights
 
 ### Surveys
 - Create structured feedback forms with sections, questions, and scoring

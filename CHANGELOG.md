@@ -47,6 +47,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Smaller features removed**
+- Settings: the configuration file generator, chart diagnostics, the plausibility tuning page, backup reminders (the server makes the backups) and seven feature switches. Three of those switches never did anything: Shift Summaries, Participant Avatars and Plan Export to Word.
+- Participant page: there is one layout, and the financial snapshot is gone. The fields it showed are still on the page.
+- Groups: the project type, with its milestones and outcomes, and the relationship column. Existing projects work as ordinary groups. Attendance is in the menu whenever groups are switched on.
+- Every new group must belong to a program. Without one, nobody could open it.
+- Reports: schedules and deadline reminders. Use a calendar, and delete any scheduled `check_report_deadlines` job.
+- The demo accounts and demo data pages now exist only on demonstration sites.
+- What was entered stays in the database.
+
 **Sector-standard codes, evaluation frameworks, multi-agency dashboard and offline collection removed**
 - The Common Impact Data Standard (CIDS) export, dashboard and code review, the evaluation framework editor, the multi-agency dashboard and the ODK offline collection link are gone. KoNote's funder reports do not need them, and approving a report never sends anything to another agency.
 - The metric and program forms are shorter, because the code fields are gone. The Organization Profile page keeps the name, mission and address.

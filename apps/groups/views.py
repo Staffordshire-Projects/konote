@@ -1,4 +1,4 @@
-"""Group views: list, detail, session logging, membership, milestones, outcomes, reports."""
+"""Group views: list, detail, session logging, membership, reports."""
 import csv
 import io
 from collections import OrderedDict
@@ -28,8 +28,6 @@ from konote.viewed_clients import record_shown
 from .forms import (
     GroupForm,
     MembershipAddForm,
-    ProjectMilestoneForm,
-    ProjectOutcomeForm,
     SessionAttendanceForm,
     SessionLogForm,
 )
@@ -39,8 +37,6 @@ from .models import (
     GroupSession,
     GroupSessionAttendance,
     GroupSessionHighlight,
-    ProjectMilestone,
-    ProjectOutcome,
 )
 
 
@@ -63,17 +59,14 @@ def _get_program_from_group(request, group_id, **kwargs):
     return get_object_or_404(Group, pk=group_id).program
 
 
-def _get_program_from_group_or_related(request, group_id=None, membership_id=None, milestone_id=None, **kwargs):
-    """Extract program from group_id, membership_id, or milestone_id in URL kwargs."""
+def _get_program_from_group_or_related(request, group_id=None, membership_id=None, **kwargs):
+    """Extract program from group_id or membership_id in URL kwargs."""
     if group_id:
         return get_object_or_404(Group, pk=group_id).program
     if membership_id:
         membership = get_object_or_404(GroupMembership, pk=membership_id)
         return membership.group.program
-    if milestone_id:
-        milestone = get_object_or_404(ProjectMilestone, pk=milestone_id)
-        return milestone.group.program
-    raise ValueError("No group_id, membership_id, or milestone_id in URL kwargs")
+    raise ValueError("No group_id or membership_id in URL kwargs")
 
 
 def _get_user_role_for_group(request, group):
@@ -111,58 +104,11 @@ def _get_group_label(request, plural=False):
     return _get_request_terms(request).get(key, default)
 
 
-def _get_group_ui_flags():
-    """Return UI feature flags that tailor the shared Groups experience."""
-    flags = FeatureToggle.get_all_flags()
-    return {
-        "show_relationship_column": flags.get("group_relationship_column", False) and flags.get("circles", False),
-        "show_attendance_navigation": flags.get("attendance_navigation", False) and flags.get("groups", False),
-    }
-
-
-def _get_visible_circle_relationships(request, client_ids):
-    """Map client IDs to visible relationship labels from circles.
-
-    Only relationships from circles already visible to the current user are shown.
-    """
-    if not client_ids:
-        return {}
-
-    ui_flags = _get_group_ui_flags()
-    if not ui_flags["show_relationship_column"]:
-        return {}
-
-    from apps.circles.helpers import get_visible_circles
-    from apps.circles.models import CircleMembership
-
-    visible_circles = get_visible_circles(request.user)
-    memberships = CircleMembership.objects.filter(
-        circle__in=visible_circles,
-        client_file_id__in=client_ids,
-        status="active",
-    ).exclude(relationship_label="").order_by("created_at")
-
-    relationship_map = {}
-    for membership in memberships:
-        label = (membership.relationship_label or "").strip()
-        if not label:
-            continue
-        labels = relationship_map.setdefault(membership.client_file_id, [])
-        if label not in labels:
-            labels.append(label)
-
-    return {
-        client_id: ", ".join(labels)
-        for client_id, labels in relationship_map.items()
-    }
-
-
 def _build_group_breadcrumbs(request, group, leaf_label, attendance_context=False):
     """Build breadcrumbs for group and attendance screens."""
-    ui_flags = _get_group_ui_flags()
     breadcrumbs = []
 
-    if attendance_context and ui_flags["show_attendance_navigation"]:
+    if attendance_context:
         breadcrumbs.append({
             "url": reverse("groups:attendance_hub"),
             "label": _("Attendance"),
@@ -204,9 +150,8 @@ def group_list(request):
 @login_required
 @requires_permission_global("group.view_roster")
 def attendance_hub(request):
-    """Dedicated attendance landing page, enabled only for opted-in tenants."""
-    ui_flags = _get_group_ui_flags()
-    if not ui_flags["show_attendance_navigation"]:
+    """Attendance landing page. Available whenever groups are switched on."""
+    if not FeatureToggle.get_all_flags().get("groups", False):
         raise Http404
 
     user_program_ids = _get_user_program_ids(request.user)
@@ -238,7 +183,7 @@ def attendance_hub(request):
 @login_required
 @requires_permission("group.view_detail", _get_program_from_group)
 def group_detail(request, group_id):
-    """Detail view: roster, recent sessions, and project extras."""
+    """Detail view: roster and recent sessions."""
     group = get_object_or_404(Group, pk=group_id)
 
     # Block access if user has no role in the group's program
@@ -251,13 +196,6 @@ def group_detail(request, group_id):
     # Active members
     memberships = _visible_memberships(group, request.user, status="active")
 
-    ui_flags = _get_group_ui_flags()
-    relationship_map = _get_visible_circle_relationships(
-        request,
-        [m.client_file_id for m in memberships if m.client_file_id],
-    )
-    for membership in memberships:
-        membership.relationship_display = relationship_map.get(membership.client_file_id, "")
 
     # Recent 10 sessions with present/total counts for session cards
     sessions = (
@@ -281,13 +219,7 @@ def group_detail(request, group_id):
             {"url": "", "label": group.name},
         ],
         "user_role_for_program": _get_user_role_for_group(request, group),
-        "show_relationship_column": ui_flags["show_relationship_column"],
     }
-
-    # Project-type extras: milestones and outcomes
-    if group.group_type == "project":
-        context["milestones"] = ProjectMilestone.objects.filter(group=group)
-        context["outcomes"] = ProjectOutcome.objects.filter(group=group)
 
     return render(request, "groups/group_detail.html", context)
 
@@ -367,13 +299,6 @@ def session_log(request, group_id):
             "group_label": _get_group_label(request).lower(),
         })
     members = _visible_memberships(group, request.user, status="active")
-    ui_flags = _get_group_ui_flags()
-    relationship_map = _get_visible_circle_relationships(
-        request,
-        [m.client_file_id for m in members if m.client_file_id],
-    )
-    for member in members:
-        member.relationship_display = relationship_map.get(member.client_file_id, "")
 
     if request.method == "POST":
         form = SessionLogForm(request.POST)
@@ -416,7 +341,6 @@ def session_log(request, group_id):
         {
             "membership": m,
             "present": True,
-            "relationship_display": getattr(m, "relationship_display", ""),
         }
         for m in members
     ]
@@ -434,8 +358,6 @@ def session_log(request, group_id):
             attendance_context=True,
         ),
         "user_role_for_program": _get_user_role_for_group(request, group),
-        "show_relationship_column": ui_flags["show_relationship_column"],
-        "show_attendance_navigation": ui_flags["show_attendance_navigation"],
     })
 
 
@@ -528,102 +450,6 @@ def membership_remove(request, membership_id):
 
 
 # ---------------------------------------------------------------------------
-# 8. Milestone create (project groups only)
-# ---------------------------------------------------------------------------
-
-@login_required
-@requires_permission("group.manage_content", _get_program_from_group)
-def milestone_create(request, group_id):
-    """Create a milestone for a project-type group."""
-    group = get_object_or_404(Group, pk=group_id, group_type="project")
-    user_program_ids = _get_user_program_ids(request.user)
-    if group.program_id not in user_program_ids:
-        return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
-            "group_label": _get_group_label(request).lower(),
-        })
-    if request.method == "POST":
-        form = ProjectMilestoneForm(request.POST)
-        if form.is_valid():
-            milestone = form.save(commit=False)
-            milestone.group = group
-            milestone.save()
-            messages.success(request, _("Milestone created."))
-            return redirect("groups:group_detail", group_id=group.pk)
-    else:
-        form = ProjectMilestoneForm()
-    return render(request, "groups/milestone_form.html", {
-        "form": form,
-        "group": group,
-    })
-
-
-# ---------------------------------------------------------------------------
-# 9. Milestone edit
-# ---------------------------------------------------------------------------
-
-@login_required
-@requires_permission("group.manage_content", _get_program_from_group_or_related)
-def milestone_edit(request, milestone_id):
-    """Edit an existing project milestone."""
-    milestone = get_object_or_404(ProjectMilestone, pk=milestone_id)
-    group = milestone.group
-    user_program_ids = _get_user_program_ids(request.user)
-    if group.program_id not in user_program_ids:
-        return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
-            "group_label": _get_group_label(request).lower(),
-        })
-    if request.method == "POST":
-        form = ProjectMilestoneForm(request.POST, instance=milestone)
-        if form.is_valid():
-            form.save()
-            messages.success(request, _("Milestone updated."))
-            return redirect("groups:group_detail", group_id=group.pk)
-    else:
-        form = ProjectMilestoneForm(instance=milestone)
-    return render(request, "groups/milestone_form.html", {
-        "form": form,
-        "group": group,
-        "milestone": milestone,
-    })
-
-
-# ---------------------------------------------------------------------------
-# 10. Outcome create (project groups only)
-# ---------------------------------------------------------------------------
-
-@login_required
-@requires_permission("group.manage_content", _get_program_from_group)
-def outcome_create(request, group_id):
-    """Record an outcome for a project-type group."""
-    group = get_object_or_404(Group, pk=group_id, group_type="project")
-    user_program_ids = _get_user_program_ids(request.user)
-    if group.program_id not in user_program_ids:
-        return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
-            "group_label": _get_group_label(request).lower(),
-        })
-    if request.method == "POST":
-        form = ProjectOutcomeForm(request.POST)
-        if form.is_valid():
-            ProjectOutcome.objects.create(
-                group=group,
-                outcome_date=form.cleaned_data["outcome_date"],
-                description=form.cleaned_data["description"],
-                evidence=form.cleaned_data["evidence"],
-                created_by=request.user,
-            )
-            messages.success(request, _("Outcome recorded."))
-            return redirect("groups:group_detail", group_id=group.pk)
-    else:
-        form = ProjectOutcomeForm(initial={
-            "outcome_date": timezone.now().date(),
-        })
-    return render(request, "groups/outcome_form.html", {
-        "form": form,
-        "group": group,
-    })
-
-
-# ---------------------------------------------------------------------------
 # 11. Attendance report
 # ---------------------------------------------------------------------------
 
@@ -680,7 +506,6 @@ def attendance_report(request, group_id):
         )
         .select_related("membership", "membership__client_file", "group_session")
     )
-    ui_flags = _get_group_ui_flags()
 
     # Build the matrix: {membership_id: {session_id: present_bool}}
     # Also track member info and totals
@@ -688,15 +513,10 @@ def attendance_report(request, group_id):
     session_list = list(sessions)
 
     # Initialise from all active + any historically-attending members
-    relationship_map = _get_visible_circle_relationships(
-        request,
-        [m.client_file_id for m in all_memberships if m.client_file_id],
-    )
 
     for m in all_memberships:
         members_data[m.pk] = {
             "name": m.display_name,
-            "relationship": relationship_map.get(m.client_file_id, ""),
             "sessions": {},
             "present": 0,
             "total": 0,
@@ -710,7 +530,6 @@ def attendance_report(request, group_id):
         if mid not in members_data:
             members_data[mid] = {
                 "name": att.membership.display_name,
-                "relationship": relationship_map.get(att.membership.client_file_id, ""),
                 "sessions": {},
                 "present": 0,
                 "total": 0,
@@ -742,7 +561,6 @@ def attendance_report(request, group_id):
             row_sessions.append(present)  # True, False, or None (not recorded)
         rows.append({
             "name": data["name"],
-            "relationship": data.get("relationship", ""),
             "sessions": row_sessions,
             "present": data["present"],
             "total": data["total"],
@@ -768,8 +586,6 @@ def attendance_report(request, group_id):
 
         # Column headers
         header = [_("Member")]
-        if ui_flags["show_relationship_column"]:
-            header.append(_("Relationship"))
         for s in session_list:
             header.append(str(s.session_date))
         header.extend([_("Present"), _("Total"), _("Rate %")])
@@ -778,8 +594,6 @@ def attendance_report(request, group_id):
         # Data rows
         for row in rows:
             csv_row = [row["name"]]
-            if ui_flags["show_relationship_column"]:
-                csv_row.append(row["relationship"] or "—")
             for present in row["sessions"]:
                 if present is True:
                     csv_row.append(_("Yes"))
@@ -814,6 +628,4 @@ def attendance_report(request, group_id):
             _("Attendance Report"),
             attendance_context=True,
         ),
-        "show_relationship_column": ui_flags["show_relationship_column"],
-        "show_attendance_navigation": ui_flags["show_attendance_navigation"],
     })

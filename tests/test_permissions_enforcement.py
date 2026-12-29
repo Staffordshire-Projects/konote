@@ -85,7 +85,6 @@ PERMISSION_URL_MAP = {
     "group.edit": {"url": "/groups/{group_id}/edit/"},
     "group.log_session": {"url": "/groups/{group_id}/session/"},
     "group.manage_members": {"url": "/groups/{group_id}/member/add/"},
-    "group.manage_content": {"url": "/groups/{group_id}/milestone/"},
     "group.view_report": {"url": "/groups/{group_id}/attendance/"},
 
     # Event / alert keys

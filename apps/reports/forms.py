@@ -1022,31 +1022,6 @@ class OversightApproveForm(forms.Form):
     )
 
 
-class ReportScheduleForm(forms.ModelForm):
-    """Form for creating or editing a report schedule."""
-
-    class Meta:
-        from .models import ReportSchedule
-
-        model = ReportSchedule
-        fields = [
-            "name", "report_type", "frequency", "due_date",
-            "reminder_days_before",
-        ]
-        widgets = {
-            "due_date": forms.DateInput(attrs={"type": "date"}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Wire up aria-describedby for fields with errors (after validation)
-        for field_name in self.errors:
-            if field_name in self.fields:
-                widget = self.fields[field_name].widget
-                widget.attrs["aria-invalid"] = "true"
-                widget.attrs["aria-describedby"] = f"id_{field_name}_error"
-
-
 # ---------------------------------------------------------------------------
 # Sessions by Participant report form (REP-SESS1)
 # ---------------------------------------------------------------------------

@@ -53,19 +53,6 @@
     </article>
 
     <article>
-        <header>{% trans "Plausibility Tuning" %}</header>
-        <p>{% trans "Monitor how often plausibility warnings are triggered and whether thresholds need adjusting." %}</p>
-        <p class="settings-indicator">
-            {% if high_override_count %}
-                {% blocktrans count count=high_override_count %}{{ count }} metric with high override rate{% plural %}{{ count }} metrics with high override rate{% endblocktrans %}
-            {% else %}
-                {% trans "All thresholds look good" %}
-            {% endif %}
-        </p>
-        <footer><a href="{% url 'admin_settings:plausibility_tuning' %}" role="button" class="outline">{% trans "View Dashboard" %}</a></footer>
-    </article>
-
-    <article>
         <header>{% trans "Note Templates" %}</header>
         <p>{% trans "Define structures for progress notes (e.g. Standard session, Crisis intervention)." %}</p>
         <p class="settings-indicator">{% blocktrans count count=note_template_count %}{{ count }} template{% plural %}{{ count }} templates{% endblocktrans %}</p>
@@ -270,12 +257,7 @@
         <footer><a href="{% url 'admin_settings:configuration_overview' %}" role="button" class="outline">{% trans "View Configuration" %}</a></footer>
     </article>
 
-    <article>
-        <header>{% trans "Config Generator" %}</header>
-        <p>{% trans "Generate .env and setup_config.json files for new KoNote deployments." %}</p>
-        <footer><a href="{% url 'admin_settings:config_generator' %}" role="button" class="outline">{% trans "Open Generator" %}</a></footer>
-    </article>
-
+    {% if demo_mode %}
     <article>
         <header>{% trans "Demo Accounts" %}</header>
         <p>{% trans "View all demo users and demo participants. Impersonate demo users for testing." %}</p>
@@ -291,6 +273,7 @@
             <a href="{% url 'admin_settings:demo_data_management' %}" role="button" class="outline" style="margin-left: 0.5rem;">{% trans "Demo Data" %}</a>
         </footer>
     </article>
+    {% endif %}
 
 </div>
 

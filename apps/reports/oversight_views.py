@@ -1,15 +1,13 @@
 """Views for Safety Oversight Reports and Report Scheduling."""
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.auth_app.decorators import admin_required
 
-from .forms import OversightApproveForm, OversightReportForm, ReportScheduleForm
-from .models import OversightReportSnapshot, ReportSchedule
+from .forms import OversightApproveForm, OversightReportForm
+from .models import OversightReportSnapshot
 from .oversight import generate_oversight_report, get_oversight_context, quarter_dates
 
 
@@ -78,24 +76,6 @@ def oversight_report_approve(request, report_id):
             "narrative", "approved_by", "approved_at",
         ])
 
-        # Advance only schedules whose due_date falls within or before
-        # this report's period — prevents approving a Q1 report from
-        # advancing an annual schedule due in Q4.
-        # TODO: If multiple report types are added, consider linking
-        # OversightReportSnapshot to ReportSchedule via FK for precise matching.
-        schedules = ReportSchedule.objects.filter(
-            report_type="oversight",
-            is_active=True,
-            due_date__lte=snapshot.period_end,
-        )
-        for schedule in schedules:
-            if (schedule.last_generated_at is None
-                    or schedule.last_generated_at < snapshot.created_at):
-                schedule.last_generated_at = timezone.now()
-                schedule.save(update_fields=["last_generated_at", "updated_at"])
-                schedule.advance_due_date()
-                cache.delete("upcoming_report_schedules")
-
     return redirect("reports:oversight_detail", report_id=snapshot.pk)
 
 
@@ -117,63 +97,3 @@ def oversight_report_pdf(request, report_id):
 
     filename = f"safety-oversight-{snapshot.period_label.replace(' ', '-')}.pdf"
     return render_pdf("reports/pdf_oversight_report.html", context, filename)
-
-
-# ---------------------------------------------------------------------------
-# Report Scheduling
-# ---------------------------------------------------------------------------
-
-@login_required
-@admin_required
-def report_schedule_list(request):
-    """List all report schedules."""
-    schedules = ReportSchedule.objects.all()
-    return render(request, "reports/schedule_list.html", {
-        "schedules": schedules,
-        "nav_active": "reports",
-    })
-
-
-@login_required
-@admin_required
-def report_schedule_create(request):
-    """Create a new report schedule."""
-    if request.method == "POST":
-        form = ReportScheduleForm(request.POST)
-        if form.is_valid():
-            schedule = form.save(commit=False)
-            schedule.created_by = request.user
-            schedule.save()
-            cache.delete("upcoming_report_schedules")
-            return redirect("reports:schedule_list")
-    else:
-        form = ReportScheduleForm()
-
-    return render(request, "reports/schedule_form.html", {
-        "form": form,
-        "is_edit": False,
-        "nav_active": "reports",
-    })
-
-
-@login_required
-@admin_required
-def report_schedule_edit(request, schedule_id):
-    """Edit an existing report schedule."""
-    schedule = get_object_or_404(ReportSchedule, pk=schedule_id)
-
-    if request.method == "POST":
-        form = ReportScheduleForm(request.POST, instance=schedule)
-        if form.is_valid():
-            form.save()
-            cache.delete("upcoming_report_schedules")
-            return redirect("reports:schedule_list")
-    else:
-        form = ReportScheduleForm(instance=schedule)
-
-    return render(request, "reports/schedule_form.html", {
-        "form": form,
-        "schedule": schedule,
-        "is_edit": True,
-        "nav_active": "reports",
-    })

@@ -433,9 +433,6 @@ class AdminWalkthroughTest(UxWalkthroughBase):
         # Reports
         self.visit(role, "Export links management", "/reports/export-links/")
 
-        # Diagnose
-        self.visit(role, "Diagnose charts", "/admin/settings/diagnose-charts/")
-
         # Submissions
         self.visit(role, "Pending submissions", "/manage/submissions/")
 
