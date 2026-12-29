@@ -18,7 +18,7 @@ Demo data generation requires two things:
 
 1. **Demo mode must be enabled.** Your system administrator needs to set the `DEMO_MODE=true` environment variable in your deployment configuration. If you are not sure whether this is enabled, check the Demo Data page (see next section) — it will tell you.
 
-2. **At least one active program must exist.** The demo data engine reads your actual program configuration to create matching data. If you have not set up any programs yet, do that first (through the Setup Wizard or the Programs section).
+2. **At least one active program must exist.** The demo data engine reads your actual program configuration to create matching data. If you have not set up any programs yet, do that first (through the start page or the Programs section).
 
 
 ## Using the Admin Interface
@@ -248,7 +248,7 @@ Demo mode must be turned on before you can generate or manage demo data. Your sy
 
 ### "No active programs found"
 
-The demo data engine needs at least one active program to generate data. You need to create your programs first — either through the Setup Wizard (recommended for new instances) or by going to the Programs section in Admin.
+The demo data engine needs at least one active program to generate data. You need to create your programs first — either on the start page (new sites) or by going to the Programs section in Admin.
 
 ### I generated demo data but I cannot see any participants
 

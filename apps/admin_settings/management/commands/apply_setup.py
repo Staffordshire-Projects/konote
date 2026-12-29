@@ -46,6 +46,10 @@ class Command(BaseCommand):
         if not isinstance(config, dict):
             raise CommandError("Configuration must be a JSON object (not an array or scalar).")
 
+        problems = check_config(config)
+        if problems:
+            raise CommandError("Nothing was changed. Correct the file first:\n  - " + "\n  - ".join(problems))
+
         dry_run = options["dry_run"]
         summary = apply_setup_config(config, dry_run=dry_run, stdout=self.stdout)
 
@@ -59,10 +63,37 @@ class Command(BaseCommand):
 
 
 
+def check_config(config):
+    """List every name in the file that this version of KoNote does not know."""
+    from apps.admin_settings.models import DEFAULT_TERMS
+    from apps.admin_settings.views import DEFAULT_FEATURES
+    from apps.plans.models import MetricDefinition
+    from apps.programs.models import Program
+
+    problems = []
+    for key in config.get("terminology", {}):
+        if key not in DEFAULT_TERMS:
+            problems.append(f"Unknown word: {key}")
+    for key in config.get("features", {}):
+        if key not in DEFAULT_FEATURES:
+            problems.append(f"Unknown feature: {key}")
+    metrics = set(MetricDefinition.objects.values_list("name", flat=True))
+    for entry in [*config.get("metrics_enabled", []), *config.get("metrics_disabled", [])]:
+        name = entry["name"] if isinstance(entry, dict) else entry
+        if name not in metrics:
+            problems.append(f"Unknown measure: {name}")
+    service_models = dict(Program.SERVICE_MODEL_CHOICES)
+    for program in config.get("programs", []):
+        model = program.get("service_model")
+        if model is not None and model not in service_models:
+            problems.append(f"Unknown service_model for {program.get('name')}: {model}")
+    return problems
+
+
 def apply_setup_config(config, dry_run=False, stdout=None):
     """Apply a setup configuration dict. Returns a summary dict.
 
-    This function is used by both the management command and the setup wizard view.
+    Used by the management command and the start page (start_views.py).
     """
     summary = {}
 
@@ -202,8 +233,9 @@ def _apply_programs(programs_data, stdout):
             "description": prog.get("description", ""),
             "colour_hex": prog.get("colour_hex", "#3B82F6"),
         }
-        if "service_model" in prog:
-            defaults["service_model"] = prog["service_model"]
+        for key in ("service_model", "is_confidential", "name_fr"):
+            if key in prog:
+                defaults[key] = prog[key]
         _, was_created = Program.objects.get_or_create(
             name=prog["name"],
             defaults=defaults,

@@ -175,7 +175,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 - **Custom fields** — capture agency-specific data with validation (postal code, phone, email)
 - **Templates** — standardise plans and notes across your team
 - **PM self-service** — program managers manage their own templates, metrics, event types, and registration links
-- **Setup wizard** — guided first-run configuration for new instances (branding, terminology, features, programs, metrics, templates)
+- **Start page** — five questions and a starter kit set up a new agency
 
 ### Security & Compliance
 - Field-level encryption of client identity and free text (Fernet/AES). See [what is and is not encrypted](docs/security-overview.md#what-is-and-is-not-encrypted)

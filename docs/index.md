@@ -38,7 +38,7 @@ See the [Changelog](../CHANGELOG.md) for a full history of changes, including th
 
 - [Privacy Policy Template](privacy-policy-template.md) — customise before going live
 - [Admin Guide Index](admin/index.md) — all admin topics in one place
-- [Getting Started](admin/getting-started.md) — first admin account, instance settings, setup wizard
+- [Getting Started](admin/getting-started.md) — first admin account, instance settings, the start page
 - [Features & Modules](admin/features-and-modules.md) — feature toggles, programs, templates, metrics
 - [Surveys (Admin)](admin/surveys.md) — creating surveys, shareable links
 - [Terminology](admin/terminology.md) — customise the words used throughout the system

@@ -1,0 +1,137 @@
+{
+  "name": {
+    "en": "Youth sports and recreation",
+    "fr": "Sports et loisirs jeunesse"
+  },
+  "description": {
+    "en": "Teams and attendance. Families' contacts, allergies and permissions. No case notes or plans.",
+    "fr": "Équipes et présences. Coordonnées des familles, allergies et autorisations. Aucune note de suivi ni plan."
+  },
+  "service_model": "group",
+  "instance_settings": {
+    "access_tier": "1"
+  },
+  "terminology": {
+    "client": {
+      "en": "Player",
+      "fr": "Joueur(euse)"
+    },
+    "client_plural": {
+      "en": "Players",
+      "fr": "Joueurs(euses)"
+    },
+    "worker": {
+      "en": "Coach",
+      "fr": "Entraîneur(e)"
+    },
+    "worker_plural": {
+      "en": "Coaches",
+      "fr": "Entraîneur(e)s"
+    },
+    "group": {
+      "en": "Team",
+      "fr": "Équipe"
+    },
+    "group_plural": {
+      "en": "Teams",
+      "fr": "Équipes"
+    },
+    "member": {
+      "en": "Player",
+      "fr": "Joueur(euse)"
+    },
+    "member_plural": {
+      "en": "Players",
+      "fr": "Joueurs(euses)"
+    },
+    "session": {
+      "en": "Practice",
+      "fr": "Entraînement"
+    },
+    "session_plural": {
+      "en": "Practices",
+      "fr": "Entraînements"
+    },
+    "enrolment": {
+      "en": "Registration",
+      "fr": "Inscription"
+    },
+    "enrolment_plural": {
+      "en": "Registrations",
+      "fr": "Inscriptions"
+    }
+  },
+  "features": {
+    "programs": true,
+    "alerts": true,
+    "quick_notes": true,
+    "analysis_charts": true,
+    "cross_program_note_sharing": false,
+    "participant_portal": false,
+    "surveys": false,
+    "circles": false,
+    "messaging_sms": false,
+    "messaging_email": false,
+    "groups": true,
+    "events": false,
+    "require_client_consent": false
+  },
+  "metrics_enabled": [
+    "How connected do you feel to the group?"
+  ],
+  "custom_field_groups": [
+    {
+      "title": "Parent/Guardian Information",
+      "status": "active",
+      "fields": [
+        {
+          "name": "Parent/Guardian Name",
+          "show_on_create": true
+        },
+        {
+          "name": "Parent/Guardian Phone",
+          "show_on_create": true
+        }
+      ]
+    },
+    {
+      "title": "Health & Safety",
+      "status": "active",
+      "fields": [
+        {
+          "name": "Allergies",
+          "show_on_create": true
+        }
+      ]
+    },
+    {
+      "title": "Program Consents",
+      "status": "active"
+    },
+    {
+      "title": "Referral & Service Information",
+      "status": "archived"
+    },
+    {
+      "title": "Demographics",
+      "status": "archived"
+    },
+    {
+      "title": "Baseline Status",
+      "status": "archived"
+    },
+    {
+      "title": "Consent & Permissions",
+      "status": "archived"
+    },
+    {
+      "title": "Contact Information",
+      "fields": [
+        {
+          "name": "Pronouns",
+          "show_on_create": false
+        }
+      ]
+    }
+  ]
+}

@@ -554,52 +554,66 @@ class DemoDataForm(forms.Form):
     )
 
 
-class SetupWizardInstanceSettingsForm(forms.Form):
-    """Form for step 1 of the setup wizard — instance settings."""
+class StartForm(forms.Form):
+    """The five questions on the start page (start_views.py)."""
 
-    DATE_FORMAT_CHOICES = [
-        ("YYYY-MM-DD", _("2026-02-16 (ISO)")),
-        ("MMM D, YYYY", _("Feb 16, 2026")),
-        ("DD/MM/YYYY", _("16/02/2026")),
-    ]
+    MAX_PROGRAMS = 10
 
-    ACCESS_TIER_CHOICES_WIZARD = [
-        ("1", _("Tier 1 — Role-based only")),
-        ("2", _("Tier 2 — Role-based + field-level access")),
-        ("3", _("Tier 3 — Role-based + field-level + gated grants")),
-    ]
-
+    kit = forms.ChoiceField(
+        label=_("What does your agency do?"),
+        help_text=_("Pick the closest. It sets the words, the pages and the forms you start with."),
+        widget=forms.RadioSelect,
+    )
     organization_name = forms.CharField(
-        max_length=255,
-        required=False,
-        label=_("Organization Name"),
-        help_text=_("Your organisation's display name. Shown in the footer."),
+        max_length=255, label=_("What is your agency called?"),
     )
-    support_email = forms.EmailField(
-        required=False,
-        label=_("Support email"),
+    programs = forms.CharField(
+        label=_("What programs do you run?"),
+        help_text=_("One on each line. Start with one if you are not sure."),
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
-    organization_website = forms.URLField(
-        required=False,
-        label=_("Organization Website"),
-        help_text=_("Your organisation's website. Links the organization name in the footer."),
+    sensitive = forms.ChoiceField(
+        label=_("Would it harm someone if others learned they come to you?"),
+        help_text=_(
+            "For example addiction, mental health, HIV or violence services. "
+            "If yes, every program above is hidden from staff who do not work in it, "
+            "and that cannot be undone."
+        ),
+        choices=[("yes", _("Yes, keep it confidential")), ("no", _("No"))],
+        widget=forms.RadioSelect,
     )
-    brand_color = forms.CharField(
-        max_length=7, required=False, label=_("Brand colour"),
-        help_text=_("Your organisation's accent colour for buttons and links."),
-        widget=forms.TextInput(attrs={
-            "type": "color",
-            "style": "width: 4rem; height: 2.5rem; padding: 0.25rem; cursor: pointer;",
-        }),
+    role = forms.ChoiceField(
+        label=_("What will you do in KoNote yourself?"),
+        choices=[
+            ("program_manager", _("Run the programs: staff, reports and approvals")),
+            ("staff", _("Work directly with participants")),
+            ("none", _("Only look after KoNote. I should not see participants' files")),
+        ],
+        widget=forms.RadioSelect,
     )
-    date_format = forms.ChoiceField(
-        choices=DATE_FORMAT_CHOICES,
-        initial="YYYY-MM-DD",
-        label=_("Date format"),
-    )
-    access_tier = forms.ChoiceField(
-        choices=ACCESS_TIER_CHOICES_WIZARD,
-        initial="1",
-        required=False,
-        label=_("Access tier"),
-    )
+
+    def __init__(self, *args, kits=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["kit"].choices = [
+            (key, f"{name}. {description}") for key, name, description in kits
+        ]
+
+    def clean_programs(self):
+        names, seen = [], set()
+        for line in self.cleaned_data["programs"].splitlines():
+            name = " ".join(line.split())
+            if name and name.casefold() not in seen:
+                seen.add(name.casefold())
+                names.append(name)
+        if not names:
+            raise forms.ValidationError(_("Enter at least one program."))
+        if len(names) > self.MAX_PROGRAMS:
+            raise forms.ValidationError(
+                _("Enter up to %(max)d programs. You can add more later.") % {"max": self.MAX_PROGRAMS})
+        if any(len(name) > 255 for name in names):
+            raise forms.ValidationError(_("A program name is too long."))
+        return names
+
+    def clean_role(self):
+        role = self.cleaned_data["role"]
+        return "" if role == "none" else role

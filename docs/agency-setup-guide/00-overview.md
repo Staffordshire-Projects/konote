@@ -84,7 +84,7 @@ Every document follows the same structure:
 
 KoNote configuration is applied through a combination of:
 
-1. **`apply_setup` management command** — loads JSON configuration files for terminology, features, metrics, plan templates, and custom fields. See [config_templates/README.md](../../config_templates/README.md).
+1. **`apply_setup` management command** — loads JSON configuration files for terminology, features, metrics, plan templates, and custom fields. The files in `seeds/starter_kits/` are examples.
 2. **Django admin interface** — for settings not yet supported by `apply_setup` (note templates, report templates, role permissions).
 3. **Environment variables** — for infrastructure settings (database URLs, encryption keys, authentication mode).
 

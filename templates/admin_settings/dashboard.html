@@ -11,7 +11,9 @@
 </div>
 
 <div role="group" style="margin-bottom: 1rem;">
-    <a href="{% url 'admin_settings:setup_wizard' %}" role="button">{% trans "Start Setup Wizard" %}</a>
+    {% if start_available %}
+    <a href="{% url 'admin_settings:start' %}" role="button">{% trans "Set up KoNote" %}</a>
+    {% endif %}
     <a href="{% url 'admin_users:user_list' %}" role="button" class="outline">{% trans "Open Users" %}</a>
 </div>
 
@@ -25,15 +27,6 @@
 </aside>
 
 <div class="settings-grid">
-
-    {# ---- Getting Started ---- #}
-    <h2>{% trans "Getting Started" %}</h2>
-
-    <article>
-        <header>{% trans "Setup Wizard" %}</header>
-        <p>{% trans "Guided setup for a new or reconfigured instance. Work through settings, terminology, features, programs, metrics, and templates in order." %}</p>
-        <footer><a href="{% url 'admin_settings:setup_wizard' %}" role="button" class="outline">{% trans "Open Wizard" %}</a></footer>
-    </article>
 
     {# ---- Data & Measurement ---- #}
     <h2>{% trans "Data & Measurement" %}</h2>

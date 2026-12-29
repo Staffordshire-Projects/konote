@@ -267,6 +267,11 @@ class Command(BaseCommand):
             ("surveys", False),
             ("circles", False),
         ]
+        # New agencies: programs do not see each other's work until sharing is
+        # turned on. Agencies already set up keep what they have.
+        from apps.programs.models import Program
+        if not settings.DEMO_MODE and not Program.objects.exists():
+            defaults.append(("cross_program_note_sharing", False))
         created = 0
         for key, enabled in defaults:
             _, was_created = FeatureToggle.objects.get_or_create(

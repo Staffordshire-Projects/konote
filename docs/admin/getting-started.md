@@ -2,7 +2,7 @@
 
 How to set up a new KoNote instance for your agency.
 
-**Time estimate:** 30-45 minutes for basic setup.
+**Time estimate:** about 10 minutes for the start page and your first group or participant.
 
 ---
 
@@ -57,20 +57,27 @@ Control your organisation's branding and behaviour.
 
 ---
 
-## Setup Wizard
+## The Start Page: Five Questions
 
-The setup wizard guides you through the most common configuration steps in order. It covers:
+The first time an administrator signs in to a new KoNote, five questions appear:
 
-1. Instance settings (product name, logo, support email)
-2. Terminology customisation
-3. Feature toggles
-4. Programs
-5. Metrics
-6. Plan templates
-7. Custom fields
-8. Review and apply
+1. **What does your agency do?** Choose a starter kit: youth sports and recreation, confidential counselling, or family and community services. The kit sets the words, pages, intake fields and measures you start with.
+2. **What is your agency called?**
+3. **What programs do you run?** One on each line.
+4. **Would it harm someone if others learned they come to you?** If yes, every program you listed becomes confidential and the strictest access level is used. A confidential program cannot be changed back.
+5. **What will you do in KoNote yourself?** Without a role in a program, an administrator does not see participants' files.
 
-Access it from **Admin** -> **Settings** -> **Start Setup Wizard**.
+Then a short list shows what to do next: add your first group or participant, invite staff, name a privacy contact and turn on two-step sign-in.
+
+The start page works once, on a new site. Change anything later in **Admin** -> **Settings**.
+
+| | Youth sports and recreation | Confidential counselling | Family and community services |
+|---|---|---|---|
+| **Words** | Player, Coach, Team, Practice | Client, Counsellor, Goal | Participant, Worker, Goal |
+| **Work** | Groups and attendance | One-on-one | Both |
+| **Access level** | Open Access | Clinical Safeguards | Role-Based |
+| **Extra forms** | Guardian, health and safety, permissions | "Safe to leave a message?" | Demographics, seen by administrators only |
+| **Measures on** | Connection to the group | Goal Progress, PHQ-9, GAD-7 | Goal Progress, Satisfaction |
 
 ---
 
@@ -78,7 +85,9 @@ Access it from **Admin** -> **Settings** -> **Start Setup Wizard**.
 
 The `apply_setup` command creates a full agency configuration from a single JSON file. It is useful when a consultant or implementation lead wants to set up a new instance quickly and consistently.
 
-If you prefer a guided web workflow, use the **Setup Wizard** instead.
+Most agencies do not need it: the start page does the same work. The three starter kits in `seeds/starter_kits/` are complete examples of the format.
+
+The command stops, and changes nothing, if the file contains a word, feature or measure that KoNote does not know.
 
 ### How It Works
 
@@ -130,13 +139,10 @@ The configuration file is a JSON document. Here is a simplified example:
 }
 ```
 
-See `tasks/setup-wizard-design.md` in the codebase for the full configuration file specification.
-
 ### Important Notes
 
 - The command is **not idempotent** -- running it twice creates duplicates. Clear the database or remove items manually before re-running.
 - User accounts, custom metrics, and client data imports are handled separately through their own workflows.
-- For a step-by-step, non-technical setup process, use the web interface and the Setup Wizard.
 
 ---
 

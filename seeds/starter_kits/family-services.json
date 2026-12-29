@@ -1,0 +1,49 @@
+{
+  "name": {
+    "en": "Family and community services",
+    "fr": "Services aux familles et à la communauté"
+  },
+  "description": {
+    "en": "Groups and one-on-one work together: attendance, notes, goals and reports to funders.",
+    "fr": "Groupes et suivi individuel réunis : présences, notes, objectifs et rapports aux bailleurs de fonds."
+  },
+  "service_model": "both",
+  "instance_settings": {
+    "access_tier": "2"
+  },
+  "terminology": {
+    "target": {
+      "en": "Goal",
+      "fr": "Objectif"
+    },
+    "target_plural": {
+      "en": "Goals",
+      "fr": "Objectifs"
+    }
+  },
+  "features": {
+    "programs": true,
+    "alerts": true,
+    "quick_notes": true,
+    "analysis_charts": true,
+    "cross_program_note_sharing": false,
+    "participant_portal": false,
+    "surveys": false,
+    "circles": false,
+    "messaging_sms": false,
+    "messaging_email": false,
+    "groups": true,
+    "events": true,
+    "require_client_consent": true
+  },
+  "metrics_enabled": [
+    "Goal Progress",
+    "Satisfaction"
+  ],
+  "custom_field_groups": [
+    {
+      "title": "Baseline Status",
+      "status": "archived"
+    }
+  ]
+}

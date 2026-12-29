@@ -1,7 +1,7 @@
 {% load i18n client_tags %}
-{# Partial: Custom fields marked show_on_create, rendered on the New Participant form.
+{% comment %} Partial: Custom fields marked show_on_create, rendered on the New Participant form.
    Context: custom_groups — list of {"group": CustomFieldGroup, "fields": [{"def": fd, "key": "custom_<pk>"}]}
-            custom_form  — CustomFieldValuesForm instance #}
+            custom_form  — CustomFieldValuesForm instance {% endcomment %}
 {% for group in custom_groups %}
 <fieldset aria-labelledby="create-group-{{ group.group.pk }}">
     <legend id="create-group-{{ group.group.pk }}">{{ group.group.title }}</legend>
