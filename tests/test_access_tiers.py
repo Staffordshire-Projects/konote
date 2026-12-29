@@ -141,54 +141,6 @@ class AccessTierAdminUITest(TestCase):
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class AccessTierWizardTest(TestCase):
-    """Tests for access tier in the setup wizard."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.client = Client()
-        self.admin = User.objects.create_user(
-            username="admin", password="testpass123", is_admin=True,
-        )
-
-    def test_wizard_step1_shows_tier_options(self):
-        """Setup wizard step 1 renders access tier radio buttons."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/admin/settings/setup-wizard/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Access Tier")
-        self.assertContains(resp, "Open Access")
-        self.assertContains(resp, "Clinical Safeguards")
-
-    def test_wizard_stores_tier_in_session(self):
-        """Posting step 1 stores access_tier in wizard session data."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.post("/admin/settings/setup-wizard/", {
-            "product_name": "TestOrg",
-            "support_email": "help@test.ca",
-            "date_format": "YYYY-MM-DD",
-            "access_tier": "3",
-        })
-        self.assertEqual(resp.status_code, 302)
-        # Check session data
-        wizard_data = self.client.session.get("setup_wizard", {})
-        self.assertEqual(wizard_data.get("instance_settings", {}).get("access_tier"), "3")
-
-    def test_wizard_defaults_tier_to_1(self):
-        """When no tier is selected, wizard defaults to Tier 1."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.post("/admin/settings/setup-wizard/", {
-            "product_name": "TestOrg",
-            "date_format": "YYYY-MM-DD",
-        })
-        self.assertEqual(resp.status_code, 302)
-        wizard_data = self.client.session.get("setup_wizard", {})
-        self.assertEqual(wizard_data.get("instance_settings", {}).get("access_tier"), "1")
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class AccessTierContextProcessorTest(TestCase):
     """Tests that access tier is available in template context."""
 

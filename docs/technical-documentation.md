@@ -1440,7 +1440,7 @@ tests/
 ├── test_groups_phase2.py            # Groups and projects
 ├── test_registration.py             # Self-service registration
 ├── test_admin_settings.py           # Terminology, features, settings
-├── test_setup_wizard.py             # First-run setup wizard
+├── test_start_page.py               # Five setup questions and starter kits
 ├── test_executive_dashboard.py      # Executive dashboard
 ├── test_dashboard_suggestions.py    # Suggestion theme dashboard
 ├── test_insights.py                 # Outcome Insights

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "KoNote is ready" %} — {{ site.product_name|default:"KoNote" }}{% endblock %}
+
+{% block content %}
+<hgroup>
+    <h1>{% trans "KoNote is ready" %}</h1>
+    <p>{% trans "Here is what to do next." %}</p>
+</hgroup>
+
+<ol>
+    {% if has_role %}
+    {% if uses_groups %}
+    <li><a href="{% url 'groups:group_create' %}"><strong>{% blocktrans with group=term.group|lower %}Create your first {{ group }}{% endblocktrans %}</strong></a></li>
+    {% else %}
+    <li><a href="{% url 'clients:client_create' %}"><strong>{% blocktrans with client=term.client|lower %}Add your first {{ client }}{% endblocktrans %}</strong></a></li>
+    {% endif %}
+    {% endif %}
+    <li><a href="{% url 'admin_users:invite_create' %}"><strong>{% trans "Invite your staff" %}</strong></a><br>
+        <small>{% trans "Each person gets a link, chooses a password and sees only the programs you pick." %}</small></li>
+    {% if not privacy_officer %}
+    <li><a href="{% url 'admin_settings:instance_settings' %}"><strong>{% trans "Name your privacy contact" %}</strong></a><br>
+        <small>{% trans "The person who answers privacy questions and requests to see or delete a file." %}</small></li>
+    {% endif %}
+    {% if not user.mfa_enabled %}
+    <li><a href="{% url 'auth_app:mfa_setup' %}"><strong>{% trans "Protect your account with two-step sign-in" %}</strong></a><br>
+        <small>{% trans "An administrator account can change every setting, so a password alone is not enough." %}</small></li>
+    {% endif %}
+</ol>
+
+{% if not has_role %}
+<p>{% blocktrans with clients=term.client_plural|lower %}You chose not to work in a program, so you will not see {{ clients }}. To change that, open the program and add yourself.{% endblocktrans %}
+<a href="{% url 'programs:program_list' %}">{{ term.program_plural }}</a></p>
+{% endif %}
+
+<p><a href="{% url 'admin_settings:dashboard' %}">{% trans "Go to Settings" %}</a></p>
+{% endblock %}

@@ -25501,3 +25501,96 @@ msgstr "Niveau de confidentialité, nom, couleur et délai de déconnexion."
 
 msgid "Instance settings control the privacy level, branding, session timeout, and external integrations like document storage. These settings affect everyone who uses this KoNote instance."
 msgstr "Les paramètres de l'instance contrôlent le niveau de confidentialité, l'image de marque, le délai d'expiration de session et les intégrations externes comme le stockage de documents. Ils touchent toutes les personnes qui utilisent cette instance de KoNote."
+
+msgid "Set up KoNote"
+msgstr "Configurer KoNote"
+
+msgid "Five questions. You can change everything later in Settings, except where it says so."
+msgstr "Cinq questions. Vous pourrez tout modifier plus tard dans les paramètres, sauf indication contraire."
+
+msgid "Nothing has been saved yet. Please answer the marked questions."
+msgstr "Rien n'a encore été enregistré. Veuillez répondre aux questions indiquées."
+
+msgid "KoNote is ready"
+msgstr "KoNote est prêt"
+
+msgid "Here is what to do next."
+msgstr "Voici les prochaines étapes."
+
+msgid "Create your first %(group)s"
+msgstr "Créer votre premier élément : %(group)s"
+
+msgid "Add your first %(client)s"
+msgstr "Ajouter une première personne : %(client)s"
+
+msgid "Invite your staff"
+msgstr "Inviter votre personnel"
+
+msgid "Each person gets a link, chooses a password and sees only the programs you pick."
+msgstr "Chaque personne reçoit un lien, choisit un mot de passe et ne voit que les programmes que vous indiquez."
+
+msgid "Name your privacy contact"
+msgstr "Nommer la personne responsable de la vie privée"
+
+msgid "The person who answers privacy questions and requests to see or delete a file."
+msgstr "La personne qui répond aux questions sur la vie privée et aux demandes de consultation ou de suppression d'un dossier."
+
+msgid "Protect your account with two-step sign-in"
+msgstr "Protéger votre compte avec la connexion en deux étapes"
+
+msgid "An administrator account can change every setting, so a password alone is not enough."
+msgstr "Un compte d'administration peut modifier tous les paramètres : un mot de passe seul ne suffit pas."
+
+msgid "You chose not to work in a program, so you will not see %(clients)s. To change that, open the program and add yourself."
+msgstr "Vous avez choisi de ne pas travailler dans un programme; vous ne verrez donc pas ces dossiers : %(clients)s. Pour changer cela, ouvrez le programme et ajoutez-vous."
+
+msgid "Go to Settings"
+msgstr "Aller aux paramètres"
+
+msgid "KoNote is already set up. Change anything here in Settings."
+msgstr "KoNote est déjà configuré. Modifiez ce que vous voulez ici, dans les paramètres."
+
+msgid "What does your agency do?"
+msgstr "Que fait votre organisme?"
+
+msgid "Pick the closest. It sets the words, the pages and the forms you start with."
+msgstr "Choisissez ce qui s'en rapproche le plus. Ce choix détermine les mots, les pages et les formulaires de départ."
+
+msgid "What is your agency called?"
+msgstr "Comment s'appelle votre organisme?"
+
+msgid "What programs do you run?"
+msgstr "Quels programmes offrez-vous?"
+
+msgid "One on each line. Start with one if you are not sure."
+msgstr "Un par ligne. Commencez par un seul en cas de doute."
+
+msgid "Would it harm someone if others learned they come to you?"
+msgstr "Est-ce que cela pourrait nuire à quelqu'un si l'on apprenait qu'il ou elle fréquente votre organisme?"
+
+msgid "For example addiction, mental health, HIV or violence services. If yes, every program above is hidden from staff who do not work in it, and that cannot be undone."
+msgstr "Par exemple : dépendances, santé mentale, VIH ou violence. Si oui, chaque programme ci-dessus est caché au personnel qui n'y travaille pas, et ce choix est définitif."
+
+msgid "Yes, keep it confidential"
+msgstr "Oui, que cela reste confidentiel"
+
+msgid "What will you do in KoNote yourself?"
+msgstr "Que ferez-vous vous-même dans KoNote?"
+
+msgid "Run the programs: staff, reports and approvals"
+msgstr "Gérer les programmes : personnel, rapports et approbations"
+
+msgid "Work directly with participants"
+msgstr "Travailler directement avec les personnes participantes"
+
+msgid "Only look after KoNote. I should not see participants' files"
+msgstr "Seulement m'occuper de KoNote. Je ne dois pas voir les dossiers des personnes participantes"
+
+msgid "Enter at least one program."
+msgstr "Entrez au moins un programme."
+
+msgid "Enter up to %(max)d programs. You can add more later."
+msgstr "Entrez au plus %(max)d programmes. Vous pourrez en ajouter plus tard."
+
+msgid "A program name is too long."
+msgstr "Un nom de programme est trop long."

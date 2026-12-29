@@ -1,6 +1,6 @@
 {% load i18n %}
-{# HTMX partial: autocomplete options for goal name input.
-   Loaded once, then filtered client-side in JS. #}
+{% comment %} HTMX partial: autocomplete options for goal name input.
+   Loaded once, then filtered client-side in JS. {% endcomment %}
 {% for s in suggestions %}
 <div role="option"
      id="suggestion-{{ forloop.counter }}"

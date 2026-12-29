@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Set up KoNote" %} — {{ site.product_name|default:"KoNote" }}{% endblock %}
+
+{% block content %}
+<hgroup>
+    <h1>{% trans "Set up KoNote" %}</h1>
+    <p>{% trans "Five questions. You can change everything later in Settings, except where it says so." %}</p>
+</hgroup>
+
+{% if form.errors %}
+<p role="alert" class="badge badge-danger">{% trans "Nothing has been saved yet. Please answer the marked questions." %}</p>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+
+    {% for field in form %}
+    {% if field.name == "kit" or field.name == "sensitive" or field.name == "role" %}
+    <fieldset{% if field.errors %} aria-invalid="true"{% endif %}>
+        <legend><strong>{{ forloop.counter }}. {{ field.label }}</strong></legend>
+        {% if field.help_text %}<p><small id="{{ field.auto_id }}_help">{{ field.help_text }}</small></p>{% endif %}
+        {% for radio in field %}
+        <label for="{{ radio.id_for_label }}">
+            {{ radio.tag }}
+            {{ radio.choice_label }}
+        </label>
+        {% endfor %}
+        {% for error in field.errors %}<small class="badge badge-danger">{{ error }}</small>{% endfor %}
+    </fieldset>
+    {% else %}
+    <label for="{{ field.id_for_label }}"><strong>{{ forloop.counter }}. {{ field.label }}</strong></label>
+    {{ field }}
+    {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+    {% for error in field.errors %}<small class="badge badge-danger">{{ error }}</small>{% endfor %}
+    {% endif %}
+    {% endfor %}
+
+    <button type="submit">{% trans "Set up KoNote" %}</button>
+</form>
+{% endblock %}

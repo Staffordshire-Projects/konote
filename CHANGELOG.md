@@ -47,6 +47,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Five questions instead of a wizard**
+- A new KoNote starts with five questions and one of three starter kits: youth sports and recreation, confidential counselling, or family and community services. The kit sets the words, pages, forms and measures, in English and French.
+- The setup wizard is gone. Running it a second time could lower privacy protection without saying so. The start page works once; change things later in Settings.
+- The administrator chooses whether to work in the programs, and gets the right role at once.
+- In new agencies, programs do not see each other's work until sharing is turned on. **Agencies already set up** keep their setting.
+- The `apply_setup` command refuses a file that contains a name KoNote does not know, instead of reporting success.
+
 **Safer starting settings**
 - In a new agency, the front desk sees contact details only. The reason someone came, pronouns, health, custody and consent answers start hidden. **Agencies already set up:** updating does not change your settings, so check the Field Access page.
 - Lowering the access level now lists the protections that will stop and saves nothing until the administrator confirms. The change is recorded.

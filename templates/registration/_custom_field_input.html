@@ -1,7 +1,7 @@
 {% load i18n %}
 {% load registration_tags %}
-{# Partial: renders the input widget for a single custom field in public registration forms.
-   Expected context: field_def, field_key, form_field, form (the bound form). #}
+{% comment %} Partial: renders the input widget for a single custom field in public registration forms.
+   Expected context: field_def, field_key, form_field, form (the bound form). {% endcomment %}
 {% if field_def.input_type == "textarea" %}
 <textarea name="{{ field_key }}"
           id="id_{{ field_key }}"

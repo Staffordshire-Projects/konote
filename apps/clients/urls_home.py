@@ -27,6 +27,9 @@ def home(request):
         user=request.user, status="active"
     ).exists()
     if request.user.is_admin and not has_program_roles:
+        from apps.admin_settings.start_views import start_available
+        if start_available():
+            return redirect("admin_settings:start")
         return redirect("admin_settings:dashboard")
 
     # --- Recently viewed clients (stored in session) ---

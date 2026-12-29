@@ -101,7 +101,10 @@ def dashboard(request):
     org_profile = OrganizationProfile.objects.first()
     org_name = (org_profile.operating_name or org_profile.legal_name) if org_profile else ""
 
+    from .start_views import start_available
+
     return render(request, "admin_settings/dashboard.html", {
+        "start_available": start_available(),
         "enabled_features": enabled_features,
         "total_features": total_features,
         "terminology_overrides": terminology_overrides,

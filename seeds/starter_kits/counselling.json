@@ -1,0 +1,95 @@
+{
+  "name": {
+    "en": "Confidential counselling",
+    "fr": "Counselling confidentiel"
+  },
+  "description": {
+    "en": "One-on-one notes, goals and progress measures, with the strictest privacy settings.",
+    "fr": "Notes individuelles, objectifs et mesures de progrès, avec les paramètres de confidentialité les plus stricts."
+  },
+  "service_model": "individual",
+  "instance_settings": {
+    "access_tier": "3"
+  },
+  "terminology": {
+    "client": {
+      "en": "Client",
+      "fr": "Client(e)"
+    },
+    "client_plural": {
+      "en": "Clients",
+      "fr": "Client(e)s"
+    },
+    "worker": {
+      "en": "Counsellor",
+      "fr": "Conseiller(ère)"
+    },
+    "worker_plural": {
+      "en": "Counsellors",
+      "fr": "Conseiller(ère)s"
+    },
+    "target": {
+      "en": "Goal",
+      "fr": "Objectif"
+    },
+    "target_plural": {
+      "en": "Goals",
+      "fr": "Objectifs"
+    }
+  },
+  "features": {
+    "programs": true,
+    "alerts": true,
+    "quick_notes": true,
+    "analysis_charts": true,
+    "cross_program_note_sharing": false,
+    "participant_portal": false,
+    "surveys": false,
+    "circles": false,
+    "messaging_sms": false,
+    "messaging_email": false,
+    "groups": false,
+    "events": true,
+    "require_client_consent": true
+  },
+  "metrics_enabled": [
+    "Goal Progress",
+    "PHQ-9 (Depression)",
+    "GAD-7 (Anxiety)"
+  ],
+  "custom_field_groups": [
+    {
+      "title": "Contact Information",
+      "fields": [
+        {
+          "name": "Safe to Leave a Message?",
+          "input_type": "select",
+          "options": [
+            "Yes",
+            "No",
+            "Text only",
+            "Ask first"
+          ],
+          "front_desk_access": "edit",
+          "sort_order": 65
+        },
+        {
+          "name": "Mailing Address",
+          "is_dv_sensitive": true
+        },
+        {
+          "name": "Postal Code",
+          "is_dv_sensitive": true
+        }
+      ]
+    },
+    {
+      "title": "Demographics",
+      "status": "archived"
+    },
+    {
+      "title": "Baseline Status",
+      "status": "archived"
+    }
+  ]
+}
