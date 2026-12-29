@@ -1,0 +1,61 @@
+# Publish a numbered release. Pushing a tag such as v1.2.0 tests the code, builds
+# the two images agencies run, and lists the release on GitHub.
+# How to make a release: docs/development-setup.md, "Publishing a release".
+
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that the tag is on the main branch
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-test.txt
+      - run: pytest -m "not browser and not scenario_eval" --ignore=tests/test_blocker_a11y.py --override-ini="addopts=--tb=short"
+        env:
+          DJANGO_SETTINGS_MODULE: konote.settings.test
+          SECRET_KEY: ci-secret-key-not-for-production
+          DATABASE_URL: "sqlite:///ci-test.db"
+          AUDIT_DATABASE_URL: "sqlite:///ci-audit-test.db"
+          FIELD_ENCRYPTION_KEY: TUVSTlZ6a09VRWlMU0FzZjhOWlNhTFZfVFIxaURFbXM=
+
+  publish:
+    name: Publish images and release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/staffordshire-projects/konote
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign in to the image store
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build
+        run: |
+          SOURCE="org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+          docker build --pull --label "$SOURCE" -t "$IMAGE:$GITHUB_REF_NAME" .
+          docker build --pull --label "$SOURCE" --build-arg "KONOTE_VERSION=$GITHUB_REF_NAME" \
+            -f Dockerfile.ops -t "$IMAGE-ops:$GITHUB_REF_NAME" .
+      - name: Publish
+        run: |
+          docker push "$IMAGE:$GITHUB_REF_NAME"
+          docker push "$IMAGE-ops:$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "KoNote $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

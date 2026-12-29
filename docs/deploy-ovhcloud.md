@@ -995,81 +995,13 @@ Open `https://konote-dev.yourdomain.ca` in your browser. You should see the logi
 
 ## 15. Updating KoNote
 
-When a new version is released:
-
-### Before You Update
-
-1. **Back up both databases** — in case the update introduces problems:
-
 ```bash
-cd /opt/konote && sudo docker compose exec ops /usr/local/bin/ops-backup.sh
+sudo /opt/konote/scripts/update-konote.sh
 ```
 
-2. **Note the current commit** — so you can roll back if needed:
+This moves KoNote to the newest numbered release. It backs up first, checks that the login page opens, and puts the old version and the backup back by itself if it does not. See [Updating KoNote](update-and-rollback.md).
 
-```bash
-cd /opt/konote
-sudo git log --oneline -1
-# Example output: a1b2c3d Fix dashboard layout
-```
-
-Save that commit hash (e.g., `a1b2c3d`). You'll need it if you want to undo the update.
-
-### Apply the Update
-
-**Recommended: Use the deploy script** (updates, rebuilds, and health-checks in one command):
-
-```bash
-# Production only
-/opt/konote/deploy.sh
-
-# Dev only
-/opt/konote/deploy.sh --dev
-
-# Both production and dev
-/opt/konote/deploy.sh --all
-```
-
-The deploy script (`scripts/deploy.sh`) pulls `develop`, rebuilds the web container, restarts, and waits for the health check. For the dev instance, it also **auto-resets the database** if migrations fail — this is safe because the dev instance only has demo data (`DEMO_MODE=true`).
-
-**Manual alternative** (if the deploy script is not installed yet):
-
-```bash
-cd /opt/konote
-
-# Pull the latest code
-sudo git pull origin main
-
-# Rebuild and restart (migrations run automatically on startup)
-sudo docker compose up -d --build
-```
-
-The entrypoint script handles database migrations automatically. Downtime is typically under 2 minutes.
-
-### Verify the Update
-
-1. Visit your KoNote URL — the login page should load
-2. Log in and check a few pages (dashboard, a client page, a report)
-3. Check container health: `sudo docker compose ps` — all should show "healthy"
-
-### If Something Goes Wrong (Rollback)
-
-If the update breaks your instance:
-
-```bash
-cd /opt/konote
-
-# Revert to the previous commit
-sudo git checkout a1b2c3d
-# (Replace a1b2c3d with the hash you saved before updating)
-
-# Rebuild with the old code
-sudo docker compose up -d --build
-```
-
-If the broken update ran database migrations (new tables or columns), you may also need to restore from the backup you took. See [Troubleshooting: Restore from backup](#restore-from-backup) below.
-
-For detailed procedures, see the [Update and Rollback Guide](update-and-rollback.md).
+A demo or test server that follows unreleased code uses `sudo /opt/konote-dev/scripts/deploy.sh --dev` instead.
 
 ### Dev Instance: Automatic Database Reset on Migration Failure
 
@@ -1236,7 +1168,7 @@ See [Restoring from a backup](#restoring-from-a-backup).
 | Stop KoNote | `cd /opt/konote && sudo docker compose down` |
 | View logs | `cd /opt/konote && sudo docker compose logs -f web` |
 | Restart after .env change | `cd /opt/konote && sudo docker compose up -d` |
-| Rebuild after code update | `cd /opt/konote && sudo git pull && sudo docker compose up -d --build` |
+| Update KoNote | `sudo /opt/konote/scripts/update-konote.sh` |
 | Create admin user | `sudo docker compose exec web python manage.py createsuperuser` |
 | Run backup now | `sudo docker compose exec ops /usr/local/bin/ops-backup.sh` |
 | Ops logs | `sudo docker compose logs --tail 50 ops` |

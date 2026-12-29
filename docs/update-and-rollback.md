@@ -1,198 +1,61 @@
-# Updating and Rolling Back KoNote
+# Updating KoNote
 
-This guide covers how to safely update your KoNote instance to a new version, verify the update worked, and roll back if something goes wrong.
+> **Audience:** The technical helper who looks after an agency's server.
 
-**Applies to:** OVHcloud VPS in Canada (Docker Compose)
+## Update
 
----
-
-## Before You Update
-
-Every update should follow three steps: **back up → update → verify**. Don't skip the backup — it's your safety net.
-
-### 1. Back Up Both Databases
+Connect to the server and run:
 
 ```bash
-# Back up both databases now
-cd /opt/konote && sudo docker compose exec ops /usr/local/bin/ops-backup.sh
-
-# Verify the backups were created
-ls -lh /opt/konote/backups/
+sudo /opt/konote/scripts/update-konote.sh
 ```
 
-You should see two new `.dump` files (one for the main database, one for the audit database).
+It moves KoNote to the newest numbered release. The [release list](https://github.com/Staffordshire-Projects/konote/releases) says what changed in each one.
 
-### 2. Record the Current Version
+| Step | What happens | Is KoNote open? |
+|------|--------------|-----------------|
+| 1 | Finds the newest release and downloads it | Yes |
+| 2 | Closes KoNote and backs up both databases | No |
+| 3 | Starts the new version and checks that the login page opens | No |
+| 4 | If it does not open, puts back the old version and the backup | No |
+
+Tell staff before you start, and choose a quiet time. Steps 2 and 3 usually take a few minutes. Nothing that staff entered before you started is lost, even if the update fails.
+
+Afterwards, sign in and look at one participant's file.
+
+### Other ways to run it
+
+| To do this | Run |
+|------------|-----|
+| See whether there is a newer release | `sudo /opt/konote/scripts/update-konote.sh --check` |
+| Choose a release | `sudo /opt/konote/scripts/update-konote.sh v1.2.0` |
+| Read what happened last time | `cat /var/log/konote-update.log` |
+
+### If it says no
+
+| Message | What to do |
+|---------|------------|
+| No numbered release has been published yet | Nothing. Wait for the first release. |
+| This server runs a newer version | Nothing. An older release cannot read data that a newer one has changed. |
+| The backup did not work | Read the reason it shows. KoNote is open as before. |
+| Less than 3,000 MB of disk is free | Run `sudo docker image prune -a`, then try again. |
+| A file on this server was changed by hand | Run `cd /opt/konote && sudo git status` to see which one. Keep a copy, then undo the change with `sudo git checkout -- FILENAME`. |
+
+If an update was undone, [report the messages it showed](https://github.com/Staffordshire-Projects/konote/issues). They contain no keys, but read them first and remove anything about your agency. Stay on the old version until there is a newer release.
+
+## Go back to an earlier day
+
+An update that opened but turned out to be wrong is best fixed by the next release. If you cannot wait, restore the backup made just before the update together with the version it came from. Everything entered since then will be lost.
 
 ```bash
 cd /opt/konote
-sudo git log --oneline -1
-```
-
-Write down or copy the commit hash (the short code at the start of the line, e.g., `a1b2c3d`). You'll need this if you have to roll back.
-
-### 3. Check Container Health
-
-```bash
-sudo docker compose ps
-```
-
-All containers should show "healthy" or "running" before you proceed. If something is already broken, fix it before updating.
-
----
-
-## Applying the Update
-
-### Standard Update (Under 2 Minutes Downtime)
-
-```bash
-cd /opt/konote
-
-# Pull the latest code
-sudo git pull origin main
-
-# Rebuild containers and restart
-sudo docker compose up -d --build
-```
-
-The entrypoint script runs database migrations automatically during startup. Typical downtime is 1–2 minutes while the new container builds and starts.
-
-### What Happens During the Update
-
-1. `git pull` downloads new code (files change, but the running app is unaffected)
-2. `docker compose up -d --build` rebuilds the Docker image and replaces the running container
-3. The new container starts and runs `entrypoint.sh`, which:
-   - Applies any pending database migrations
-   - Runs seed data updates (new metrics, templates, etc.)
-   - Runs startup security checks
-   - Starts the web server
-
-### When to Update
-
-| Situation | Recommendation |
-|-----------|---------------|
-| **During business hours** | OK for minor updates (no database migrations). Check the release notes first. |
-| **After hours** | Recommended for updates with database migrations. Staff won't notice 2 minutes of downtime. |
-| **Emergency fix** | Update immediately regardless of time — security patches shouldn't wait. |
-
----
-
-## Verifying the Update
-
-After `docker compose up -d --build` completes:
-
-### 1. Check Container Health
-
-```bash
-sudo docker compose ps
-```
-
-All containers should show "healthy" within 60 seconds. If the web container keeps restarting, check the logs.
-
-### 2. Check the Logs
-
-```bash
-sudo docker compose logs --tail 30 web
-```
-
-Look for:
-- `Starting gunicorn on port 8000` — app started successfully
-- `Applied X migration(s)` — database changes were applied
-- No `ERROR` or `CRITICAL` messages
-
-### 3. Test the Application
-
-1. Visit your KoNote URL — the login page should load
-2. Log in with your admin account
-3. Check a few pages: dashboard, a client profile, a report
-4. If you have a dev/demo instance, update that too and test there first
-
-### 4. Confirm the Version
-
-```bash
-cd /opt/konote
-sudo git log --oneline -1
-```
-
-The commit hash should match the latest release.
-
----
-
-## Rolling Back
-
-If the update breaks your instance, you have two options depending on the severity.
-
-### Option A: Code-Only Rollback (No Database Changes)
-
-Use this when the update didn't include database migrations, or the migrations haven't run yet (container failed to start).
-
-```bash
-cd /opt/konote
-
-# Revert to the previous commit
-sudo git checkout <OLD_COMMIT_HASH>
-# Replace <OLD_COMMIT_HASH> with the hash you recorded before updating
-
-# Rebuild with the old code
-sudo docker compose up -d --build
-```
-
-### Option B: Full Rollback (Code + Database)
-
-Use this when the update ran database migrations and those migrations caused problems (missing data, broken queries, etc.).
-
-```bash
-cd /opt/konote
-
-# Step 1: Return to the old version, including files the update added
-sudo git checkout <OLD_COMMIT_HASH>
-
-# Step 2: Rebuild with the old code
-sudo docker compose build
-
-# Step 3: Put back the backup you made before updating
+sudo git checkout v1.1.0                      # the version you had before
+sudo nano .env                                # set KONOTE_RELEASE and KONOTE_VERSION to v1.1.0
 sudo ./scripts/restore-backup.sh
 ```
 
-> **Warning:** A full rollback restores the database to the point of the backup. Any data entered between the backup and the rollback will be lost. This is why we recommend updating after hours — less data at risk.
+To restore a backup without changing the version, see [Restoring from a backup](deploy-ovhcloud.md#restoring-from-a-backup).
 
-### After Rolling Back
+## Test and demo servers
 
-1. Verify the app is working (follow the verification steps above)
-2. Report the issue — note what went wrong, which version caused it, and any error messages from `docker compose logs web`
-3. Wait for a fix before trying the update again. When you do, run `sudo git checkout main` first.
-
----
-
-## Updating the Dev Instance
-
-If you're running a dev/demo instance alongside production (see [deploy-ovhcloud.md Section 14](deploy-ovhcloud.md#14-run-a-second-instance-devdemo)):
-
-**Update dev first, test, then update production:**
-
-```bash
-# Update dev
-ssh konote-vps "sudo /opt/konote/scripts/deploy.sh --dev"
-
-# Test dev instance thoroughly
-# If everything looks good, update production:
-ssh konote-vps "sudo /opt/konote/scripts/deploy.sh"
-```
-
-The VPS deploy script pulls the latest `develop` branch, rebuilds the containers, restarts them, and waits for the health check.
-
-For the dev instance, the script can also reset and re-seed the demo database if migrations fail. This gives you a safe testing environment before touching production data.
-
----
-
-## Quick Reference
-
-| Task | Command |
-|------|---------|
-| Back up before update | `sudo docker compose exec ops /usr/local/bin/ops-backup.sh` |
-| Record current version | `cd /opt/konote && sudo git log --oneline -1` |
-| Apply update | `cd /opt/konote && sudo git pull origin main && sudo docker compose up -d --build` |
-| Check container health | `sudo docker compose ps` |
-| Check logs | `sudo docker compose logs --tail 30 web` |
-| Roll back code only | `sudo git checkout <hash> -- . && sudo docker compose up -d --build` |
-| Roll back code + database | Stop web → restore backups → checkout old code → rebuild |
+A server that follows unreleased code uses `scripts/deploy.sh` instead. It makes no backup and does not undo a bad update, so do not use it where real participants are kept. See [Dev Server](deploy-dev-vps.md).

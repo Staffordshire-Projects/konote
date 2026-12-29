@@ -1,6 +1,8 @@
 #!/bin/bash
 # ==============================================================================
-# deploy.sh — Deploy KoNote instances on the VPS
+# deploy.sh — Deploy unreleased KoNote code (for KoNote developers)
+#
+# Agencies use update-konote.sh, which backs up first and undoes a bad update.
 # ==============================================================================
 #
 # Usage (run ON the VPS, not locally):
@@ -91,6 +93,11 @@ deploy_instance() {
     fi
 
     cd "$dir"
+
+    if grep -q '^KONOTE_RELEASE=v' .env 2>/dev/null; then
+        echo -e "${RED}${name} runs a numbered release. Update it with: sudo ${dir}/scripts/update-konote.sh${NC}"
+        return 1
+    fi
 
     # --- Production backup reminder ---
     if [ "$is_dev" != "true" ]; then
