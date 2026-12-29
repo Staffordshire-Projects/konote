@@ -109,10 +109,13 @@ python manage.py startup_check
 
 PORT=${PORT:-8000}
 echo "Starting gunicorn on port $PORT"
+# The log line leaves out everything after "?" in the address and the page the
+# reader came from, because searches put names, phones and birth dates there.
 exec gunicorn konote.wsgi:application \
     --bind 0.0.0.0:$PORT \
     --workers 2 \
     --timeout 120 \
     --log-level info \
     --error-logfile - \
-    --access-logfile -
+    --access-logfile - \
+    --access-logformat '%(h)s %(t)s "%(m)s %(U)s" %(s)s %(b)s %(L)s'

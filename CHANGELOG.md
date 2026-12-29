@@ -29,6 +29,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Only the managers involved see whose file a request is about.
 - An administrator can approve when the person asking is the only manager.
 
+**Server log**
+- The server log no longer records what staff type in a search. Each line keeps the page, time and result.
+
 **A person's whole file**
 - "Export All Data" now holds everything KoNote keeps about a person in the manager's programs. New in the file: phone, email, alerts, contact log, messages, survey answers, registration forms, groups and attendance, circles, consent history, goals in the person's words, action steps, reflections, and cancelled notes marked as cancelled.
 - The PDF, the spreadsheet and the data file hold the same records. The first page says which programs are covered and what is not in the file.
