@@ -277,72 +277,6 @@ class ConsentScreenForm(forms.Form):
 # ---------------------------------------------------------------------------
 
 
-class JournalEntryForm(forms.Form):
-    """Private journal entry — optionally linked to a plan target."""
-
-    content = forms.CharField(
-        label=_("What's on your mind?"),
-        widget=forms.Textarea(attrs={
-            "rows": 5,
-            "placeholder": _("Write anything you'd like to remember..."),
-        }),
-        required=True,
-    )
-    plan_target = forms.IntegerField(
-        required=False,
-        widget=forms.HiddenInput(),
-        help_text=_("Optionally link this entry to one of your goals."),
-    )
-
-    def clean_content(self):
-        text = self.cleaned_data.get("content", "").strip()
-        if not text:
-            raise forms.ValidationError(_("Please write something before saving."))
-        return text
-
-
-class MessageForm(forms.Form):
-    """Message to the participant's worker."""
-
-    content = forms.CharField(
-        label=_("Your message"),
-        widget=forms.Textarea(attrs={
-            "rows": 4,
-            "placeholder": _("Write a message to your worker..."),
-        }),
-        required=True,
-    )
-    message_type = forms.CharField(
-        initial="general",
-        widget=forms.HiddenInput(),
-    )
-
-    def clean_content(self):
-        text = self.cleaned_data.get("content", "").strip()
-        if not text:
-            raise forms.ValidationError(_("Please write something before sending."))
-        return text
-
-
-class PreSessionForm(forms.Form):
-    """'What I want to discuss next time' — appears in staff client view."""
-
-    content = forms.CharField(
-        label=_("What would you like to discuss next time?"),
-        widget=forms.Textarea(attrs={
-            "rows": 4,
-            "placeholder": _("Anything you'd like to bring up at your next meeting..."),
-        }),
-        required=True,
-    )
-
-    def clean_content(self):
-        text = self.cleaned_data.get("content", "").strip()
-        if not text:
-            raise forms.ValidationError(_("Please write something before saving."))
-        return text
-
-
 class CorrectionRequestForm(forms.Form):
     """Request to correct information in the participant's file.
 
@@ -482,52 +416,6 @@ class StaffPortalNoteForm(forms.Form):
         if not text:
             raise forms.ValidationError(_("Note cannot be empty."))
         return text
-
-
-class ProgramResourceForm(forms.ModelForm):
-    """Form for staff to add/edit program-level resource links."""
-
-    class Meta:
-        from apps.portal.models import PortalResourceLink
-        model = PortalResourceLink
-        fields = ["title", "title_fr", "url", "url_fr", "description", "description_fr", "display_order"]
-        widgets = {
-            "title": forms.TextInput(attrs={"placeholder": _("e.g. Crisis Support Line")}),
-            "title_fr": forms.TextInput(attrs={"placeholder": _("e.g. Ligne de soutien en situation de crise")}),
-            "url": forms.URLInput(attrs={"placeholder": "https://"}),
-            "url_fr": forms.URLInput(attrs={"placeholder": _("https:// (leave blank if same as English)")}),
-            "description": forms.Textarea(attrs={"rows": 2, "placeholder": _("Brief description (optional)")}),
-            "description_fr": forms.Textarea(attrs={"rows": 2, "placeholder": _("Description en français (optionnel)")}),
-            "display_order": forms.NumberInput(attrs={"min": 0, "style": "width: 5em"}),
-        }
-        labels = {
-            "title": _("Title (English)"),
-            "title_fr": _("Title (French)"),
-            "url": _("Website URL (English)"),
-            "url_fr": _("Website URL (French)"),
-            "description": _("Description (English)"),
-            "description_fr": _("Description (French)"),
-            "display_order": _("Display order"),
-        }
-
-
-class ClientResourceForm(forms.ModelForm):
-    """Form for staff to add resource links for a specific participant."""
-
-    class Meta:
-        from apps.portal.models import ClientResourceLink
-        model = ClientResourceLink
-        fields = ["title", "url", "description"]
-        widgets = {
-            "title": forms.TextInput(attrs={"placeholder": _("e.g. Local Housing Directory")}),
-            "url": forms.URLInput(attrs={"placeholder": "https://"}),
-            "description": forms.Textarea(attrs={"rows": 2, "placeholder": _("Brief description (optional)")}),
-        }
-        labels = {
-            "title": _("Title"),
-            "url": _("Website URL"),
-            "description": _("Description"),
-        }
 
 
 class StaffPortalInviteForm(forms.Form):

@@ -61,13 +61,10 @@ KoNote is modular — you enable only the features your agency needs and disable
     - No → disable if you do not text participants
     - Default: Off
 
-12. **Do you want participants to see their own goals, progress, and journal through a secure portal?**
+12. **Do you want participants to see their own goals and progress through a secure portal?**
     - Yes → enable "Participant Portal" (separate secure login with multi-factor authentication)
     - No / Later → disable until you are ready to set up the portal experience
     - Default: Off
-    - If enabled, also decide on sub-features:
-      - "Portal Journal" — participants can keep a private journal (Default: On when portal is enabled)
-      - "Portal Messaging" — participants can send messages to their worker (Default: On when portal is enabled)
 
 13. **Do you want to collect structured feedback through surveys?**
     - Yes → enable "Surveys" (create surveys with automatic assignment rules, scoring, and shareable links)
@@ -82,7 +79,7 @@ KoNote is modular — you enable only the features your agency needs and disable
 - **Financial coaching agency (small, no portal):** Programs On, Custom Fields On, Groups Off, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email Off, SMS Off, Portal Off, Surveys Off
 - **Community counselling agency:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts Off, Program Reports On, Consent On, Email On, SMS Off, Portal Off, Surveys Off
 - **Youth drop-in centre:** Programs On, Custom Fields Off, Groups On, Events On, Quick Notes On, Charts Off, Safety Alerts Off, Program Reports Off, Consent Off, Email Off, SMS Off, Portal Off, Surveys Off
-- **Multi-service agency with portal:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts On, Program Reports On, Consent On, Email On, SMS On, Portal On (with Journal and Messaging), Surveys On
+- **Multi-service agency with portal:** Programs On, Custom Fields On, Groups On, Events On, Quick Notes On, Charts On, Safety Alerts On, Program Reports On, Consent On, Email On, SMS On, Portal On, Surveys On
 
 ## Output Format
 
@@ -99,8 +96,6 @@ Disabling a feature hides it from the interface but preserves all associated dat
 
 ```
 participant_portal
-  +-- portal_journal
-  +-- portal_messaging
   +-- surveys (portal survey section)
 
 messaging_sms

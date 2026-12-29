@@ -37,7 +37,6 @@
     <ul>
         <li>{% trans "See the goals you're working on" %}</li>
         <li>{% trans "Track your progress over time" %}</li>
-        <li>{% trans "Read what you've said in your own words" %}</li>
         <li>{% trans "Celebrate your milestones" %}</li>
     </ul>
 
@@ -78,13 +77,15 @@
 
     <ul>
         <li>
-            <strong>{% trans "Your journal" %}</strong>
-            — {% trans "Only you can see this. It's your private space to write." %}
-        </li>
-        <li>
-            <strong>{% blocktrans with worker_term=term.worker %}Messages to your {{ worker_term }}{% endblocktrans %}</strong>
+            <strong>{% trans "Requests to correct your information" %}</strong>
             — {% blocktrans with worker_term=term.worker %}Your {{ worker_term }} will see these next time they check.{% endblocktrans %}
         </li>
+        {% if features.surveys %}
+        <li>
+            <strong>{% trans "Answers to surveys" %}</strong>
+            — {% trans "Staff at your agency can read these." %}
+        </li>
+        {% endif %}
     </ul>
 
     <p>{% trans "One important thing:" %}</p>

@@ -19,8 +19,7 @@
         <p>{% trans "By creating an account, you agree that:" %}</p>
         <ul>
             <li>{% trans "This portal lets you see your goals and track your progress." %}</li>
-            <li>{% blocktrans with worker_term=term.worker %}Your {{ worker_term }} can see messages you send them.{% endblocktrans %}</li>
-            <li>{% trans "Your journal entries are private — only you can see them." %}</li>
+            <li>{% trans "Staff at your agency can read what you send them here." %}</li>
             <li>{% blocktrans with worker_term=term.worker %}If you share something that suggests someone may be in danger, your {{ worker_term }} may need to act on that.{% endblocktrans %}</li>
             <li>{% trans "You can stop using this portal at any time. It won't affect your services." %}</li>
         </ul>

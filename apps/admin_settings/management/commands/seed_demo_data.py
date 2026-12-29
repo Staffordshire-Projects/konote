@@ -10,7 +10,7 @@ Creates:
 - Custom field values (contact info, emergency contacts, referral sources)
 - Demo groups (service, activity, project) with sessions, attendance, and highlights
 - Email and staff-sent communications with varied delivery statuses
-- Portal content (journal entries, messages, staff notes, correction requests)
+- Portal content (staff notes, correction requests)
 - Registration submissions in various review states
 - Suggestion themes linked to participant suggestions (for Outcome Insights)
 - Staff-to-staff messages (internal operational messages about participants)
@@ -1572,10 +1572,6 @@ class Command(BaseCommand):
         except User.DoesNotExist:
             pass
 
-        # Always ensure portal resources exist (idempotent via get_or_create).
-        if programs_by_name and created_by:
-            self._create_demo_portal_resources(programs_by_name, created_by)
-
         # Always ensure DV-safe flags are set (idempotent — just sets a boolean).
         self._set_dv_safe_flags()
 
@@ -1748,7 +1744,7 @@ class Command(BaseCommand):
         # --- Create email/staff-sent communications with varied statuses ---
         self._create_demo_email_communications(workers, programs_by_name, now)
 
-        # --- Create portal content (journal, messages, notes, corrections) ---
+        # --- Create portal content (notes, corrections) ---
         self._create_demo_portal_content(workers, now)
 
         # --- Create registration submissions ---
@@ -3583,13 +3579,13 @@ class Command(BaseCommand):
         self.stdout.write(f"  Email/staff-sent communications: {created} logged.")
 
     # ------------------------------------------------------------------
-    # Portal content: journal entries, messages, staff notes, corrections
+    # Portal content: staff notes, corrections
     # ------------------------------------------------------------------
 
     def _create_demo_portal_content(self, workers, now):
         """Create portal content for all demo participants.
 
-        Creates journal entries, messages, staff notes, and correction
+        Creates staff notes and correction
         requests for DEMO-001 (Jordan), DEMO-014 (Sam), and DEMO-010 (Amara).
         Called from the idempotent section of handle().
         """
@@ -3606,9 +3602,9 @@ class Command(BaseCommand):
         if not participant:
             return
 
-        # Skip if journal entries already exist (idempotent)
-        if ParticipantJournalEntry.objects.filter(
-            participant_user=participant
+        # Skip if staff notes already exist (idempotent)
+        if StaffPortalNote.objects.filter(
+            client_file=participant.client_file
         ).exists():
             return
 
@@ -3627,147 +3623,6 @@ class Command(BaseCommand):
             (t for t in jordan_targets if "application" in (t.name or "").lower()),
             jordan_targets[1] if len(jordan_targets) > 1 else None,
         )
-
-        # --- Journal entries ---
-        # Jordan's employment journey — 6 entries over ~3 months
-        journal_data = [
-            {
-                "days_ago": 90,
-                "target": interview_target,
-                "content": (
-                    "First day at the employment program. I'm nervous but Casey "
-                    "seems nice. She says we're going to work on my resume first "
-                    "which makes sense because I literally don't have one. I don't "
-                    "even know what I'd put on it. But she says everyone starts "
-                    "somewhere so... here goes nothing I guess."
-                ),
-            },
-            {
-                "days_ago": 60,
-                "target": interview_target,
-                "content": (
-                    "Did a mock interview today and it was SO AWKWARD. I kept "
-                    "saying um and couldn't remember what to say when she asked "
-                    "about my strengths. But Casey recorded it and we watched it "
-                    "back together and honestly it wasn't as bad as I thought? "
-                    "She pointed out good things I didn't even notice."
-                ),
-            },
-            {
-                "days_ago": 40,
-                "target": applications_target,
-                "content": (
-                    "Went to the workshop today and we updated my resume again. "
-                    "Casey helped me rewrite the part about my volunteering at "
-                    "the community centre so it sounds more professional. I'm "
-                    "actually kind of proud of it now. Sent out two applications "
-                    "on the way home."
-                ),
-            },
-            {
-                "days_ago": 25,
-                "target": interview_target,
-                "content": (
-                    "I have a real interview on Thursday. REAL. Not a practice one. "
-                    "For a customer service job at a store downtown. I can't sleep. "
-                    "Casey says we'll do one more practice run tomorrow. I keep "
-                    "telling myself if I can get through the mock ones I can get "
-                    "through this one too."
-                ),
-            },
-            {
-                "days_ago": 20,
-                "target": None,
-                "content": (
-                    "I GOT THE JOB!!! They called today and I start next week!! "
-                    "Part time to start but they said if it goes well they might "
-                    "increase my hours. I called my mom and she cried. I might "
-                    "have cried a little too. Casey said she knew I could do it "
-                    "and honestly maybe she's right."
-                ),
-            },
-            {
-                "days_ago": 5,
-                "target": None,
-                "content": (
-                    "Finished my first week at the job. It was exhausting but "
-                    "good? My supervisor is really patient and the other people "
-                    "are nice. I messed up the cash register twice but nobody got "
-                    "mad. I'm going to keep coming to see Casey for a while "
-                    "because she said the transition can be hard and I think "
-                    "she's right about that."
-                ),
-            },
-        ]
-
-        journal_count = 0
-        for jd in journal_data:
-            entry = ParticipantJournalEntry(
-                participant_user=participant,
-                client_file=client,
-                plan_target=jd["target"],
-            )
-            entry.content = jd["content"]
-            entry.save()
-            backdate = now - timedelta(days=jd["days_ago"], hours=random.randint(18, 22))
-            ParticipantJournalEntry.objects.filter(pk=entry.pk).update(created_at=backdate)
-            journal_count += 1
-
-        # --- Participant messages ---
-        message_data = [
-            {
-                "days_ago": 45,
-                "message_type": "general",
-                "archived_days_ago": 30,
-                "content": (
-                    "Hi Casey, I lost the bus route info you gave me. Can you send "
-                    "it again?"
-                ),
-            },
-            {
-                "days_ago": 20,
-                "message_type": "pre_session",
-                "archived_days_ago": 18,
-                "content": (
-                    "Before our Thursday meeting — I wanted to let you know I've "
-                    "been feeling really anxious this week. Just so you know."
-                ),
-            },
-            {
-                "days_ago": 8,
-                "message_type": "general",
-                "archived_days_ago": None,
-                "content": (
-                    "Is there a dress code for the interview? I don't have dress "
-                    "shoes. Is that going to be a problem?"
-                ),
-            },
-            {
-                "days_ago": 2,
-                "message_type": "pre_session",
-                "archived_days_ago": None,
-                "content": (
-                    "I'd like to talk about what happens after I get a job. Like, "
-                    "do I still come here?"
-                ),
-            },
-        ]
-
-        msg_count = 0
-        for md in message_data:
-            msg = ParticipantMessage(
-                participant_user=participant,
-                client_file=client,
-                message_type=md["message_type"],
-            )
-            msg.content = md["content"]
-            msg.save()
-            backdate = now - timedelta(days=md["days_ago"], hours=random.randint(8, 20))
-            updates = {"created_at": backdate}
-            if md["archived_days_ago"] is not None:
-                updates["archived_at"] = now - timedelta(days=md["archived_days_ago"])
-            ParticipantMessage.objects.filter(pk=msg.pk).update(**updates)
-            msg_count += 1
 
         # --- Staff portal notes (Casey's messages to Jordan) ---
         note_data = [
@@ -3861,8 +3716,7 @@ class Command(BaseCommand):
             correction_count += 1
 
         self.stdout.write(
-            f"  Portal content (Jordan): {journal_count} journal entries, "
-            f"{msg_count} messages, {note_count} staff notes, "
+            f"  Portal content (Jordan): {note_count} staff notes, "
             f"{correction_count} correction requests."
         )
 
@@ -3873,98 +3727,11 @@ class Command(BaseCommand):
         ).first()
         if not participant:
             return
-        if ParticipantJournalEntry.objects.filter(participant_user=participant).exists():
+        if StaffPortalNote.objects.filter(client_file=participant.client_file).exists():
             return
 
         client = participant.client_file
         worker1 = workers.get("demo-worker-1")
-
-        # Sam's housing journey — 4 journal entries
-        journal_data = [
-            {
-                "days_ago": 75,
-                "content": (
-                    "Met with my worker today. They helped me fill out the "
-                    "housing application which was honestly overwhelming. So many "
-                    "forms. But at least now it's done and submitted. Fingers crossed."
-                ),
-            },
-            {
-                "days_ago": 45,
-                "content": (
-                    "Still waiting to hear about the apartment. It's hard to stay "
-                    "positive but my worker reminded me that the waitlist usually "
-                    "takes 6-8 weeks. Trying to focus on things I can control."
-                ),
-            },
-            {
-                "days_ago": 15,
-                "content": (
-                    "Got the call today!! I got approved for the subsidised unit. "
-                    "Move in date is next month. I can't believe this is actually "
-                    "happening. Going to start packing this weekend."
-                ),
-            },
-            {
-                "days_ago": 3,
-                "content": (
-                    "Moved in last weekend. It's small but it's MINE. My worker "
-                    "helped me connect with the furniture bank so I have a bed and "
-                    "a table now. Still need curtains but honestly I don't even care. "
-                    "I have my own kitchen."
-                ),
-            },
-        ]
-
-        journal_count = 0
-        for jd in journal_data:
-            entry = ParticipantJournalEntry(
-                participant_user=participant,
-                client_file=client,
-            )
-            entry.content = jd["content"]
-            entry.save()
-            backdate = now - timedelta(days=jd["days_ago"], hours=random.randint(18, 22))
-            ParticipantJournalEntry.objects.filter(pk=entry.pk).update(created_at=backdate)
-            journal_count += 1
-
-        # Sam's messages — 2 messages
-        message_data = [
-            {
-                "days_ago": 50,
-                "message_type": "general",
-                "archived_days_ago": 40,
-                "content": (
-                    "Hi, I forgot what documents I need for the housing application. "
-                    "Can you remind me?"
-                ),
-            },
-            {
-                "days_ago": 10,
-                "message_type": "general",
-                "archived_days_ago": None,
-                "content": (
-                    "Quick question — do you know if the furniture bank delivers "
-                    "or do I need to arrange pickup?"
-                ),
-            },
-        ]
-
-        msg_count = 0
-        for md in message_data:
-            msg = ParticipantMessage(
-                participant_user=participant,
-                client_file=client,
-                message_type=md["message_type"],
-            )
-            msg.content = md["content"]
-            msg.save()
-            backdate = now - timedelta(days=md["days_ago"], hours=random.randint(8, 20))
-            updates = {"created_at": backdate}
-            if md["archived_days_ago"] is not None:
-                updates["archived_at"] = now - timedelta(days=md["archived_days_ago"])
-            ParticipantMessage.objects.filter(pk=msg.pk).update(**updates)
-            msg_count += 1
 
         # Staff notes for Sam — 2 notes
         if worker1:
@@ -3998,7 +3765,7 @@ class Command(BaseCommand):
                 StaffPortalNote.objects.filter(pk=note.pk).update(created_at=backdate)
 
         self.stdout.write(
-            f"  Portal content (Sam): {journal_count} journal entries, {msg_count} messages."
+            "  Portal content (Sam): staff notes."
         )
 
     def _create_amara_portal_content(self, workers, now):
@@ -4008,93 +3775,11 @@ class Command(BaseCommand):
         ).first()
         if not participant:
             return
-        if ParticipantJournalEntry.objects.filter(participant_user=participant).exists():
+        if StaffPortalNote.objects.filter(client_file=participant.client_file).exists():
             return
 
         client = participant.client_file
         worker2 = workers.get("demo-worker-2")
-
-        # Amara's newcomer journey — 3 journal entries
-        journal_data = [
-            {
-                "days_ago": 60,
-                "content": (
-                    "Started the newcomer programme today. Everyone was really "
-                    "welcoming. My worker Noor speaks French too which helps a lot "
-                    "when I can't find the right English word. We talked about my "
-                    "goals — mostly I want to practise my English and learn how "
-                    "things work here."
-                ),
-            },
-            {
-                "days_ago": 30,
-                "content": (
-                    "Went to the conversation circle today. I was nervous to speak "
-                    "in front of people but everyone was patient. We talked about "
-                    "grocery shopping which was actually very useful. I learned so "
-                    "many new words. Noor says my English is improving every week."
-                ),
-            },
-            {
-                "days_ago": 7,
-                "content": (
-                    "Big day — I went to the bank BY MYSELF and opened an account. "
-                    "The person at the bank was kind and spoke slowly for me. "
-                    "Three months ago I would have been too scared to try. I feel "
-                    "like maybe this is going to be okay."
-                ),
-            },
-        ]
-
-        journal_count = 0
-        for jd in journal_data:
-            entry = ParticipantJournalEntry(
-                participant_user=participant,
-                client_file=client,
-            )
-            entry.content = jd["content"]
-            entry.save()
-            backdate = now - timedelta(days=jd["days_ago"], hours=random.randint(18, 22))
-            ParticipantJournalEntry.objects.filter(pk=entry.pk).update(created_at=backdate)
-            journal_count += 1
-
-        # Amara's messages — 2 messages
-        message_data = [
-            {
-                "days_ago": 35,
-                "message_type": "pre_session",
-                "archived_days_ago": 30,
-                "content": (
-                    "Bonjour Noor, I want to ask about the English class schedule. "
-                    "Can we talk about it at our next meeting?"
-                ),
-            },
-            {
-                "days_ago": 5,
-                "message_type": "general",
-                "archived_days_ago": None,
-                "content": (
-                    "Noor, my friend wants to join the conversation circle too. "
-                    "How does she sign up?"
-                ),
-            },
-        ]
-
-        msg_count = 0
-        for md in message_data:
-            msg = ParticipantMessage(
-                participant_user=participant,
-                client_file=client,
-                message_type=md["message_type"],
-            )
-            msg.content = md["content"]
-            msg.save()
-            backdate = now - timedelta(days=md["days_ago"], hours=random.randint(8, 20))
-            updates = {"created_at": backdate}
-            if md["archived_days_ago"] is not None:
-                updates["archived_at"] = now - timedelta(days=md["archived_days_ago"])
-            ParticipantMessage.objects.filter(pk=msg.pk).update(**updates)
-            msg_count += 1
 
         # Staff notes for Amara — 2 notes
         if worker2:
@@ -4130,7 +3815,7 @@ class Command(BaseCommand):
                 StaffPortalNote.objects.filter(pk=note.pk).update(created_at=backdate)
 
         self.stdout.write(
-            f"  Portal content (Amara): {journal_count} journal entries, {msg_count} messages."
+            "  Portal content (Amara): staff notes."
         )
 
     # ------------------------------------------------------------------
@@ -5255,41 +4940,3 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"  PERM demo data: {', '.join(created_items)}."
             )
-
-    def _create_demo_portal_resources(self, programs_by_name, created_by):
-        """Seed program-level portal resources for the demo."""
-        from apps.portal.models import PortalResourceLink
-
-        # Default resources visible to participants in every demo program.
-        # Each tuple: (title, title_fr, url, url_fr, description, description_fr)
-        default_resources = [
-            (
-                "Career Planning Resources",
-                "Ressources de planification de carrière",
-                "https://www.jobbank.gc.ca/career-planning/school-work-transition",
-                "https://www.guichetemplois.gc.ca/planification-carriere/transition-etudes-travail",
-                "Government of Canada tools for career planning and work transition.",
-                "Outils du gouvernement du Canada pour la planification de carrière et la transition vers le travail.",
-            ),
-        ]
-
-        created_count = 0
-        for program in programs_by_name.values():
-            for title, title_fr, url, url_fr, desc, desc_fr in default_resources:
-                _, created = PortalResourceLink.objects.get_or_create(
-                    program=program,
-                    url=url,
-                    defaults={
-                        "title": title,
-                        "title_fr": title_fr,
-                        "url_fr": url_fr,
-                        "description": desc,
-                        "description_fr": desc_fr,
-                        "created_by": created_by,
-                    },
-                )
-                if created:
-                    created_count += 1
-
-        if created_count:
-            self.stdout.write(f"  Created {created_count} portal resource links.")

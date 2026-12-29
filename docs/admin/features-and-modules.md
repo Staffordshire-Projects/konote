@@ -22,10 +22,8 @@ KoNote is modular. Enable only the features your agency needs, and disable the r
 | **Consent Requirement** | Require participant consent before notes (PIPEDA/PHIPA) | On |
 | **Email Messaging** | Send email reminders and messages to participants (requires SMTP) | Off |
 | **SMS Messaging** | Send text message reminders to participants (requires Twilio) | Off |
-| **Portal Journal** | Participant portal -- private journal feature | On |
-| **Portal Messaging** | Participant portal -- messages to worker feature | On |
 | **Surveys** | Structured feedback forms with trigger rules and shareable links | Off |
-| **Participant Portal** | Secure portal where participants view goals, progress, and journal | Off |
+| **Participant Portal** | Secure portal where participants view goals and progress | Off |
 | **Groups** | Group sessions and attendance tracking | On |
 | **Quick Notes** | Lightweight contact logging (phone, text, email) | On |
 | **Analysis Charts** | Progress visualisation charts on participant files | On |
@@ -38,8 +36,6 @@ Some features depend on or enhance others:
 
 ```
 participant_portal
-  +-- portal_journal
-  +-- portal_messaging
   +-- surveys (portal survey section)
 
 messaging_sms

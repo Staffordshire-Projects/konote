@@ -1119,7 +1119,7 @@ def _get_executive_inline_data(user, program_ids, base_client_ids):
             "active_alerts": None,
             "show_alerts": flags.get("alerts", False),
             "show_events": flags.get("events", False),
-            "show_portal": flags.get("portal_journal", False) or flags.get("portal_messaging", False),
+            "show_portal": flags.get("participant_portal", False),
             "total_suggestions_important": 0,
         }
 
@@ -1154,7 +1154,7 @@ def _get_executive_inline_data(user, program_ids, base_client_ids):
     )
 
     show_events = flags.get("events", False)
-    show_portal = flags.get("portal_journal", False) or flags.get("portal_messaging", False)
+    show_portal = flags.get("participant_portal", False)
 
     # Batch per-program metrics
     enrolment_stats = _batch_enrolment_stats(filtered_program_ids, base_client_ids, month_start)
@@ -1294,7 +1294,7 @@ def _build_executive_context(request):
 
     # -- Per-program cards (batch queries) -------------------------------
     show_events = flags.get("events", False)
-    show_portal = flags.get("portal_journal", False) or flags.get("portal_messaging", False)
+    show_portal = flags.get("participant_portal", False)
 
     base_client_ids = set(base_clients.values_list("pk", flat=True))
 

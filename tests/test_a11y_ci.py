@@ -6,7 +6,7 @@ Uses Playwright + CDN-hosted axe-core (same approach as browser_base.py).
 Covers three flows (REV26-A11Y1):
   1. Public survey flow
   2. Staff report/chart flow (outcome insights)
-  3. Participant portal flow (dashboard, journal, goals)
+  3. Participant portal flow (dashboard, goals)
 
 Marked @browser so it runs in the dedicated a11y CI job, not the fast
 unit-test job.
@@ -49,7 +49,6 @@ SMOKE_PAGES = [
 # Portal pages tested with a separate participant session
 PORTAL_PAGES = [
     ("/my/", "Portal dashboard"),
-    ("/my/journal/", "Portal journal"),
     ("/my/goals/", "Portal goals"),
 ]
 

@@ -18,8 +18,6 @@ from apps.admin_settings.models import FeatureToggle
 from apps.clients.models import ClientFile
 from apps.portal.models import (
     CorrectionRequest,
-    ParticipantJournalEntry,
-    ParticipantMessage,
     ParticipantUser,
 )
 import konote.encryption as enc_module
@@ -105,50 +103,6 @@ class PortalXSSTests(TestCase):
         # <script> becomes &lt;script&gt;
         if "<script>" in raw_payload:
             self.assertIn("&lt;script&gt;", content)
-
-    # ------------------------------------------------------------------
-    # Journal entries
-    # ------------------------------------------------------------------
-
-    def test_xss_in_journal_content(self):
-        """Script tags in journal content must be HTML-escaped on the page."""
-        entry = ParticipantJournalEntry.objects.create(
-            participant_user=self.participant,
-            client_file=self.client_file,
-        )
-        entry.content = SCRIPT_PAYLOAD
-        entry.save()
-
-        response = self.client.get("/my/journal/")
-        self.assertEqual(response.status_code, 200)
-
-        self._assert_escaped(response, SCRIPT_PAYLOAD)
-
-    # ------------------------------------------------------------------
-    # Messages
-    # ------------------------------------------------------------------
-
-    def test_xss_in_message_content(self):
-        """Image onerror payload in message content must be HTML-escaped."""
-        message = ParticipantMessage.objects.create(
-            participant_user=self.participant,
-            client_file=self.client_file,
-            message_type="general",
-        )
-        message.content = IMG_PAYLOAD
-        message.save()
-
-        response = self.client.get("/my/message/")
-        self.assertEqual(response.status_code, 200)
-
-        content = response.content.decode()
-
-        # The raw img tag with onerror must NOT appear
-        self.assertNotIn(
-            IMG_PAYLOAD,
-            content,
-            "XSS payload (img onerror) found unescaped in message page",
-        )
 
     # ------------------------------------------------------------------
     # Correction requests

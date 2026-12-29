@@ -399,8 +399,8 @@ The portal is a separate interface for participants (clients). It uses its own a
 |-------|-------------|
 | `ParticipantUser` | Portal login account linked to a `ClientFile` via OneToOne. Email stored as HMAC-SHA-256 hash (for lookup) and Fernet-encrypted (for display). Supports TOTP-based MFA, account lockout, and preferred language. |
 | `PortalInvite` | Single-use invite for a participant to create a portal account. Includes a secure URL token, optional verbal verification code, expiry date, and consent screen tracking. |
-| `ParticipantJournalEntry` | Private journal entry written by a participant (encrypted). Optionally linked to a plan target. |
-| `ParticipantMessage` | Message from a participant to staff. Types: `general` or `pre_session` (what the participant wants to discuss next time). Encrypted at rest. |
+| `ParticipantJournalEntry` | No longer used; the table is kept. |
+| `ParticipantMessage` | No longer used; the table is kept. |
 | `StaffPortalNote` | Note from staff visible in the participant's portal dashboard (encrypted). |
 | `CorrectionRequest` | Participant request to correct data in their record (PHIPA/PIPEDA right of correction). Data types: goal, metric, reflection. Staff review and record outcome. |
 
@@ -412,11 +412,7 @@ The portal is a separate interface for participants (clients). It uses its own a
 - `dashboard` — Participant home page with greeting, highlights, and new-since-last-visit count
 - `goals_list` / `goal_detail` — View plan sections and targets with progress charts
 - `progress_view` — Overall progress charts for all portal-visible metrics
-- `my_words` — Participant reflections and client words from progress notes
 - `milestones` — Completed goals
-- `journal_list` / `journal_create` / `journal_disclosure` — Private journal with one-time privacy notice
-- `message_create` — Send a message to staff
-- `discuss_next` — Pre-session prompt ("What I want to discuss next time")
 - `correction_request_create` — Request a correction to recorded information
 - `settings_view` / `password_change` — Account settings
 - `password_reset_request` / `password_reset_confirm` — Password recovery flow
@@ -1098,14 +1094,7 @@ MIDDLEWARE = [
 /my/goals/<target_id>/                              GET         Goal detail with charts
 /my/progress/                                       GET         Overall progress charts
 /my/milestones/                                     GET         Completed goals
-/my/my-words/                                       GET         Participant reflections
 /my/correction/new/                                 GET, POST   Request data correction
-/my/journal/                                        GET         Journal entries
-/my/journal/new/                                    GET, POST   New journal entry
-/my/journal/disclosure/                             GET, POST   Journal privacy notice
-/my/message/                                        GET, POST   Message to worker
-/my/discuss-next/                                   GET, POST   Pre-session discussion topics
-/my/resources/                                      GET         Resource links
 /my/surveys/                                        GET         Assigned surveys list
 /my/surveys/<assignment_id>/fill/                   GET, POST   Fill in a survey
 /my/surveys/<assignment_id>/save/                   POST        Auto-save partial answer (HTMX)

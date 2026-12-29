@@ -333,14 +333,8 @@ def portal_context(request):
             page = "progress"
         elif url_name == "milestones":
             page = "milestones"
-        elif url_name in ("journal", "journal_new", "journal_disclosure"):
-            page = "journal"
-        elif url_name in ("message_to_worker", "discuss_next"):
-            page = "message"
         elif url_name == "settings":
             page = "settings"
-        elif url_name == "resources":
-            page = "resources"
 
     emergency_logout_token = request.session.get("_portal_emergency_logout_token", "")
     return {

@@ -105,10 +105,6 @@ def _normalise_features(features_data, config):
     if config.get("custom_field_groups") and "custom_fields" not in features:
         features["custom_fields"] = True
 
-    if "participant_portal" in features and not features["participant_portal"]:
-        for key in ("portal_journal", "portal_messaging", "portal_resources"):
-            features.setdefault(key, False)
-
     return features
 
 

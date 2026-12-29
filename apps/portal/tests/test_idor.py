@@ -16,14 +16,10 @@ from cryptography.fernet import Fernet
 from django.test import TestCase, override_settings
 
 from apps.admin_settings.models import FeatureToggle
-from apps.auth_app.models import User
 from apps.clients.models import ClientFile
-from apps.notes.models import ProgressNote, ProgressNoteTarget
-from apps.plans.models import MetricDefinition, PlanSection, PlanTarget
+from apps.plans.models import PlanSection, PlanTarget
 from apps.portal.models import (
     CorrectionRequest,
-    ParticipantJournalEntry,
-    ParticipantMessage,
     ParticipantUser,
 )
 import konote.encryption as enc_module
@@ -109,38 +105,6 @@ class PortalIDORTests(TestCase):
         self.target_b.client_goal = "Bob's private goal"
         self.target_b.save()
 
-        # Journal entries for both
-        self.journal_a = ParticipantJournalEntry.objects.create(
-            participant_user=self.participant_a,
-            client_file=self.client_a,
-        )
-        self.journal_a.content = "Alice's private journal"
-        self.journal_a.save()
-
-        self.journal_b = ParticipantJournalEntry.objects.create(
-            participant_user=self.participant_b,
-            client_file=self.client_b,
-        )
-        self.journal_b.content = "Bob's private journal"
-        self.journal_b.save()
-
-        # Messages for both
-        self.message_a = ParticipantMessage.objects.create(
-            participant_user=self.participant_a,
-            client_file=self.client_a,
-            message_type="general",
-        )
-        self.message_a.content = "Alice's message"
-        self.message_a.save()
-
-        self.message_b = ParticipantMessage.objects.create(
-            participant_user=self.participant_b,
-            client_file=self.client_b,
-            message_type="general",
-        )
-        self.message_b.content = "Bob's message"
-        self.message_b.save()
-
         # Enable the portal feature toggle
         FeatureToggle.objects.get_or_create(
             feature_key="participant_portal",
@@ -206,53 +170,6 @@ class PortalIDORTests(TestCase):
         self.assertNotIn("Goal B", content)
 
     # ------------------------------------------------------------------
-    # My Words (reflections)
-    # ------------------------------------------------------------------
-
-    def test_idor_my_words_only_own(self):
-        """My Words page should only show Participant A's reflections."""
-        staff_user = User.objects.create_user(
-            username="idor_staff", password="pass123", display_name="Staff",
-        )
-        # Note for Alice
-        note_a = ProgressNote.objects.create(
-            client_file=self.client_a, note_type="full",
-            status="default", author=staff_user,
-        )
-        note_a.participant_reflection = "Alice reflection IDOR"
-        note_a.save()
-        pnt_a = ProgressNoteTarget(
-            progress_note=note_a, plan_target=self.target_a,
-        )
-        pnt_a.client_words = "Alice words IDOR"
-        pnt_a.save()
-
-        # Note for Bob
-        note_b = ProgressNote.objects.create(
-            client_file=self.client_b, note_type="full",
-            status="default", author=staff_user,
-        )
-        note_b.participant_reflection = "Bob secret reflection IDOR"
-        note_b.save()
-        pnt_b = ProgressNoteTarget(
-            progress_note=note_b, plan_target=self.target_b,
-        )
-        pnt_b.client_words = "Bob secret words IDOR"
-        pnt_b.save()
-
-        response = self.client.get("/my/my-words/")
-        self.assertEqual(response.status_code, 200)
-        content = response.content.decode()
-
-        # Alice data should be visible
-        self.assertIn("Alice reflection IDOR", content)
-        self.assertIn("Alice words IDOR", content)
-
-        # Bob data must NOT be visible
-        self.assertNotIn("Bob secret reflection IDOR", content)
-        self.assertNotIn("Bob secret words IDOR", content)
-
-    # ------------------------------------------------------------------
     # Correction requests
     # ------------------------------------------------------------------
 
@@ -280,30 +197,6 @@ class PortalIDORTests(TestCase):
             ).exists(),
             "A correction request for another participant's object must not be created.",
         )
-
-    # ------------------------------------------------------------------
-    # Journal entries
-    # ------------------------------------------------------------------
-
-    def test_idor_journal_other_participant(self):
-        """Participant A should not see Participant B's journal entries."""
-        response = self.client.get("/my/journal/")
-        self.assertEqual(response.status_code, 200)
-
-        content = response.content.decode()
-        self.assertNotIn("Bob's private journal", content)
-
-    # ------------------------------------------------------------------
-    # Messages
-    # ------------------------------------------------------------------
-
-    def test_idor_message_other_participant(self):
-        """Participant A should not see Participant B's messages."""
-        response = self.client.get("/my/message/")
-        self.assertEqual(response.status_code, 200)
-
-        content = response.content.decode()
-        self.assertNotIn("Bob's message", content)
 
     # ------------------------------------------------------------------
     # URL parameter injection

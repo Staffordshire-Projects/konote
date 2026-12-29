@@ -37,7 +37,7 @@ Fernet uses AES-128 by design -- this is part of the Fernet specification and ca
 | Groups and circles | Session notes, circle names, names of members who have no file |
 | Registration forms | Names, contact details, answers, review notes |
 | Surveys | Answers and respondent name |
-| Participant portal | Display name, email, journal, messages, resource links, correction requests and replies |
+| Participant portal | Display name, email, correction requests and replies |
 | Staff accounts | Email, two-step sign-in secret |
 
 New fields use `EncryptedTextField` or `EncryptedCharField` from `konote/fields.py`, which encrypt when saving and decrypt when loading. The key change command and the security audit find every encrypted field by themselves, so a new one needs no other change.
