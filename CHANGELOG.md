@@ -42,6 +42,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changing the encryption key now covers every encrypted field. Some were missed before.
 - The program audit log shows participant page views again.
 
+**Exports for outside evaluators removed**
+- The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
+- Records of past exports and who was given access stay in the database.
+
 **AI features removed**
 - KoNote no longer has AI features: goal drafting, metric and wording suggestions, the "Ask a Question" box and report summaries. Nothing is sent to an AI service.
 - `OPENROUTER_API_KEY` and the `INSIGHTS_...` settings do nothing now. You can delete them from `.env`.

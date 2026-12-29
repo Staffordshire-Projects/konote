@@ -1,5 +1,7 @@
 # De-Identified Microdata Export for Program Evaluation
 
+> **No longer in effect.** The evaluator and small-population exports were removed from KoNote in December 2026. This record is kept in case they return as a separate add-on.
+
 **Date:** 2026-04-09
 **Status:** Decided — GK
 **Panels:** Expert panel review covering program evaluation, de-identification methodology, Indigenous and community data governance, nonprofit operations, and risk/systems analysis (multi-round).

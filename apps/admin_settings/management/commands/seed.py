@@ -43,7 +43,6 @@ class Command(BaseCommand):
                 self._create_demo_users_and_clients()
                 self._update_demo_client_fields()
                 self._top_up_demo_data()
-                self._seed_eval_export_demo()
                 self._ensure_demo_roles()
         self.stdout.write(self.style.SUCCESS("Seed complete."))
 
@@ -371,8 +370,7 @@ class Command(BaseCommand):
         # Remove ALL demo users (and their calendar tokens / program roles).
         # This ensures stale users from previous seed versions are cleaned up.
         demo_users = User.objects.filter(is_demo=True)
-        # Demo export grants protect their issuing admin. They are recreated by
-        # seed_eval_export_demo after the demo users are rebuilt.
+        # Demo export grants from earlier versions protect their issuing admin.
         EvaluationExportGrant.objects.filter(user__in=demo_users).delete()
         LTEExportGrant.objects.filter(user__in=demo_users).delete()
         CalendarFeedToken.objects.filter(user__in=demo_users).delete()
@@ -922,32 +920,6 @@ class Command(BaseCommand):
         from django.core.management import call_command
 
         call_command("update_demo_client_fields", stdout=self.stdout)
-
-    def _seed_eval_export_demo(self):
-        """Set up the Evaluator Export demo on Supported Employment.
-
-        Runs only when DEMO_MODE is on (the sub-command guards itself too).
-        Non-fatal if it fails — the app still starts, but the Evaluator
-        Export walkthrough won't have its extra participants or permission
-        grants.
-        """
-        import random
-
-        from django.core.management import call_command
-
-        if self.strict_demo:
-            random.seed(42)
-
-        try:
-            call_command("seed_eval_export_demo", stdout=self.stdout)
-        except Exception as e:
-            if self.strict_demo:
-                raise
-            self.stderr.write(f"  WARNING: seed_eval_export_demo failed: {e}")
-            self.stderr.write(
-                "  App will start but the Evaluator Export demo may be "
-                "incomplete."
-            )
 
     def _ensure_demo_roles(self):
         """Safety net: idempotently ensure all demo users have active program roles.
