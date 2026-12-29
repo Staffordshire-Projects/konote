@@ -17,7 +17,13 @@ from django_ratelimit.decorators import ratelimit
 logger = logging.getLogger(__name__)
 
 # Account lockout settings
-LOCKOUT_THRESHOLD = 5  # Failed attempts before lockout
+LOCKOUT_THRESHOLD = 5  # Failed attempts on one account from one address
+
+# A whole office usually shares one internet address. One person's typing
+# mistakes must not lock out everyone else, so the limit for an address as a
+# whole is higher than the limit for one account.
+ADDRESS_LOCKOUT_THRESHOLD = 30
+SIGN_IN_RATE = "30/m"  # Tries per minute from one address
 LOCKOUT_DURATION = 900  # 15 minutes in seconds
 FAILED_ATTEMPT_WINDOW = 900  # Track attempts for 15 minutes
 
@@ -34,7 +40,7 @@ def _is_locked_out(ip):
     """Check if an IP address is currently locked out."""
     key = _get_lockout_key(ip)
     attempts = cache.get(key, 0)
-    return attempts >= LOCKOUT_THRESHOLD
+    return attempts >= ADDRESS_LOCKOUT_THRESHOLD
 
 
 def _record_failed_attempt(ip):
@@ -45,15 +51,9 @@ def _record_failed_attempt(ip):
     return attempts + 1
 
 
-def _clear_failed_attempts(ip):
-    """Clear failed login counter on successful login."""
-    key = _get_lockout_key(ip)
-    cache.delete(key)
-
-
 # Per-account limits. These stop someone who spreads guesses for one
-# account across many internet addresses. The threshold is higher than
-# the per-address one so a single person's typos don't lock the account.
+# account across many internet addresses. The threshold is higher than the
+# one for a single address, so one person's typos don't lock the account.
 ACCOUNT_LOCKOUT_THRESHOLD = 10
 MFA_ACCOUNT_LOCKOUT_THRESHOLD = 10
 
@@ -196,7 +196,7 @@ def login_view(request):
     return _local_login(request)
 
 
-@ratelimit(key="ip", rate="5/m", method="POST", block=True)
+@ratelimit(key="ip", rate=SIGN_IN_RATE, method="POST", block=True)
 def _local_login(request):
     """Username/password login with rate limiting and account lockout."""
     from apps.admin_settings.models import FeatureToggle
@@ -218,7 +218,11 @@ def _local_login(request):
         if form.is_valid():
             username = form.cleaned_data["username"].strip()
             password = form.cleaned_data["password"]
-            if _account_locked("login", username, ACCOUNT_LOCKOUT_THRESHOLD):
+            here = f"{client_ip}|{username}"
+            if (
+                _account_locked("login", username, ACCOUNT_LOCKOUT_THRESHOLD)
+                or _account_locked("login_here", here, LOCKOUT_THRESHOLD)
+            ):
                 _audit_failed_login(request, username, "account_locked")
                 return _render_login_locked(request, form)
             try:
@@ -229,8 +233,8 @@ def _local_login(request):
                     raise User.DoesNotExist
                 if user.check_password(password):
                     # Successful login — clear lockout counter
-                    _clear_failed_attempts(client_ip)
                     _clear_account_failures("login", username)
+                    _clear_account_failures("login_here", here)
 
                     # MFA check — redirect to TOTP verification if enabled
                     if user.mfa_enabled and user.mfa_secret:
@@ -246,8 +250,9 @@ def _local_login(request):
                     response = _login_redirect(user, request.session)
                     return _set_language_cookie(response, lang_code)
                 else:
-                    attempts = _record_failed_attempt(client_ip)
+                    _record_failed_attempt(client_ip)
                     _record_account_failure("login", username)
+                    attempts = _record_account_failure("login_here", here)
                     _audit_failed_login(request, username, "invalid_password")
                     if attempts >= LOCKOUT_THRESHOLD:
                         error = _("Too many failed login attempts. Please try again in 15 minutes.")
@@ -259,7 +264,9 @@ def _local_login(request):
                             remaining,
                         ) % {"count": remaining}
             except User.DoesNotExist:
-                attempts = _record_failed_attempt(client_ip)
+                # Count as for a real account, so the reply gives nothing away.
+                _record_failed_attempt(client_ip)
+                attempts = _record_account_failure("login_here", here)
                 _audit_failed_login(request, username, "user_not_found")
                 if attempts >= LOCKOUT_THRESHOLD:
                     error = _("Too many failed login attempts. Please try again in 15 minutes.")
@@ -339,7 +346,7 @@ def _azure_login_redirect(request):
     return azure.authorize_redirect(request, redirect_uri)
 
 
-@ratelimit(key="ip", rate="10/m", method=["GET", "POST"], block=True)
+@ratelimit(key="ip", rate=SIGN_IN_RATE, method=["GET", "POST"], block=True)
 def azure_callback(request):
     """Handle Azure AD OIDC callback (rate-limited to prevent abuse)."""
     from authlib.integrations.django_client import OAuth
@@ -616,7 +623,7 @@ def _complete_mfa_login(request, user):
     return _set_language_cookie(response, lang_code)
 
 
-@ratelimit(key="ip", rate="5/m", method="POST", block=True)
+@ratelimit(key="ip", rate=SIGN_IN_RATE, method="POST", block=True)
 def mfa_verify(request):
     """Verify TOTP code after password login when MFA is enabled."""
     from django.contrib import messages

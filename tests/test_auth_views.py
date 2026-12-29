@@ -572,7 +572,7 @@ class AccountLockoutTest(TestCase):
         self.assertContains(resp, "Too many failed login attempts")
 
     def test_correct_credentials_blocked_during_lockout(self):
-        """Even correct credentials should be rejected while the IP is locked out."""
+        """Even the right password is refused while the account is locked."""
         # Trigger lockout with 5 failed attempts
         for i in range(5):
             self._fail_login()
@@ -601,6 +601,29 @@ class AccountLockoutTest(TestCase):
             resp = self._fail_login()
             self.assertEqual(resp.status_code, 200)
             self.assertNotContains(resp, "Too many failed login attempts")
+
+    def test_one_persons_mistakes_do_not_lock_out_the_office(self):
+        """Someone else at the same address can still sign in."""
+        User.objects.create_user(username="colleague", password="goodpass456")
+        for i in range(6):
+            self._fail_login()
+        resp = self.http.post("/auth/login/", {
+            "username": "colleague", "password": "goodpass456",
+        })
+        self.assertEqual(resp.status_code, 302)
+
+    def test_guessing_many_names_locks_the_address(self):
+        for i in range(30):
+            self._fail_login(username=f"guess{i}")
+        resp = self._succeed_login()
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Too many failed login attempts")
+
+    def test_unknown_and_known_names_get_the_same_answers(self):
+        for i in range(6):
+            known = self._fail_login()
+            unknown = self._fail_login(username="nobody")
+            self.assertEqual(known.context["error"], unknown.context["error"])
 
     def test_cache_clearing_resets_lockout(self):
         """Clearing the cache simulates the 15-minute timeout expiry."""

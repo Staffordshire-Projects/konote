@@ -428,7 +428,7 @@ The portal is a separate interface for participants (clients). It uses its own a
 - Separate session key (`_portal_participant_id`) — participant sessions do not overlap with staff sessions
 - Every view scopes queries to `request.participant_user.client_file` — no cross-client data access
 - MFA challenge expires after 5 minutes with a maximum of 5 attempts
-- Account lockout after 5 failed login attempts (15-minute lockout)
+- Account lockout after 5 failed sign-ins from one address, or 10 from any (15 minutes). An address is locked after 30, so one person cannot lock out a shared office
 - All portal actions are audit-logged with `[portal]` user_display prefix
 - Feature-gated: the entire `/my/` URL namespace returns 404 if the `participant_portal` toggle is disabled
 
@@ -1402,7 +1402,6 @@ These commands are run manually during deployment, maintenance, or development.
 | Product Name | Shown in header and page titles |
 | Support Email | Contact for user support |
 | Logo URL | Organisation logo |
-| Date Format | ISO, US, or custom |
 | Session Timeout | Inactivity timeout in minutes |
 
 ---

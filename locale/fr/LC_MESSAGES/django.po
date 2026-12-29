@@ -25483,3 +25483,21 @@ msgstr "Le personnel peut envoyer un rappel de rendez-vous à partir d'une renco
 
 msgid "Send email reminders to participants who have consented."
 msgstr "Envoyer des rappels par courriel aux personnes participantes qui y ont consenti."
+
+msgid "Yes, remove these protections"
+msgstr "Oui, retirer ces protections"
+
+msgid "This level protects participants less than the current one. Nothing has been saved. To go ahead, tick the box below."
+msgstr "Ce niveau protège moins les personnes participantes que le niveau actuel. Rien n'a été enregistré. Pour continuer, cochez la case ci-dessous."
+
+msgid "Program managers will open notes without giving a reason, and with no time limit."
+msgstr "Les gestionnaires de programme ouvriront les notes sans donner de raison et sans limite de temps."
+
+msgid "The page that sets what the front desk sees will close. Safety flags already set for participants at risk of violence keep working, but staff can no longer add or remove one."
+msgstr "La page qui définit ce que voit l'accueil sera fermée. Les indicateurs de sécurité déjà en place pour les personnes à risque de violence restent actifs, mais le personnel ne pourra plus en ajouter ni en retirer."
+
+msgid "Privacy level, name, colour and sign-out time."
+msgstr "Niveau de confidentialité, nom, couleur et délai de déconnexion."
+
+msgid "Instance settings control the privacy level, branding, session timeout, and external integrations like document storage. These settings affect everyone who uses this KoNote instance."
+msgstr "Les paramètres de l'instance contrôlent le niveau de confidentialité, l'image de marque, le délai d'expiration de session et les intégrations externes comme le stockage de documents. Ils touchent toutes les personnes qui utilisent cette instance de KoNote."

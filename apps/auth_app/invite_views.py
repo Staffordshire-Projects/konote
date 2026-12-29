@@ -54,7 +54,7 @@ def invite_create(request):
     return render(request, "auth_app/invite_form.html", {"form": form})
 
 
-@ratelimit(key="ip", rate="10/m", method=["GET", "POST"], block=True)
+@ratelimit(key="ip", rate="30/m", method=["GET", "POST"], block=True)
 def invite_accept(request, code):
     """Public view — new user registers via invite link."""
     invite = get_object_or_404(Invite, code=code)

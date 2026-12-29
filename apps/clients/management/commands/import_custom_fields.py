@@ -183,8 +183,10 @@ class Command(BaseCommand):
                     options = list(CHECKBOX_OPTIONS)
 
                 is_sensitive = field_def.get("is_sensitive", False)
-                # Sensitive fields default to hidden from front desk.
-                front_desk_access = "none" if is_sensitive else "edit"
+                # Hidden from front desk unless the file says otherwise.
+                front_desk_access = field_def.get("front_desk_access", "none")
+                if front_desk_access not in ("none", "view", "edit"):
+                    front_desk_access = "none"
 
                 _, was_created = CustomFieldDefinition.objects.get_or_create(
                     group=group,

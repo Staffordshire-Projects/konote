@@ -59,7 +59,9 @@ These fields are **always visible** to Front Desk staff and cannot be hidden. Fr
 
 ### Custom Fields
 
-All custom fields default to **Hidden** for Front Desk staff. Administrators must explicitly grant access to each custom field they want Front Desk to see.
+In a new agency, Front Desk staff see contact details only: phone numbers, email, mailing address, preferred language, the emergency contact and the parent or guardian. Every other field is **Hidden**, including the reason someone came, pronouns, health and custody. Fields you add later are hidden too, until you open them.
+
+> **Agencies set up before 2027:** some of these fields, such as "Primary Reason for Seeking Services", were visible to the front desk at first. Updating KoNote does not change your settings, so check the **Field Access** page. At the Open Access level, open each field from the participant field list instead.
 
 ---
 
@@ -97,7 +99,7 @@ If you've made changes and want to go back to the original safe defaults:
 
 1. On the **Field Access** page, click **Reset to Defaults**
 2. All core fields return to their tier-appropriate defaults (see the table above)
-3. All custom fields return to **Hidden**
+3. All custom fields return to **Hidden**, including contact details. Open those your front desk needs again.
 4. This action is logged in the audit trail
 
 ---

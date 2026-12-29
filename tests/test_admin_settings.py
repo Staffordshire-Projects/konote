@@ -425,7 +425,7 @@ class BrandColourDerivationTest(TestCase):
     def test_clean_brand_color_valid_hex(self):
         from apps.admin_settings.forms import InstanceSettingsForm
         form = InstanceSettingsForm(data={
-            "brand_color": "#3176aa",
+            "brand_color": "#3177aa",
             "date_format": "Y-m-d",
             "session_timeout_minutes": "30",
             "document_storage_provider": "none",
@@ -435,7 +435,7 @@ class BrandColourDerivationTest(TestCase):
             "access_tier": "1",
         })
         self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["brand_color"], "#3176aa")
+        self.assertEqual(form.cleaned_data["brand_color"], "#3177aa")
 
     def test_clean_brand_color_rejects_non_hex(self):
         from apps.admin_settings.forms import InstanceSettingsForm
@@ -510,7 +510,7 @@ class BrandColourSaveTest(TestCase):
     def test_save_brand_colour_creates_derived_settings(self):
         self.client.login(username="admin", password="testpass123")
         self.client.post("/admin/settings/instance/", {
-            "brand_color": "#3176aa",
+            "brand_color": "#3177aa",
             "date_format": "Y-m-d",
             "session_timeout_minutes": "30",
             "document_storage_provider": "none",
@@ -519,9 +519,9 @@ class BrandColourSaveTest(TestCase):
             "meeting_time_step": "30",
             "access_tier": "1",
         })
-        self.assertEqual(InstanceSetting.get("brand_color"), "#3176aa")
-        self.assertEqual(InstanceSetting.get("brand_color_hover"), "#296490")
-        self.assertIn("rgba(49, 118, 170", InstanceSetting.get("brand_color_focus"))
+        self.assertEqual(InstanceSetting.get("brand_color"), "#3177aa")
+        self.assertEqual(InstanceSetting.get("brand_color_hover"), "#296590")
+        self.assertIn("rgba(49, 119, 170", InstanceSetting.get("brand_color_focus"))
         self.assertIsNotNone(InstanceSetting.get("brand_color_light"))
         self.assertIn(InstanceSetting.get("brand_color_text"), ("#ffffff", "#1a202c"))
 

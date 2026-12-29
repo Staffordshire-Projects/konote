@@ -30,9 +30,11 @@ from apps.clients.models import CustomFieldDefinition, CustomFieldGroup
 # validation_type is optional — if omitted, auto-detection in model.save() handles it.
 #
 # front_desk_access values (controls front desk visibility):
-#   "edit" — front desk can view and edit (contact info, emergency, admin fields)
-#   "view" — front desk can view but not edit (clinical context)
-#   "none" — hidden from front desk staff (demographics, baseline, consent)
+#   "edit" — front desk can view and edit. Contact details only: how to reach
+#            the participant, their emergency contact and their guardians.
+#   "none" — hidden. Everything else, including why someone came, health,
+#            pronouns and custody. An agency can open more fields in Settings.
+# These apply to new fields. Settings an agency already has are not changed.
 #
 # Workflow guidance (from expert panel):
 # - Stage 1 (first contact): Contact + Emergency + Referral Source — anyone can enter
@@ -68,7 +70,7 @@ INTAKE_FIELD_GROUPS = [
             ("Preferred Name", "text", False, False, "edit", "What name do you prefer to be called?", []),
             # Pronouns — per HL7 Personal Pronouns ValueSet v2.0.0 + common combinations
             # from Trevor Project 2024 National Survey. Agencies can customise options.
-            ("Pronouns", "select_other", False, True, "view", "", [
+            ("Pronouns", "select_other", False, True, "none", "", [
                 "He/him",
                 "He/they",
                 "She/her",
@@ -148,7 +150,7 @@ INTAKE_FIELD_GROUPS = [
         30,
         [
             # Administrative fields — front desk can edit
-            ("Referral Source", "select_other", False, False, "edit", "", [
+            ("Referral Source", "select_other", False, False, "none", "", [
                 "Self-referral",
                 "Family/Friend",
                 "Community agency",
@@ -159,10 +161,10 @@ INTAKE_FIELD_GROUPS = [
                 "Shelter/Housing provider",
                 "Online search",
             ]),
-            ("Referring Agency Name", "text", False, False, "edit", "If referred by an agency", []),
+            ("Referring Agency Name", "text", False, False, "none", "If referred by an agency", []),
             # Clinical fields — front desk can view but not edit
-            ("Primary Reason for Seeking Services", "textarea", False, False, "view", "What brings you to our program?", []),
-            ("Barriers to Accessing Services", "select", False, False, "view", "", [
+            ("Primary Reason for Seeking Services", "textarea", False, False, "none", "What brings you to our program?", []),
+            ("Barriers to Accessing Services", "select", False, False, "none", "", [
                 "Transportation",
                 "Childcare",
                 "Work schedule",
@@ -172,19 +174,19 @@ INTAKE_FIELD_GROUPS = [
                 "None identified",
                 "Prefer not to answer",
             ]),
-            ("Goals or Desired Outcomes", "textarea", False, False, "view", "What are you hoping to achieve?", []),
+            ("Goals or Desired Outcomes", "textarea", False, False, "none", "What are you hoping to achieve?", []),
         ],
     ),
     # -------------------------------------------------------------------------
-    # Accessibility & Accommodation (AODA) — FRONT DESK: EDIT
+    # Accessibility & Accommodation (AODA) — FRONT DESK: NONE
     # Stage 1: First contact (so staff can prepare accessible space)
     # -------------------------------------------------------------------------
     (
         "Accessibility & Accommodation",
         40,
         [
-            ("Accommodation Needs", "textarea", False, False, "edit", "Any accommodations we should be aware of", []),
-            ("Preferred Communication Format", "select_other", False, False, "edit", "", [
+            ("Accommodation Needs", "textarea", False, False, "none", "Any accommodations we should be aware of", []),
+            ("Preferred Communication Format", "select_other", False, False, "none", "", [
                 "Standard print",
                 "Large print",
                 "Audio",
@@ -396,21 +398,21 @@ INTAKE_FIELD_GROUPS = [
             ("Parent/Guardian Email", "text", False, True, "edit", "email@example.com", []),
             ("Secondary Parent/Guardian Name", "text", False, True, "edit", "", []),
             ("Secondary Parent/Guardian Phone", "text", False, True, "edit", "", [], "phone"),
-            ("Custody/Access Notes", "textarea", False, True, "view", "Any custody arrangements staff should know about", []),
+            ("Custody/Access Notes", "textarea", False, True, "none", "Any custody arrangements staff should know about", []),
         ],
     ),
     # -------------------------------------------------------------------------
-    # Health & Safety — FRONT DESK: EDIT (for emergencies)
+    # Health & Safety — FRONT DESK: NONE
     # Medical info staff need to keep participants safe
     # -------------------------------------------------------------------------
     (
         "Health & Safety",
         85,
         [
-            ("Allergies", "textarea", False, True, "edit", "Food, medication, environmental allergies", []),
-            ("Medical Conditions", "textarea", False, True, "edit", "Conditions that may affect participation", []),
-            ("Medications", "textarea", False, True, "view", "Current medications (staff use only)", []),
-            ("Dietary Restrictions", "select", False, False, "edit", "", [
+            ("Allergies", "textarea", False, True, "none", "Food, medication, environmental allergies", []),
+            ("Medical Conditions", "textarea", False, True, "none", "Conditions that may affect participation", []),
+            ("Medications", "textarea", False, True, "none", "Current medications (staff use only)", []),
+            ("Dietary Restrictions", "select", False, False, "none", "", [
                 "None",
                 "Vegetarian",
                 "Vegan",
@@ -420,40 +422,40 @@ INTAKE_FIELD_GROUPS = [
                 "Nut-free environment required",
                 "Other",
             ]),
-            ("Health Card Number", "text", False, True, "view", "Ontario Health Card (for emergencies)", []),
-            ("Family Doctor/Clinic", "text", False, True, "edit", "Name and phone number", []),
-            ("Special Instructions", "textarea", False, False, "edit", "Anything else staff should know", []),
+            ("Health Card Number", "text", False, True, "none", "Ontario Health Card (for emergencies)", []),
+            ("Family Doctor/Clinic", "text", False, True, "none", "Name and phone number", []),
+            ("Special Instructions", "textarea", False, False, "none", "Anything else staff should know", []),
         ],
     ),
     # -------------------------------------------------------------------------
-    # Program Consents — FRONT DESK: EDIT
+    # Program Consents — FRONT DESK: NONE
     # Waivers and permissions for youth/recreation programs
     # -------------------------------------------------------------------------
     (
         "Program Consents",
         90,
         [
-            ("Photo/Video Consent", "select", False, False, "edit", "", [
+            ("Photo/Video Consent", "select", False, False, "none", "", [
                 "Yes - may use photos/videos for promotion",
                 "Yes - internal use only (not social media)",
                 "No - do not photograph or record",
             ]),
-            ("Participation Waiver", "select", False, False, "edit", "", [
+            ("Participation Waiver", "select", False, False, "none", "", [
                 "I acknowledge the risks and agree to participate",
                 "Not yet agreed",
             ]),
-            ("Pickup Authorization", "textarea", False, True, "edit", "Names of people authorized to pick up (besides parent/guardian)", []),
-            ("Transportation Consent", "select", False, False, "edit", "", [
+            ("Pickup Authorization", "textarea", False, True, "none", "Names of people authorized to pick up (besides parent/guardian)", []),
+            ("Transportation Consent", "select", False, False, "none", "", [
                 "May travel independently (walk, bike, transit)",
                 "Must be picked up by authorized person",
                 "May travel in program vehicles",
             ]),
-            ("Field Trip Consent", "select", False, False, "edit", "", [
+            ("Field Trip Consent", "select", False, False, "none", "", [
                 "Yes - may participate in off-site activities",
                 "No - on-site activities only",
                 "Contact me for each trip",
             ]),
-            ("Sunscreen/Bug Spray Consent", "select", False, False, "edit", "", [
+            ("Sunscreen/Bug Spray Consent", "select", False, False, "none", "", [
                 "Yes - staff may apply provided products",
                 "Will provide own products",
                 "No - do not apply",

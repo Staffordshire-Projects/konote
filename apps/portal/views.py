@@ -168,7 +168,7 @@ def _audit_portal_event(request, action, resource_type="portal", metadata=None):
 # ---------------------------------------------------------------------------
 
 
-@ratelimit(key="ip", rate="5/m", method="POST", block=True)
+@ratelimit(key="ip", rate="30/m", method="POST", block=True)  # Shared computers; each account also locks after 5 failures
 @portal_feature_required
 def portal_login(request):
     """Participant login — email + password.

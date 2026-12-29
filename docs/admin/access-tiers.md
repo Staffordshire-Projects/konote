@@ -182,9 +182,9 @@ Changing your access tier is a settings change — it takes effect immediately a
 - Higher-tier features are deactivated immediately
 - Existing access grants are preserved in the database (for audit purposes) but are no longer enforced
 - Field access configurations are preserved but may not apply if you drop below Tier 2
-- DV safety flags on participants are preserved but not enforced at Tier 1
+- DV safety flags already set keep hiding fields from the front desk, but at Tier 1 staff can no longer add or remove one
 
-> **Good to know:** You can move between tiers freely. There's no lock-in. If you try Tier 3 and find it's more than your agency needs, you can move back to Tier 2 without losing any data.
+> **Good to know:** You can move between tiers freely. If you try Tier 3 and find it's more than your agency needs, you can move back to Tier 2 without losing any data.
 
 ---
 
@@ -220,6 +220,9 @@ No. Your participant records, notes, plans, and other data are unchanged. Only t
 
 **Is there a Tier 4?**
 No. Three tiers cover the range of needs from low-sensitivity to clinical-grade protections. If you need something beyond Tier 3, contact KoNote support to discuss your requirements.
+
+**Does KoNote warn me before I lower the tier?**
+Yes. It lists the protections that will stop, saves nothing until you confirm, and records the change in the audit log.
 
 **Who can change the tier?**
 Only administrators can change the access tier. The setting is in the admin settings area and requires admin privileges.
