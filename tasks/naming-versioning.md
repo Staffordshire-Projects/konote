@@ -36,7 +36,8 @@ Use **SemVer** (`MAJOR.MINOR.PATCH`), starting fresh at 1.0.0:
 
 | Version | Meaning |
 |---------|---------|
-| KoNote 1.0.0 | First stable release |
+| KoNote 0.9.0 | Pre-release, not for real client information |
+| KoNote 1.0.0 | First stable release, when the project owner decides |
 | KoNote 1.1.0 | New features, backward compatible |
 | KoNote 1.1.1 | Bugfix/patch |
 | KoNote 2.0.0 | Breaking changes (major DB migration, API changes, etc.) |

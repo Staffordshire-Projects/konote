@@ -224,18 +224,20 @@ configured formatter, linter, or static type-checker in CI.
 
 ## Publishing a Release
 
-Agencies run numbered releases, not the newest code on `main`.
+Servers run numbered releases, not the newest code on `main`.
+
+**KoNote is a pre-release, so every number starts with 0**, such as `v0.9.0`, then `v0.9.1` or `v0.10.0`. Do not publish `v1.0.0` until the project owner decides that KoNote is ready for real client information. Do not add an ending such as `-beta`: the install and update scripts skip those tags.
 
 1. Check that the changes on `main` are listed in `CHANGELOG.md`.
-2. Choose the number. `v1.2.1` only fixes faults, `v1.3.0` adds something, and `v2.0.0` needs action from the agency.
+2. Choose the number. After `v0.9.0`, `v0.9.1` only fixes faults, and `v0.10.0` adds something or needs action from the agency.
 3. Tag the commit on `main` and push the tag:
 
    ```bash
    git checkout main && git pull
-   git tag v1.2.0 && git push origin v1.2.0
+   git tag v0.9.1 && git push origin v0.9.1
    ```
 
-   Or do it in the browser: open **Releases > Draft a new release** on GitHub, type the new tag, choose `main` as the target, and select **Publish release**.
+   Or do it in the browser: open **Releases > Draft a new release** on GitHub, type the new tag, choose `main` as the target, tick **Set as a pre-release**, and select **Publish release**.
 
 The release workflow runs the tests and publishes the web and backup images. It also adds the release to the GitHub list, unless you published it in the browser. Update a test server with `scripts/update-konote.sh` before you tell agencies.
 

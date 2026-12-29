@@ -66,6 +66,16 @@ def test_finds_newest_release_by_number(server):
     assert "Release v1.10.0 is available" in text
 
 
+def test_pre_release_numbers_start_with_zero(server):
+    git, update = server
+    git.release("v0.9.0")
+    git.release("v0.10.0")
+    git("tag", "v0.11.0-beta.1")
+    code, text = update("--check")
+    assert code == 0
+    assert "Release v0.10.0 is available" in text
+
+
 def test_up_to_date(server):
     git, update = server
     git.release("v1.0.0")

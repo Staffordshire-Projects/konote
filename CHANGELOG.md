@@ -10,11 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [1.0.0] — 2026-12-28
+## [0.9.0] — 2026-12-29 (pre-release)
 
-The first numbered release. The numbers further down this page were used during development only, and nothing was published under them.
+The first numbered version. It is a pre-release, and so is every version that starts with 0. The higher numbers further down this page were used during development only, and nothing was published under them.
 
-**Do not use this release for real client information yet.** It has not been through an outside security test. Use it to try the installation and KoNote itself with made-up people.
+**Do not use KoNote for real client information yet.** It has not been through an outside security test. Use it to try the installation and KoNote itself with made-up people. The setup page says so too.
 
 ### Fixed
 
