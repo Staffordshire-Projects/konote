@@ -10,7 +10,7 @@ Connect to the server and run:
 sudo /opt/konote/scripts/update-konote.sh
 ```
 
-It moves KoNote to the newest numbered release. The [release list](https://github.com/Staffordshire-Projects/konote/releases) says what changed in each one.
+It moves KoNote to the newest numbered release. A release that starts with 0, such as `v0.9.0`, is a pre-release and not for real client information. The [release list](https://github.com/Staffordshire-Projects/konote/releases) says what changed in each one.
 
 | Step | What happens | Is KoNote open? |
 |------|--------------|-----------------|

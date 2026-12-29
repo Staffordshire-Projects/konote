@@ -456,9 +456,10 @@ def form(stage, fields, button, extra="", minor=False):
 def show_questions():
     zones = "".join(f'<option value="{esc(z)}">{esc(label)}</option>' for z, label in TIME_ZONES)
     return page("Set up KoNote", form("questions", f"""
+<p><strong>KoNote is a pre-release. Do not use it for real client information yet.</strong> Try it with made-up people.</p>
 <p>This takes about 20 minutes. You will need a password manager and an email address for alerts.</p>
 <fieldset><legend><strong>What is this site for?</strong></legend>
-<label><input type="radio" name="site" value="live" required> Real participants. Only people with an account can sign in.</label>
+<label><input type="radio" name="site" value="live" required> A private site. Only people with an account can sign in.</label>
 <label><input type="radio" name="site" value="demo"> A demo. Anyone who opens it can sign in and see made-up participants.
 Never put real people on it.</label></fieldset>
 <label>Time zone<select name="time_zone">{zones}</select></label>""", "Install KoNote"))

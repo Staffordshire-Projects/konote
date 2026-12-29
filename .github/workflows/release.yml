@@ -58,7 +58,9 @@ jobs:
           docker push "$IMAGE-ops:$GITHUB_REF_NAME"
           # A release published in the browser already exists. Keep its notes.
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "KoNote $GITHUB_REF_NAME" --generate-notes
+            # Versions that start with 0 are not for real client information
+            case "$GITHUB_REF_NAME" in v0.*) PRE=--prerelease ;; *) PRE= ;; esac
+            gh release create "$GITHUB_REF_NAME" $PRE --verify-tag --title "KoNote $GITHUB_REF_NAME" --generate-notes
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

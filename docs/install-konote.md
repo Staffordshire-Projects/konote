@@ -2,6 +2,8 @@
 
 > **Audience:** The person setting up KoNote for an agency, and the agency's director.
 
+> **KoNote is a pre-release.** Do not use it for real client information yet. It has not been through an outside security test. Try it with made-up people.
+
 KoNote runs on one small rented server at OVHcloud, in Canada. Each agency has its own server, its own database and its own keys. Allow about an hour, plus waiting time for the server and the web address.
 
 You type one command. The rest is a web page that asks a few questions.
@@ -61,7 +63,7 @@ It asks for the web address, checks that it leads to this server, and gives you 
 
 | Step | What you do |
 |------|-------------|
-| Questions | Say whether the site is for real participants or a demo, and choose the time zone. |
+| Questions | Say whether the site is private or a demo that anyone can open, and choose the time zone. |
 | Installing | Wait from 5 to 15 minutes. |
 | Recovery sheet | Save three keys, then type part of them from your saved copy. |
 | Account | Make your own administrator account. |

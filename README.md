@@ -12,6 +12,10 @@ A secure, web-based Participant Outcome Management system for nonprofits. Agenci
 
 ---
 
+> **KoNote is a pre-release.** Do not use it for real client information yet. It has not been through an outside security test. Try it with made-up people.
+
+---
+
 ## Origins & Acknowledgements
 
 **KoNote** is the second generation of [KoNote](https://github.com/LogicalOutcomes/KoNote), an open-source outcome tracking system originally created by **Dr. David Gotlib**. David, a former board member of [LogicalOutcomes](https://LogicalOutcomes.net), donated the original KoNote to the organisation and made it open source. LogicalOutcomes is a Canadian nonprofit focused on evaluation consulting and building organisational learning capacity.
