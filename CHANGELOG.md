@@ -47,6 +47,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Add a whole group at once**
+- On a group's page, "Paste a List of Names" adds up to 200 people from a spreadsheet or a typed list, with birth dates if you have them. A check page shows what will happen first. People already on file are reused, so pasting the same list twice does no harm.
+
 **Five questions instead of a wizard**
 - A new KoNote starts with five questions and one of three starter kits: youth sports and recreation, confidential counselling, or family and community services. The kit sets the words, pages, forms and measures, in English and French.
 - The setup wizard is gone. Running it a second time could lower privacy protection without saying so. The start page works once; change things later in Settings.

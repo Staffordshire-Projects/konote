@@ -124,6 +124,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 
 ### Groups
 - Session logs and attendance tracking for group-based services
+- Add up to 200 people at once by pasting names from a spreadsheet
 - Member highlights
 
 ### Surveys

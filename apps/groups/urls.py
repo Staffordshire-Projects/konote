@@ -11,6 +11,7 @@ urlpatterns = [
     path("<int:group_id>/edit/", views.group_edit, name="group_edit"),
     path("<int:group_id>/session/", views.session_log, name="session_log"),
     path("<int:group_id>/member/add/", views.membership_add, name="membership_add"),
+    path("<int:group_id>/member/paste/", views.membership_paste, name="membership_paste"),
     path("member/<int:membership_id>/remove/", views.membership_remove, name="membership_remove"),
     path("<int:group_id>/attendance/", views.attendance_report, name="attendance_report"),
 ]

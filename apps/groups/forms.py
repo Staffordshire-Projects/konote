@@ -5,6 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.programs.models import Program
 
 from .models import Group, GroupSession
+from .name_list import MAX_LINES, parse_names
 
 
 # ---------------------------------------------------------------------------
@@ -148,3 +149,37 @@ class MembershipAddForm(forms.Form):
                 _("Please select a participant or enter a name.")
             )
         return cleaned_data
+
+
+# ---------------------------------------------------------------------------
+# 7. NameListForm -- many people at once
+# ---------------------------------------------------------------------------
+
+class NameListForm(forms.Form):
+    """A pasted list of names, one person on each line."""
+
+    names = forms.CharField(
+        label=_("Names, one person on each line"),
+        help_text=_(
+            "Copy the name columns from a spreadsheet, or type them. "
+            "You can add a birth date at the end, such as 2014-03-27."
+        ),
+        widget=forms.Textarea(attrs={"rows": 10, "autocomplete": "off", "spellcheck": "false"}),
+    )
+    order = forms.ChoiceField(
+        label=_("Which name comes first?"),
+        choices=[("first", _("First name")), ("last", _("Last name"))],
+        initial="first",
+        widget=forms.RadioSelect,
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        self.rows = []
+        if cleaned.get("names") and cleaned.get("order"):
+            self.rows = parse_names(cleaned["names"], last_name_first=cleaned["order"] == "last")
+            if not self.rows:
+                self.add_error("names", _("Enter at least one name."))
+            elif len(self.rows) > MAX_LINES:
+                self.add_error("names", _("Add up to %(max)d people at a time.") % {"max": MAX_LINES})
+        return cleaned

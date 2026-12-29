@@ -28,9 +28,11 @@ from konote.viewed_clients import record_shown
 from .forms import (
     GroupForm,
     MembershipAddForm,
+    NameListForm,
     SessionAttendanceForm,
     SessionLogForm,
 )
+from .name_list import add_rows, match_rows
 from .models import (
     Group,
     GroupMembership,
@@ -424,6 +426,43 @@ def membership_add(request, group_id):
             {"url": reverse("groups:group_list"), "label": _get_group_label(request, plural=True)},
             {"url": reverse("groups:group_detail", args=[group.pk]), "label": group.name},
             {"url": "", "label": _("Add Member")},
+        ],
+    })
+
+
+@login_required
+@requires_permission("group.manage_members", _get_program_from_group)
+@requires_permission("client.create", _get_program_from_group)
+def membership_paste(request, group_id):
+    """Add many people at once: paste a list, check it, then confirm."""
+    group = get_object_or_404(Group, pk=group_id)
+    if group.program_id not in _get_user_program_ids(request.user):
+        return HttpResponseForbidden(_("You do not have access to this %(group_label)s.") % {
+            "group_label": _get_group_label(request).lower(),
+        })
+
+    form = NameListForm(request.POST or None)
+    rows = []
+    if request.method == "POST" and form.is_valid():
+        rows = match_rows(form.rows, group, _get_accessible_clients(request.user))
+        if "confirm" in request.POST and not any(row.problem for row in rows):
+            created, added = add_rows(rows, group, request.user)
+            messages.success(request, _(
+                "%(added)d people added. %(created)d new files created."
+            ) % {"added": added, "created": created})
+            return redirect("groups:group_detail", group_id=group.pk)
+        record_shown([row.client.pk for row in rows if row.client])
+
+    return render(request, "groups/membership_paste.html", {
+        "group": group,
+        "form": form,
+        "rows": rows,
+        "problem_count": sum(1 for row in rows if row.problem),
+        "to_add": sum(1 for row in rows if not row.problem and row.status in ("new", "existing")),
+        "breadcrumbs": [
+            {"url": reverse("groups:group_list"), "label": _get_group_label(request, plural=True)},
+            {"url": reverse("groups:group_detail", args=[group.pk]), "label": group.name},
+            {"url": "", "label": _("Paste a list of names")},
         ],
     })
 

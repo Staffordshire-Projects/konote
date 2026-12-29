@@ -25594,3 +25594,87 @@ msgstr "Entrez au plus %(max)d programmes. Vous pourrez en ajouter plus tard."
 
 msgid "A program name is too long."
 msgstr "Un nom de programme est trop long."
+
+msgid "Paste a List of Names"
+msgstr "Coller une liste de noms"
+
+msgid "Paste a list of names"
+msgstr "Coller une liste de noms"
+
+msgid "Names, one person on each line"
+msgstr "Noms, une personne par ligne"
+
+msgid "Copy the name columns from a spreadsheet, or type them. You can add a birth date at the end, such as 2014-03-27."
+msgstr "Copiez les colonnes de noms d'un tableur ou tapez-les. Vous pouvez ajouter une date de naissance à la fin, par exemple 2014-03-27."
+
+msgid "Which name comes first?"
+msgstr "Quel nom vient en premier?"
+
+msgid "First name"
+msgstr "Prénom"
+
+msgid "Last name"
+msgstr "Nom de famille"
+
+msgid "Enter at least one name."
+msgstr "Entrez au moins un nom."
+
+msgid "Add up to %(max)d people at a time."
+msgstr "Ajoutez au plus %(max)d personnes à la fois."
+
+msgid "The birth date must look like 2014-03-27."
+msgstr "La date de naissance doit ressembler à 2014-03-27."
+
+msgid "The birth date is in the future."
+msgstr "La date de naissance est dans le futur."
+
+msgid "A first name and a last name are needed."
+msgstr "Il faut un prénom et un nom de famille."
+
+msgid "The name is too long."
+msgstr "Le nom est trop long."
+
+msgid "More than one person on file has this name. Add this person by hand."
+msgstr "Plus d'une personne au dossier porte ce nom. Ajoutez cette personne à la main."
+
+msgid "Check the list"
+msgstr "Vérifier la liste"
+
+msgid "Change the list"
+msgstr "Modifier la liste"
+
+msgid "Nothing has been added yet."
+msgstr "Rien n'a encore été ajouté."
+
+msgid "Line"
+msgstr "Ligne"
+
+msgid "What will happen"
+msgstr "Ce qui va se passer"
+
+msgid "Already on file. Will be added."
+msgstr "Déjà au dossier. Sera ajoutée au groupe."
+
+msgid "Already a member. Nothing changes."
+msgstr "Déjà membre. Rien ne change."
+
+msgid "Listed twice. Added once."
+msgstr "Inscrite deux fois. Ajoutée une seule fois."
+
+msgid "A new file will be created."
+msgstr "Un nouveau dossier sera créé."
+
+msgid "%(added)d people added. %(created)d new files created."
+msgstr "%(added)d personnes ajoutées. %(created)d nouveaux dossiers créés."
+
+#, python-format
+msgid "%(n)s line needs a correction. Nothing has been added yet."
+msgid_plural "%(n)s lines need a correction. Nothing has been added yet."
+msgstr[0] "%(n)s ligne doit être corrigée. Rien n'a encore été ajouté."
+msgstr[1] "%(n)s lignes doivent être corrigées. Rien n'a encore été ajouté."
+
+#, python-format
+msgid "Add %(n)s person"
+msgid_plural "Add %(n)s people"
+msgstr[0] "Ajouter %(n)s personne"
+msgstr[1] "Ajouter %(n)s personnes"
