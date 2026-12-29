@@ -22,7 +22,7 @@ This guide covers everything administrators need to configure, maintain, and sec
 
 - [Getting Started](getting-started.md) -- First admin account, first login, settings dashboard, setup wizard, apply_setup
 - [Features & Modules](features-and-modules.md) -- Feature toggles, programs, plan templates, metrics, note templates, custom fields, registration forms, suggestion themes
-- [Surveys (Admin)](surveys.md) -- Creating surveys, questions, trigger rules, shareable links, scoring, CSV import
+- [Surveys (Admin)](surveys.md) -- Creating surveys, questions, shareable links, CSV import
 - [Terminology](terminology.md) -- Customise the words used throughout the system
 - [Users & Roles](users-and-roles.md) -- User management, invites, roles, per-program assignments, PM administration
 - [Portal](portal.md) -- Participant portal setup, invitations, password resets, MFA

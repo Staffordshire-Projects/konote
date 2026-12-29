@@ -400,9 +400,9 @@ Running `python manage.py migrate` creates these tables in the main database:
 | Table | Purpose |
 |-------|---------|
 | `surveys` | Survey definitions (name, status, options) |
-| `survey_sections` | Sections within a survey (grouping, scoring, conditions) |
+| `survey_sections` | Sections within a survey (grouping) |
 | `survey_questions` | Individual questions with type, options, and ordering |
-| `survey_trigger_rules` | Automatic assignment rules (event, enrolment, time, characteristic) |
+| `survey_trigger_rules` | No longer used. Kept so that nothing already entered is lost |
 | `survey_assignments` | Tracks which surveys are assigned to which participants |
 | `survey_responses` | Completed survey submissions |
 | `survey_answers` | Individual answers — text values are **Fernet-encrypted** at rest |
@@ -417,15 +417,11 @@ Surveys can be completed through shareable links — public URLs that require no
 
 If you use a custom domain, make sure both `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` include that domain — otherwise form submissions from shareable links will fail with a CSRF error.
 
-### Trigger Rules
-
-Trigger rules can automatically assign surveys when certain events occur (e.g., a participant is enrolled in a program, or a specific number of days have passed). Trigger rules are configured per-survey from the admin interface — no environment variables or code changes are needed.
-
 ### What to Know
 
-- **Encryption:** Free-text answers (`SurveyAnswer.value` and `PartialAnswer.value`) are Fernet-encrypted at rest. Numeric values used for scoring are stored as plain integers for aggregation.
+- **Encryption:** Free-text answers (`SurveyAnswer.value` and `PartialAnswer.value`) are Fernet-encrypted at rest. Rating and yes/no answers are also stored as plain numbers.
 - **Survey data stays in the main database** — not the audit database. Audit log entries are created for survey-related actions (create, submit, assign) via the standard audit middleware.
-- **Closing a survey** automatically deactivates all its trigger rules and prevents new responses, but preserves existing data.
+- **Closing a survey** prevents new responses but preserves existing data.
 
 ---
 

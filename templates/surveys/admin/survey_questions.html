@@ -24,14 +24,6 @@
 <article>
     <header>
         <strong>{{ section.title }}</strong>
-        {% if section.condition_question %}
-        <br><small>
-            <strong>{% trans "Conditional" %}</strong> —
-            {% blocktrans with question=section.condition_question.question_text value=section.condition_value %}
-            shown when "{{ question }}" is answered "{{ value }}"
-            {% endblocktrans %}
-        </small>
-        {% endif %}
         {% if section.instructions %}
         <br><small>{{ section.instructions }}</small>
         {% endif %}
@@ -55,7 +47,7 @@
                     {% if q.options_json %}
                     <ul>
                     {% for opt in q.options_json %}
-                        <li>{{ opt.label }}{% if opt.score is not None %} <small>[{{ opt.score }}]</small>{% endif %}</li>
+                        <li>{{ opt.label }}</li>
                     {% endfor %}
                     </ul>
                     {% endif %}

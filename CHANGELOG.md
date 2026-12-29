@@ -47,6 +47,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Survey automation and scoring removed, survey access corrected**
+- Surveys no longer assign themselves, add up scores, or show and hide sections. Staff assign each survey. For a scored tool, record an assessment on the participant's file. A section that used to appear only after a certain answer now always appears: check the required questions in it.
+- Surveys on a participant's file follow the same rules as notes: front desk staff and executives cannot open them, and only the participant's own staff can dismiss one.
+- Answers now show in words. A choice used to show as its number.
+- The form for entering a survey for a participant starts empty, keeps its answers after an error, and shows rating scales that have only a lowest and highest value.
+- What was entered stays in the database.
+
 **Portal journal, messages, resources and usage page removed**
 - The participant portal keeps goals, progress, milestones, surveys and requests for a correction. The private journal, messages to a worker, "discuss next time", "my words", resource links and the usage page are gone, with their three feature switches.
 - Messages were taken out because an agency has to watch them every day, and a person in distress could write to a channel nobody reads.

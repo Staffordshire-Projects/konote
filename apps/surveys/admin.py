@@ -9,14 +9,13 @@ from .models import (
     SurveyQuestion,
     SurveyResponse,
     SurveySection,
-    SurveyTriggerRule,
 )
 
 
 class SurveySectionInline(admin.TabularInline):
     model = SurveySection
     extra = 0
-    fields = ("title", "sort_order", "scoring_method", "is_active")
+    fields = ("title", "sort_order", "is_active")
 
 
 class SurveyQuestionInline(admin.TabularInline):
@@ -44,12 +43,6 @@ class SurveySectionAdmin(admin.ModelAdmin):
 class SurveyQuestionAdmin(admin.ModelAdmin):
     list_display = ("question_text", "section", "question_type", "sort_order", "required")
     list_filter = ("question_type", "required")
-
-
-@admin.register(SurveyTriggerRule)
-class SurveyTriggerRuleAdmin(admin.ModelAdmin):
-    list_display = ("survey", "trigger_type", "is_active", "repeat_policy")
-    list_filter = ("trigger_type", "is_active")
 
 
 @admin.register(SurveyAssignment)

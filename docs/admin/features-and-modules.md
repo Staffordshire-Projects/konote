@@ -22,7 +22,7 @@ KoNote is modular. Enable only the features your agency needs, and disable the r
 | **Consent Requirement** | Require participant consent before notes (PIPEDA/PHIPA) | On |
 | **Email Messaging** | Send email reminders and messages to participants (requires SMTP) | Off |
 | **SMS Messaging** | Send text message reminders to participants (requires Twilio) | Off |
-| **Surveys** | Structured feedback forms with trigger rules and shareable links | Off |
+| **Surveys** | Structured feedback forms with shareable links | Off |
 | **Participant Portal** | Secure portal where participants view goals and progress | Off |
 | **Groups** | Group sessions and attendance tracking | On |
 | **Quick Notes** | Lightweight contact logging (phone, text, email) | On |

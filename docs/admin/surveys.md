@@ -10,14 +10,12 @@ How to create, configure, and manage surveys. For staff tasks (assigning surveys
 2. [Creating a Survey](#creating-a-survey)
 3. [Adding Questions](#adding-questions)
 4. [Question Types](#question-types)
-5. [Conditional Sections](#conditional-sections)
-6. [Section Scoring](#section-scoring)
-7. [Activating a Survey](#activating-a-survey)
-8. [Importing a Survey from CSV](#importing-a-survey-from-csv)
-9. [Trigger Rules (Automatic Assignment)](#trigger-rules-automatic-assignment)
-10. [Shareable Survey Links](#shareable-survey-links)
-11. [Closing or Archiving a Survey](#closing-or-archiving-a-survey)
-12. [Tips & Common Questions](#tips--common-questions)
+5. [Activating a Survey](#activating-a-survey)
+6. [Importing a Survey from CSV](#importing-a-survey-from-csv)
+7. [Shareable Survey Links](#shareable-survey-links)
+8. [Closing or Archiving a Survey](#closing-or-archiving-a-survey)
+9. [Who Can Read Answers](#who-can-read-answers)
+10. [Tips & Common Questions](#tips--common-questions)
 
 ---
 
@@ -48,7 +46,6 @@ Once enabled, "Surveys" will appear in the Admin/Manage dropdown menu in the nav
 | **Description** | A brief explanation of the survey's purpose (participants see this) |
 | **Description (French)** | Optional French translation |
 | **Anonymous survey** | Check this if responses should never be linked to a participant file |
-| **Show scores to participant** | Check this if you want participants to see their scores after submitting |
 | **Visible in participant portal** | Uncheck to hide this survey from the portal (staff-only) |
 
 5. **Add at least one section.** Every survey needs at least one section. A section is just a group of related questions.
@@ -105,56 +102,6 @@ Disagree
 Strongly disagree
 ```
 
-The system will automatically assign numeric scores (0, 1, 2, 3, 4) to the options in order. If your survey uses scoring, the first option gets score 0, the second gets score 1, and so on.
-
----
-
-## Conditional Sections
-
-Conditional sections let you show or hide parts of a survey based on how a participant answers a specific question. This is useful when some questions only apply to certain people.
-
-### How it works
-
-1. When creating or editing a section, you can mark it as **conditional**
-2. Set a **trigger question** -- a single-choice or yes/no question in a previous section
-3. Set the **trigger answer** -- the specific answer that makes this section visible
-4. If the participant chooses that answer, the section appears; otherwise, it's skipped
-
-### Example
-
-You have a section called "Employment Details" that should only appear if the participant answers "Yes" to "Are you currently employed?" in the General section. Set the Employment Details section's trigger question to "Are you currently employed?" and the trigger answer to "Yes."
-
-### Tips
-
-- Trigger questions must come **before** the conditional section in the display order
-- Only **single-choice** and **yes/no** questions can be used as triggers
-- A section can only have one trigger question (not multiple conditions)
-
----
-
-## Section Scoring
-
-Sections can calculate scores from the numeric values of answers. This is useful for standardised assessment tools (e.g., PHQ-9, satisfaction scales).
-
-### Setting up scoring
-
-1. When creating or editing a section, turn on **Enable scoring**
-2. Choose the **scoring method**:
-   - **Sum** -- adds up the numeric values of all answers in the section
-   - **Average** -- calculates the mean of all numeric answers
-3. Answer options are automatically assigned numeric values based on their order (first option = 0, second = 1, etc.) unless you specify custom `score_values` during CSV import
-
-### Showing scores to participants
-
-If the survey's **Show scores to participant** setting is checked, participants see their section scores on the thank-you page after submitting. If unchecked, scores are calculated but only visible to staff.
-
-### Viewing scores
-
-Scores appear:
-- On the response detail page (staff view)
-- On the survey review page (portal, if scores are visible to participants)
-- On the thank-you page after submission (portal, if scores are visible)
-
 ---
 
 ## Activating a Survey
@@ -200,7 +147,6 @@ Your CSV file should have these columns:
 | type | No | `short_text`, `long_text`, `single_choice`, `multiple_choice`, `rating_scale`, or `yes_no` (defaults to `short_text`) |
 | required | No | `yes` or `no` |
 | options | No | For choice questions, separate options with semicolons: `Agree;Neutral;Disagree` |
-| score_values | No | Scores matching each option: `3;2;1` |
 | instructions | No | Instructions shown at the top of a section |
 | page_break | No | `yes` to start a new page at this section |
 | section_fr | No | French section name |
@@ -210,54 +156,14 @@ Your CSV file should have these columns:
 ### Example CSV
 
 ```csv
-section,question,type,required,options,score_values
-General Feedback,How satisfied are you with our services?,single_choice,yes,Very satisfied;Satisfied;Neutral;Dissatisfied;Very dissatisfied,5;4;3;2;1
-General Feedback,What did you find most helpful?,long_text,no,,
-Suggestions,Would you recommend us to others?,yes_no,yes,,
-Suggestions,Any suggestions for improvement?,long_text,no,,
+section,question,type,required,options
+General Feedback,How satisfied are you with our services?,single_choice,yes,Very satisfied;Satisfied;Neutral;Dissatisfied;Very dissatisfied
+General Feedback,What did you find most helpful?,long_text,no,
+Suggestions,Would you recommend us to others?,yes_no,yes,
+Suggestions,Any suggestions for improvement?,long_text,no,
 ```
 
 The imported survey will be created as a **Draft** so you can review the questions before activating it.
-
----
-
-## Trigger Rules (Automatic Assignment)
-
-Trigger rules let you automatically assign surveys to participants when certain conditions are met, instead of assigning them manually one at a time.
-
-### Types of trigger rules
-
-| Type | When it fires | Example |
-|------|---------------|---------|
-| **Event** | When a specific event type is created on a participant's file | Assign intake survey when an "Intake" event is recorded |
-| **Enrolment** | When a participant is enrolled in a specific program | Assign welcome survey when someone joins "Youth Housing" |
-| **Time-based** | After N days from enrolment or last survey completion | Assign follow-up survey 90 days after enrolment |
-| **Characteristic** | When a participant matches certain criteria (e.g., program membership) | Assign program-specific survey to all members of a program |
-
-### Setting up a trigger rule
-
-1. Go to **Admin -> Surveys** (or **Manage -> Surveys**)
-2. Click on the survey name to open its detail page
-3. Scroll down to **Trigger Rules**
-4. Click **Add Rule**
-5. Choose the trigger type and configure the conditions
-6. Click **Save**
-
-### Repeat policies
-
-Each trigger rule has a repeat policy that controls how often the survey is assigned:
-
-| Policy | Behaviour |
-|--------|-----------|
-| **Once per participant** | The survey is assigned only once, regardless of how many times the trigger fires |
-| **Once per enrolment** | The survey is assigned once per program enrolment (if they leave and re-enrol, they get it again) |
-| **Recurring** | The survey is re-assigned each time the trigger fires (useful for periodic check-ins) |
-
-### Managing trigger rules
-
-- Rules are **automatically deactivated** when a survey is closed
-- You can disable individual rules without closing the survey
-- Rules only fire for **active** surveys -- draft and archived surveys don't trigger assignments
 
 ---
 
@@ -280,7 +186,7 @@ Shareable links let anyone complete a survey through a public URL -- no portal a
 ### How it works
 
 - Each link has a unique token in the URL
-- The survey form works the same as the portal version (multi-page, auto-save, conditional sections)
+- The survey form works the same as the portal version (with several pages if you chose that)
 - Responses are marked as "Link" in the submission channel so you can distinguish them from portal and staff-entered responses
 - Links can be deactivated without deleting them
 
@@ -305,10 +211,17 @@ When you're done collecting responses:
 A closed survey:
 - Can no longer receive new responses
 - No longer appears in the portal or assignment lists
-- All its automatic trigger rules are deactivated
 - Existing responses are still viewable
 
 You can also archive a survey from the survey's edit page by changing the status. Archived surveys are hidden from the main list but their data is preserved.
+
+---
+
+## Who Can Read Answers
+
+On a participant's file, direct service staff and program managers can read survey answers. Front desk staff and executives cannot.
+
+A survey does not belong to a program. Staff in **any** of the participant's programs can read the answers. Do not use surveys to collect information that only one program should see, such as a confidential program.
 
 ---
 
@@ -320,11 +233,11 @@ Yes, but be cautious. If you change question text or options, it may be harder t
 
 ### Can a participant fill in the same survey more than once?
 
-Staff can enter multiple responses on a participant's file. Through the portal, each assignment can only be completed once -- but you can assign the same survey again. If you want surveys to be re-assigned automatically, use a trigger rule with the **Recurring** repeat policy.
+Staff can enter multiple responses on a participant's file. Through the portal, each assignment can only be completed once -- but you can assign the same survey again.
 
 ### Can I see scores or totals?
 
-Yes. If a section has scoring enabled, numeric values are calculated for each response. You can view section scores on the response detail page. If "Show scores to participant" is turned on for the survey, participants also see their scores on the thank-you page after submitting.
+No. Surveys collect answers. To use a scored tool such as the PHQ-9, record it as an assessment on the participant's file.
 
 ### What happens if a participant closes the browser mid-survey?
 

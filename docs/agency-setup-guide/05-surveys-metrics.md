@@ -49,32 +49,23 @@ What your agency measures, how you measure it, and what assessment tools you use
    - Common types: client satisfaction survey, intake assessment, program feedback, exit survey, follow-up check-in
    - For each survey, decide:
      - Will it be anonymous? (responses not linked to a participant file)
-     - Should participants see their scores after submitting?
      - Should it be visible in the participant portal (if enabled)?
-   - Default: Staff-assigned, non-anonymous, scores hidden from participants
+   - Default: Staff-assigned, non-anonymous
 
-8. **Should surveys be assigned automatically?**
-   - Yes → set up trigger rules:
-     - **Event-based:** assign a survey when a specific event occurs (e.g., intake survey at enrolment)
-     - **Time-based:** assign a survey after a set number of days (e.g., follow-up survey 90 days after enrolment)
-     - **Enrolment-based:** assign a survey when someone joins a specific program
-   - No → staff assign surveys manually as needed
-   - Default: Manual assignment
-
-9. **Do you need to collect feedback from people who are not enrolled participants?**
+8. **Do you need to collect feedback from people who are not enrolled participants?**
    - Yes → use shareable survey links (public URL, no login required)
    - No → surveys are assigned to existing participants only
    - Default: No shareable links until created
 
-10. **Do you have surveys prepared in spreadsheets that you want to import?**
-    - Yes → use the CSV import feature. Prepare a CSV with columns for section, question, type, required, options, and score values.
+9. **Do you have surveys prepared in spreadsheets that you want to import?**
+    - Yes → use the CSV import feature. Prepare a CSV with columns for section, question, type, required, and options.
     - No → create surveys manually in the admin interface
     - Default: Manual creation
 
 ## Common Configurations
 
 - **Financial coaching agency:** Enable financial capability, income change, employment status, and housing stability metrics. Disable mental health, substance use, and youth categories. Create one custom metric for "Budget Adherence" (0-100%). Client satisfaction survey assigned at discharge.
-- **Community counselling agency:** Enable PHQ-9, GAD-7, and general wellbeing metrics. Disable employment and housing categories. Intake assessment survey auto-assigned at enrolment. Follow-up satisfaction survey at 90 days.
+- **Community counselling agency:** Enable PHQ-9, GAD-7, and general wellbeing metrics. Disable employment and housing categories. Staff assign an intake survey at enrolment. Follow-up satisfaction survey at 90 days.
 - **Youth drop-in centre:** Enable youth-category metrics and general engagement measures. Custom metric for "Program Attendance Rate." No surveys initially.
 
 ## Output Format
@@ -150,7 +141,7 @@ Suggestions,Any suggestions for improvement?,long_text,no,,
 - Savings Rate (0-100%, custom) — "Percentage of monthly income allocated to savings"
 
 **Surveys:**
-- "Participant Satisfaction Survey" — assigned at discharge via trigger rule, anonymous, 10 questions across 2 sections, scores visible to participant
-- "Intake Experience Survey" — assigned 7 days after enrolment via time-based trigger, non-anonymous, 5 questions
+- "Participant Satisfaction Survey" — assigned by staff at discharge, 10 questions across 2 sections
+- "Intake Experience Survey" — assigned by staff a week after enrolment, 5 questions
 
 **Rationale:** The agency enabled metrics that match their funder's reporting requirements (financial capability, income, employment, housing). They created two custom metrics specific to their coaching model. Mental health and substance use metrics were disabled because the agency does not provide clinical services — if a participant's needs extend to those areas, they are referred externally.

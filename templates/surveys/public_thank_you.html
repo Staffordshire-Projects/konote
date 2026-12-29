@@ -20,28 +20,6 @@
 <h1>{% trans "Thank you!" %}</h1>
 <p>{% blocktrans with name=survey.name|bilingual:survey.name_fr %}Your response to "{{ name }}" has been submitted.{% endblocktrans %}</p>
 
-{% if scores %}
-<section style="text-align:left; margin-top:2rem">
-    <h2>{% trans "Your Scores" %}</h2>
-    <table aria-label="{% trans 'Survey scores' %}">
-        <thead>
-            <tr>
-                <th scope="col">{% trans "Section" %}</th>
-                <th scope="col">{% trans "Score" %}</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for s in scores %}
-            <tr>
-                <td>{{ s.title|bilingual:s.title_fr }}</td>
-                <td>{{ s.score }} / {{ s.max_score }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</section>
-{% endif %}
-
 </main>
 <script nonce="{{ request.csp_nonce }}">
 /* Report height to parent for iframe embed resizing */

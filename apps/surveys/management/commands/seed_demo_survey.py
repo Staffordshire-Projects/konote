@@ -50,7 +50,6 @@ class Command(BaseCommand):
                 ),
                 "status": "active",
                 "is_anonymous": True,
-                "show_scores_to_participant": False,
                 "portal_visible": False,
             },
         )
@@ -67,7 +66,6 @@ class Command(BaseCommand):
                 "title_fr": "Vos commentaires",
                 "instructions": "",
                 "instructions_fr": "",
-                "scoring_method": "none",
                 "is_active": True,
             },
         )
@@ -87,11 +85,11 @@ class Command(BaseCommand):
                 "min_value": 1,
                 "max_value": 5,
                 "options_json": [
-                    {"value": "1", "label": "Very unsatisfied", "label_fr": "Très insatisfait(e)", "score": 1},
-                    {"value": "2", "label": "Unsatisfied", "label_fr": "Insatisfait(e)", "score": 2},
-                    {"value": "3", "label": "Neutral", "label_fr": "Neutre", "score": 3},
-                    {"value": "4", "label": "Satisfied", "label_fr": "Satisfait(e)", "score": 4},
-                    {"value": "5", "label": "Very satisfied", "label_fr": "Très satisfait(e)", "score": 5},
+                    {"value": "1", "label": "Very unsatisfied", "label_fr": "Très insatisfait(e)"},
+                    {"value": "2", "label": "Unsatisfied", "label_fr": "Insatisfait(e)"},
+                    {"value": "3", "label": "Neutral", "label_fr": "Neutre"},
+                    {"value": "4", "label": "Satisfied", "label_fr": "Satisfait(e)"},
+                    {"value": "5", "label": "Very satisfied", "label_fr": "Très satisfait(e)"},
                 ],
             },
             {

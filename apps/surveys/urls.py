@@ -27,11 +27,6 @@ urlpatterns = [
         name="client_response_detail",
     ),
     path(
-        "assignment/<int:assignment_id>/approve/",
-        views.approve_assignment,
-        name="approve_assignment",
-    ),
-    path(
         "assignment/<int:assignment_id>/dismiss/",
         views.dismiss_assignment,
         name="dismiss_assignment",

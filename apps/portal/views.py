@@ -687,7 +687,7 @@ def dashboard(request):
     single_survey_url = None
     try:
         from django.urls import reverse
-        from apps.surveys.engine import is_surveys_enabled
+        from apps.surveys.features import is_surveys_enabled
         from apps.surveys.models import SurveyAssignment
         if is_surveys_enabled():
             survey_assignments = SurveyAssignment.objects.filter(
@@ -1400,7 +1400,7 @@ def correction_request_create(request):
 @portal_login_required
 def portal_surveys_list(request):
     """Show pending survey assignments for the logged-in participant."""
-    from apps.surveys.engine import is_surveys_enabled
+    from apps.surveys.features import is_surveys_enabled
     from apps.surveys.models import SurveyAssignment, SurveyResponse
 
     if not is_surveys_enabled():
@@ -1443,7 +1443,7 @@ def portal_surveys_list(request):
 @portal_login_required
 def portal_survey_fill(request, assignment_id):
     """Fill in a survey — supports multi-page and auto-save."""
-    from apps.surveys.engine import is_surveys_enabled
+    from apps.surveys.features import is_surveys_enabled
     from apps.surveys.models import (
         PartialAnswer,
         SurveyAnswer,
@@ -1451,8 +1451,7 @@ def portal_survey_fill(request, assignment_id):
         SurveyResponse,
     )
     from apps.portal.survey_helpers import (
-        group_sections_into_pages, filter_visible_sections,
-        get_partial_answers_dict, calculate_section_scores,
+        get_partial_answers_dict, group_sections_into_pages, sections_to_show,
     )
     from konote.encryption import decrypt_field
 
@@ -1483,7 +1482,7 @@ def portal_survey_fill(request, assignment_id):
         .order_by("sort_order")
     )
     partial_answers = get_partial_answers_dict(assignment)
-    visible_sections = filter_visible_sections(all_sections, partial_answers, is_identified=True)
+    visible_sections = sections_to_show(all_sections, is_identified=True)
     pages = group_sections_into_pages(visible_sections)
     is_multi_page = len(pages) > 1
 
@@ -1523,10 +1522,6 @@ def portal_survey_fill(request, assignment_id):
                     "partial_answers": partial_answers,
                     "errors": errors,
                 })
-            # Refresh partial answers and page structure after save
-            partial_answers = get_partial_answers_dict(assignment)
-            visible_sections = filter_visible_sections(all_sections, partial_answers, is_identified=True)
-            pages = group_sections_into_pages(visible_sections)
             next_page = min(page_num + 1, len(pages))
             return redirect(f"{request.path}?page={next_page}")
 
@@ -1555,7 +1550,6 @@ def portal_survey_fill(request, assignment_id):
 
         # Refresh and validate ALL required questions across all pages
         partial_answers = get_partial_answers_dict(assignment)
-        visible_sections = filter_visible_sections(all_sections, partial_answers, is_identified=True)
         all_errors = []
         for section in visible_sections:
             for question in section.questions.all().order_by("sort_order"):
@@ -1607,11 +1601,6 @@ def portal_survey_fill(request, assignment_id):
                         answer.numeric_value = int(answer_value)
                     except (ValueError, TypeError):
                         pass
-                elif question.question_type == "single_choice":
-                    for opt in (question.options_json or []):
-                        if opt.get("value") == answer_value:
-                            answer.numeric_value = opt.get("score")
-                            break
                 answer.save()
 
             assignment.status = "completed"
@@ -1691,7 +1680,7 @@ def _save_page_answers(request, assignment, sections, partial_answers):
 @require_POST
 def portal_survey_autosave(request, assignment_id):
     """HTMX auto-save: save a single answer to PartialAnswer."""
-    from apps.surveys.engine import is_surveys_enabled
+    from apps.surveys.features import is_surveys_enabled
     from apps.surveys.models import PartialAnswer, SurveyAssignment, SurveyQuestion
 
     if not is_surveys_enabled():
@@ -1742,11 +1731,9 @@ def portal_survey_autosave(request, assignment_id):
 @portal_login_required
 def portal_survey_review(request, assignment_id):
     """Read-only view of a completed survey response."""
-    from apps.surveys.engine import is_surveys_enabled
+    from apps.surveys.features import is_surveys_enabled
     from apps.surveys.models import SurveyAssignment, SurveyResponse, SurveyAnswer
-    from apps.portal.survey_helpers import (
-        filter_visible_sections, calculate_section_scores,
-    )
+    from apps.portal.survey_helpers import sections_to_show
 
     if not is_surveys_enabled():
         raise Http404
@@ -1768,21 +1755,16 @@ def portal_survey_review(request, assignment_id):
     if not response_obj:
         raise Http404
 
-    # Build answers dict {question_pk: value}
-    answers = SurveyAnswer.objects.filter(response=response_obj)
-    answers_dict = {a.question_id: a.value for a in answers}
+    # Build answers dict {question_pk: answer in words}
+    answers = SurveyAnswer.objects.filter(response=response_obj).select_related("question")
+    answers_dict = {a.question_id: a.display_value for a in answers}
 
     all_sections = list(
         survey.sections.filter(is_active=True)
         .prefetch_related("questions")
         .order_by("sort_order")
     )
-    visible_sections = filter_visible_sections(all_sections, answers_dict, is_identified=True)
-
-    # Calculate scores if configured
-    scores = []
-    if survey.show_scores_to_participant:
-        scores = calculate_section_scores(visible_sections, answers_dict)
+    visible_sections = sections_to_show(all_sections, is_identified=True)
 
     return render(request, "portal/survey_review.html", {
         "participant": participant,
@@ -1791,24 +1773,19 @@ def portal_survey_review(request, assignment_id):
         "response_obj": response_obj,
         "sections": visible_sections,
         "answers": answers_dict,
-        "scores": scores,
     })
 
 
 @portal_login_required
 def portal_survey_thank_you(request, assignment_id):
-    """Thank-you page after completing a survey — with optional scores."""
-    from apps.surveys.engine import is_surveys_enabled
-    from apps.surveys.models import SurveyAssignment, SurveyResponse, SurveyAnswer
-    from apps.portal.survey_helpers import (
-        filter_visible_sections, calculate_section_scores,
-    )
+    """Thank-you page after completing a survey."""
+    from apps.surveys.features import is_surveys_enabled
+    from apps.surveys.models import SurveyAssignment
 
     if not is_surveys_enabled():
         raise Http404
 
     participant = request.participant_user
-    client_file = _get_client_file(request)
 
     assignment = get_object_or_404(
         SurveyAssignment,
@@ -1817,26 +1794,9 @@ def portal_survey_thank_you(request, assignment_id):
     )
     survey = assignment.survey
 
-    scores = []
-    if survey.show_scores_to_participant:
-        response_obj = SurveyResponse.objects.filter(
-            assignment=assignment, client_file=client_file,
-        ).first()
-        if response_obj:
-            answers = SurveyAnswer.objects.filter(response=response_obj)
-            answers_dict = {a.question_id: a.value for a in answers}
-            all_sections = list(
-                survey.sections.filter(is_active=True)
-                .prefetch_related("questions")
-                .order_by("sort_order")
-            )
-            visible = filter_visible_sections(all_sections, answers_dict, is_identified=True)
-            scores = calculate_section_scores(visible, answers_dict)
-
     return render(request, "portal/survey_thank_you.html", {
         "participant": participant,
         "survey": survey,
-        "scores": scores,
     })
 
 
