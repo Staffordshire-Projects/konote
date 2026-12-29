@@ -235,7 +235,9 @@ Agencies run numbered releases, not the newest code on `main`.
    git tag v1.2.0 && git push origin v1.2.0
    ```
 
-The release workflow runs the tests, publishes the web and backup images, and adds the release to the GitHub list. Update a test server with `scripts/update-konote.sh` before you tell agencies.
+   Or do it in the browser: open **Releases > Draft a new release** on GitHub, type the new tag, choose `main` as the target, and select **Publish release**.
+
+The release workflow runs the tests and publishes the web and backup images. It also adds the release to the GitHub list, unless you published it in the browser. Update a test server with `scripts/update-konote.sh` before you tell agencies.
 
 **First release only:** GitHub may create the two packages, `konote` and `konote-ops`, as private. An owner of the organization makes them public under **Packages > Package settings**. Until then, servers build the release themselves, which works but takes longer.
 
