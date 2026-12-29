@@ -25598,3 +25598,186 @@ msgstr "Cochez les %(targets)s sur lesquels vous avez travaillé. Seuls ceux que
 
 msgid "A theme called \"%(name)s\" already exists in this program."
 msgstr "Un thème nommé « %(name)s » existe déjà dans ce programme."
+
+msgid "Events, meetings, groups, attendance and circles"
+msgstr "Événements, rencontres, groupes, présences et cercles"
+
+msgid "Alerts, contact log and messages"
+msgstr "Alertes, registre des contacts et messages"
+
+msgid "Custom fields, registration forms and surveys"
+msgstr "Champs personnalisés, formulaires d'inscription et sondages"
+
+msgid "Read the file before you give it to anyone. It can name other people, or hold something that would put someone in danger. The first page says what is not in it."
+msgstr "Lisez le fichier avant de le remettre à qui que ce soit. Il peut nommer d'autres personnes ou contenir un élément qui mettrait quelqu'un en danger. La première page indique ce qui n'y figure pas."
+
+msgid "About this file"
+msgstr "À propos de ce fichier"
+
+msgid "Records of any other program are not here. Each program exports its own part."
+msgstr "Les dossiers de tout autre programme n'y figurent pas. Chaque programme exporte sa propre partie."
+
+msgid "Also not here: entries in the participant's private portal journal, which staff cannot read; unfinished drafts; messages addressed to another worker; the log of who opened the file; and access, safety and deletion settings."
+msgstr "N'y figurent pas non plus : le journal privé du portail, que le personnel ne peut pas lire; les brouillons; les messages adressés à une autre personne de l'équipe; le registre des consultations du dossier; et les réglages d'accès, de sécurité et de suppression."
+
+msgid "Paper files and anything kept outside KoNote are not here."
+msgstr "Les dossiers papier et tout ce qui est conservé hors de KoNote n'y figurent pas."
+
+msgid "Phone last confirmed"
+msgstr "Téléphone confirmé le"
+
+msgid "Preferred language"
+msgstr "Langue préférée"
+
+msgid "Preferred contact method"
+msgstr "Moyen de contact préféré"
+
+msgid "Reason for status"
+msgstr "Raison du statut"
+
+msgid "Agreed to text messages"
+msgstr "Accepte les messages texte"
+
+msgid "Agreed to text messages on"
+msgstr "A accepté les messages texte le"
+
+msgid "Withdrew from text messages on"
+msgstr "A refusé les messages texte le"
+
+msgid "Agreed to email"
+msgstr "Accepte les courriels"
+
+msgid "Agreed to email on"
+msgstr "A accepté les courriels le"
+
+msgid "Withdrew from email on"
+msgstr "A refusé les courriels le"
+
+msgid "Notes on messaging consent"
+msgstr "Notes sur le consentement aux messages"
+
+msgid "Consent history"
+msgstr "Historique du consentement"
+
+msgid "Notes on each goal"
+msgstr "Notes sur chaque objectif"
+
+msgid "Measures"
+msgstr "Mesures"
+
+msgid "Events and meetings"
+msgstr "Événements et rencontres"
+
+msgid "Group attendance"
+msgstr "Présences aux groupes"
+
+msgid "Circles"
+msgstr "Cercles"
+
+msgid "Contact log"
+msgstr "Registre des contacts"
+
+msgid "Messages between staff"
+msgstr "Messages entre membres du personnel"
+
+msgid "Participant portal messages"
+msgstr "Messages du portail"
+
+msgid "Correction requests"
+msgstr "Demandes de correction"
+
+msgid "Registration forms"
+msgstr "Formulaires d'inscription"
+
+msgid "Survey answers"
+msgstr "Réponses aux sondages"
+
+msgid "This file covers these programs: %(programs)s."
+msgstr "Ce fichier couvre les programmes suivants : %(programs)s."
+
+msgid "Nothing is recorded under: %(items)s."
+msgstr "Rien n'est consigné sous : %(items)s."
+
+msgid "Left out by the person who made this file: %(items)s."
+msgstr "Omis par la personne qui a créé ce fichier : %(items)s."
+
+msgid "How it was received"
+msgstr "Mode de réception"
+
+msgid "Recorded by"
+msgstr "Consigné par"
+
+msgid "Assigned worker"
+msgstr "Intervenant·e responsable"
+
+msgid "Referral source"
+msgstr "Source de référence"
+
+msgid "End reason"
+msgstr "Raison de la fin"
+
+msgid "Agreed to be counted in shared reports"
+msgstr "Accepte d'être compté·e dans les rapports partagés"
+
+msgid "In the participant's words"
+msgstr "Dans les mots de la personne"
+
+msgid "Action steps"
+msgstr "Étapes à suivre"
+
+msgid "Target date"
+msgstr "Date cible"
+
+msgid "Note number"
+msgstr "Numéro de la note"
+
+msgid "Participant's suggestion"
+msgstr "Suggestion de la personne"
+
+msgid "Working relationship (1 to 5)"
+msgstr "Relation de travail (1 à 5)"
+
+msgid "End"
+msgstr "Fin"
+
+msgid "Joined"
+msgstr "Date d'arrivée"
+
+msgid "Form"
+msgstr "Formulaire"
+
+msgid "Answer"
+msgstr "Réponse"
+
+msgid "none"
+msgstr "aucun"
+
+msgid "The file from “Export All Data”, from a manager of each program the person attends"
+msgstr "Le fichier « Exporter toutes les données », obtenu d'un gestionnaire de chaque programme que la personne fréquente"
+
+msgid "Its first page lists what is not in it."
+msgstr "La première page indique ce qui n'y figure pas."
+
+msgid "Paper files, emails and anything else kept outside KoNote"
+msgstr "Les dossiers papier, les courriels et tout ce qui est conservé hors de KoNote"
+
+msgid "The whole file read through before it is given"
+msgstr "Une lecture complète du dossier avant de le remettre"
+
+msgid "Look for other people's information, and for anything that could put someone in danger. The law may let you hold these back. Ask your privacy officer."
+msgstr "Repérez les renseignements sur d'autres personnes et tout ce qui pourrait mettre quelqu'un en danger. La loi peut permettre de ne pas les remettre. Consultez votre responsable de la protection des renseignements personnels."
+
+msgid "Delivered on %(date)s (%(method)s)."
+msgstr "Remis le %(date)s (%(method)s)."
+
+msgid "The 30-day PIPEDA deadline was %(date)s. Please respond as soon as possible."
+msgstr "Le délai de 30 jours de la LPRPDE était le %(date)s. Veuillez répondre dès que possible."
+
+msgid "Response due by %(date)s"
+msgstr "Réponse attendue au plus tard le %(date)s"
+
+msgid "%(days)s days remaining."
+msgstr "Il reste %(days)s jours."
+
+msgid "This file will cover: %(programs)s. When someone asks for their whole file, each program they attend must export its part. If you manage several programs, choose the program at the top of the page and export again."
+msgstr "Ce fichier couvrira : %(programs)s. Lorsqu'une personne demande son dossier complet, chaque programme qu'elle fréquente doit exporter sa partie. Si vous gérez plusieurs programmes, choisissez le programme en haut de la page et exportez de nouveau."

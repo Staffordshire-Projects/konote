@@ -245,7 +245,7 @@ class IndividualClientExportForm(ExportRecipientMixin, forms.Form):
     Form for exporting an individual client's complete data (PIPEDA compliance).
 
     Under PIPEDA, individuals have the right to access all personal information
-    held about them. This form lets staff export everything for one client.
+    held about them. This form lets staff export their programs' part of it.
 
     Funders are NOT a valid recipient for individual client data.
     """
@@ -266,37 +266,50 @@ class IndividualClientExportForm(ExportRecipientMixin, forms.Form):
     include_plans = forms.BooleanField(
         required=False,
         initial=True,
-        label=_("Include plan sections and targets"),
+        label=_("Plan sections and targets"),
     )
 
     include_notes = forms.BooleanField(
         required=False,
         initial=True,
-        label=_("Include progress notes"),
+        label=_("Progress notes"),
     )
 
     include_metrics = forms.BooleanField(
         required=False,
         initial=True,
-        label=_("Include metric values"),
+        label=_("Metric values"),
     )
 
     include_events = forms.BooleanField(
         required=False,
         initial=True,
-        label=_("Include events"),
+        label=_("Events, meetings, groups, attendance and circles"),
+    )
+
+    include_contacts = forms.BooleanField(
+        required=False,
+        initial=True,
+        label=_("Alerts, contact log and messages"),
     )
 
     include_custom_fields = forms.BooleanField(
         required=False,
         initial=True,
-        label=_("Include custom fields"),
+        label=_("Custom fields, registration forms and surveys"),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.contains_client_identifying_data = True
         self.add_recipient_fields()
+
+    def included_groups(self):
+        """Return the keys of the ticked groups, as person_export names them."""
+        return [
+            name.removeprefix("include_") for name in self.fields
+            if name.startswith("include_") and self.cleaned_data[name]
+        ]
 
 
 class PartnerForm(forms.ModelForm):

@@ -25,7 +25,7 @@ from apps.notes.views import _compute_auto_calc_values
 from apps.plans.models import MetricDefinition, PlanSection, PlanTarget, PlanTargetMetric
 from apps.programs.models import Program, UserProgramRole
 from apps.reports.insights import get_structured_insights
-from apps.reports.pdf_views import _collect_client_data, _generate_client_json
+from apps.reports import person_export
 
 TEST_KEY = Fernet.generate_key().decode()
 
@@ -302,10 +302,11 @@ class ProgramBoundaryTest(TestCase):
     # --- exports and reports ---
 
     def test_individual_export_holds_own_programs_only(self):
-        data = _collect_client_data(
-            self.person, True, True, True, True, False,
-            user_program_ids={self.own.pk}, user=self.manager)
-        text = _generate_client_json(self.person, data, "manager")
+        everything = [group for group, _label, _builder in person_export.GROUPS]
+        sections = person_export.collect(self.person, self.manager, everything)
+        about = person_export.coverage(self.person, self.manager, everything, sections)
+        text = person_export.to_json(sections, about, "manager")
+        self.assertNotIn(self.other.name, text)
         self.assertIn("Own goal", text)
         self.assertNotIn("Private", text)
 

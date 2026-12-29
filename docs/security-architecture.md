@@ -181,9 +181,9 @@ Both are verified as present by `KoNote.E002` and by `ConfigurationDriftTest` in
 
 ### Individual Client Export
 
-- Staff-level users can export a single client's data directly (no deferred link)
+- Program managers can export what their programs hold about one client, through the same secure links as other exports
 - Supports PIPEDA data portability requirements
-- Selectable sections: plans, notes, metrics, events, custom fields
+- Every format holds the same records, and the file says what is not in it
 - Audit logged with user, client ID, and selected sections
 
 ---

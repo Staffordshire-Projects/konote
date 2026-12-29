@@ -122,7 +122,7 @@ class JSONFormatTest(IndividualClientExportTestBase):
 
         self.assertIn("export_metadata", data)
         self.assertIn("client", data)
-        self.assertEqual(data["export_metadata"]["format_version"], "1.0")
+        self.assertEqual(data["export_metadata"]["format_version"], "2.0")
         self.assertEqual(data["client"]["first_name"], "Jane")
         self.assertEqual(data["client"]["last_name"], "Doe")
 

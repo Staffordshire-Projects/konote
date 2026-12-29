@@ -1933,6 +1933,7 @@ One set of rules feeds every totals-only report, on screen, in a spreadsheet and
 
 | Module in `apps/reports/` | What it decides |
 |---------------------------|-----------------|
+| `person_export.py` | "Export All Data": one list of sections about one person, printed as PDF, spreadsheet or data file. `tests/test_person_export.py` fails when a new kind of record is linked to participants but not listed |
 | `service.py` | Whose notes belong to a program, who was served, who is new, and group attendance (`ServicePeriod`) |
 | `outcomes.py` | First and latest averages, results answered in words, and the definitions printed on each report |
 | `suppression.py` | Which figures are hidden to protect small groups |

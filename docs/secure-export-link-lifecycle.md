@@ -210,11 +210,7 @@ All audit entries include:
 
 ### 10. Individual Client Exports (Note)
 
-Individual client exports (`/reports/client/{id}/export/`) work differently from the bulk exports described above. They stream the file directly to the browser (no SecureExportLink is created) because:
-
-- They export a single client's data (not bulk)
-- They require the user to have an active program role for that client
-- They are always audit logged
+"Export All Data" (`/reports/participant/{id}/export/`) uses the same secure links as other exports, so the same delay, expiry and notices apply. It is built by `apps/reports/person_export.py`.
 
 ## Key Files
 
