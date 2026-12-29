@@ -37,6 +37,10 @@
     {% endif %}
     <a href="{% url 'groups:session_log' group_id=group.pk %}" role="button">{% trans "Log Session" %}</a>
     <a href="{% url 'groups:membership_add' group_id=group.pk %}" role="button" class="outline">{% trans "Add Member" %}</a>
+    {% has_permission "client.create" as can_create_client %}
+    {% if can_create_client %}
+    <a href="{% url 'groups:membership_paste' group_id=group.pk %}" role="button" class="outline">{% trans "Paste a List of Names" %}</a>
+    {% endif %}
     <a href="{% url 'groups:attendance_report' group_id=group.pk %}" role="button" class="outline">{% trans "Attendance Report" %}</a>
 </div>
 

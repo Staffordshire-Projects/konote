@@ -19,14 +19,15 @@ Welcome to KoNote! This guide covers the everyday tasks you'll do as a staff mem
 7. [Logging Communications](#logging-communications)
 8. [Staff Messaging](#staff-messaging)
 9. [Surveys](#surveys)
-10. [Scheduling Meetings](#scheduling-meetings)
-11. [Using the Calendar Feed](#using-the-calendar-feed)
-12. [Viewing the Outcome Plan](#viewing-the-outcome-plan)
-13. [Outcome Insights](#outcome-insights)
-14. [Transferring a Client Between Programs](#transferring-a-client-between-programs)
-15. [The Participant List](#the-participant-list)
-16. [The Actions Menu](#the-actions-menu)
-17. [Tips & Shortcuts](#tips--shortcuts)
+10. [Groups and Attendance](#groups-and-attendance)
+11. [Scheduling Meetings](#scheduling-meetings)
+12. [Using the Calendar Feed](#using-the-calendar-feed)
+13. [Viewing the Outcome Plan](#viewing-the-outcome-plan)
+14. [Outcome Insights](#outcome-insights)
+15. [Transferring a Client Between Programs](#transferring-a-client-between-programs)
+16. [The Participant List](#the-participant-list)
+17. [The Actions Menu](#the-actions-menu)
+18. [Tips & Shortcuts](#tips--shortcuts)
 
 ---
 
@@ -381,6 +382,26 @@ The response is recorded as "Staff data entry" so you can tell it apart from por
 Each response shows when it was submitted, how it was submitted (portal, staff entry, or link) and all answers grouped by section.
 
 For the full survey guide (including creating surveys and shareable links), see the [Surveys Guide](surveys.md).
+
+---
+
+## Groups and Attendance
+
+A group page holds the roster and the sessions. Your agency may call groups something else, such as teams or classes.
+
+### Add a whole group at once
+
+1. Open the group and click **Paste a List of Names**.
+2. Copy the name columns from a spreadsheet and paste them, or type one person on each line. You can add a birth date at the end, such as 2014-03-27.
+3. Choose which name comes first, then click **Check the list**.
+4. Read what will happen to each line. If a line needs a correction, fix it and check again. Nothing is added until every line is right.
+5. Click the **Add** button.
+
+You can add up to 200 people at a time. KoNote uses the file of a person who is already on file and visible to you, so pasting the same list twice does no harm. If two people on file share a name, add that person with **Add Member**.
+
+### Record attendance
+
+Click **Log Session**, choose the date and mark who was there.
 
 ---
 

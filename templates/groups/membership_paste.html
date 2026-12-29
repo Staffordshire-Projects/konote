@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Paste a list of names" %} — {{ group.name }}{% endblock %}
+
+{% block content %}
+{% include "_breadcrumbs.html" %}
+<hgroup>
+    <h1>{% trans "Paste a list of names" %}</h1>
+    <p>{{ group.name }}</p>
+</hgroup>
+
+{% if rows %}
+<section aria-labelledby="check-heading">
+    <h2 id="check-heading">{% trans "Check the list" %}</h2>
+    {% if problem_count %}
+    <p role="alert">{% blocktrans count n=problem_count %}{{ n }} line needs a correction. Nothing has been added yet.{% plural %}{{ n }} lines need a correction. Nothing has been added yet.{% endblocktrans %}</p>
+    {% else %}
+    <p role="status">{% trans "Nothing has been added yet." %}</p>
+    {% endif %}
+    <figure>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">{% trans "Line" %}</th>
+                <th scope="col">{% trans "First name" %}</th>
+                <th scope="col">{% trans "Last name" %}</th>
+                <th scope="col">{% trans "Date of Birth" %}</th>
+                <th scope="col">{% trans "What will happen" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td data-label="{% trans 'Line' %}">{{ row.number }}</td>
+                <td data-label="{% trans 'First name' %}">{{ row.first_name }}</td>
+                <td data-label="{% trans 'Last name' %}">{{ row.last_name }}</td>
+                <td data-label="{% trans 'Date of Birth' %}">{{ row.birth_date|date:"Y-m-d"|default:"—" }}</td>
+                <td data-label="{% trans 'What will happen' %}">
+                    {% if row.problem %}<strong class="badge badge-danger">{{ row.problem }}</strong>
+                    {% elif row.status == "existing" %}{% trans "Already on file. Will be added." %}
+                    {% elif row.status == "member" %}{% trans "Already a member. Nothing changes." %}
+                    {% elif row.status == "repeated" %}{% trans "Listed twice. Added once." %}
+                    {% else %}{% trans "A new file will be created." %}{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </figure>
+
+    {% if to_add and not problem_count %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="order" value="{{ form.order.value }}">
+        <textarea name="names" hidden aria-hidden="true">{{ form.names.value }}</textarea>
+        <button type="submit" name="confirm" value="1">{% blocktrans count n=to_add %}Add {{ n }} person{% plural %}Add {{ n }} people{% endblocktrans %}</button>
+    </form>
+    {% endif %}
+</section>
+<h2>{% trans "Change the list" %}</h2>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <label for="{{ form.names.id_for_label }}">{{ form.names.label }}</label>
+    {{ form.names }}
+    <small id="{{ form.names.auto_id }}_helptext">{{ form.names.help_text }}</small>
+    {% for error in form.names.errors %}<small class="badge badge-danger">{{ error }}</small>{% endfor %}
+
+    <fieldset>
+        <legend>{{ form.order.label }}</legend>
+        {% for radio in form.order %}
+        <label for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>
+        {% endfor %}
+    </fieldset>
+
+    <div role="group">
+        <button type="submit"{% if rows %} class="outline"{% endif %}>{% trans "Check the list" %}</button>
+        <a href="{% url 'groups:group_detail' group_id=group.pk %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
+    </div>
+</form>
+{% endblock %}
