@@ -54,11 +54,7 @@
     ],
     "evidence_type": "self_report",
     "measure_basis": "published_validated",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      3
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "GAD-7 (Anxiety)",
@@ -109,11 +105,7 @@
     ],
     "evidence_type": "self_report",
     "measure_basis": "published_validated",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      3
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "K10 (Psychological Distress)",
@@ -164,11 +156,7 @@
     ],
     "evidence_type": "self_report",
     "measure_basis": "published_validated",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      3
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "Nights in Shelter (past 30 days)",
@@ -183,11 +171,7 @@
     "higher_is_better": false,
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      11
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "Monthly Income",
@@ -201,11 +185,7 @@
     "unit_fr": "$",
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      11
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "Hours Worked (past week)",
@@ -219,11 +199,7 @@
     "unit_fr": "heures",
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      8
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "School Attendance Rate",
@@ -237,11 +213,7 @@
     "unit_fr": "%",
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      4
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "How are you feeling today?",
@@ -255,9 +227,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Since we last met, how are things going?",
@@ -271,9 +241,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "How ready do you feel for work?",
@@ -287,11 +255,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      8
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "Confidence in your job search",
@@ -305,11 +269,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      8
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "How safe do you feel where you live?",
@@ -323,11 +283,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      11
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "How connected do you feel to the group?",
@@ -341,11 +297,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      4
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "Confidence navigating services",
@@ -359,9 +311,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Comfort with English in daily life",
@@ -375,9 +325,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Cooking confidence",
@@ -391,9 +339,7 @@
     "unit_fr": "pointage",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Healthy meals prepared this week",
@@ -407,9 +353,7 @@
     "unit_fr": "repas",
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Sessions attended this month",
@@ -424,9 +368,7 @@
     "computation_type": "session_count",
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Community connections this month",
@@ -440,9 +382,7 @@
     "unit_fr": "liens",
     "evidence_type": "self_report",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Goal Progress",
@@ -457,9 +397,7 @@
     "is_universal": true,
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Self-Efficacy",
@@ -474,9 +412,7 @@
     "is_universal": true,
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Satisfaction",
@@ -491,9 +427,7 @@
     "is_universal": true,
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "Job Placement",
@@ -515,11 +449,7 @@
     "target_rate": 65,
     "evidence_type": "staff_observed",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "staff_rating",
-    "iris_metric_code": "PI2061",
-    "sdg_goals": [
-      8
-    ]
+    "derivation_method": "staff_rating"
   },
   {
     "name": "Housing Secured",
@@ -540,11 +470,7 @@
     "target_rate": 50,
     "evidence_type": "staff_observed",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "staff_rating",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      11
-    ]
+    "derivation_method": "staff_rating"
   },
   {
     "name": "School Enrolment",
@@ -565,11 +491,7 @@
     "target_rate": 80,
     "evidence_type": "staff_observed",
     "measure_basis": "custom_staff_designed",
-    "derivation_method": "staff_rating",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      4
-    ]
+    "derivation_method": "staff_rating"
   },
   {
     "name": "Everyone is made to feel welcome",
@@ -585,11 +507,7 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "published_adapted",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      10
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "Everyone is valued equally",
@@ -605,11 +523,7 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "published_adapted",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      10
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "I am treated with respect",
@@ -625,11 +539,7 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "published_adapted",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      10
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "People help each other",
@@ -645,11 +555,7 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "published_adapted",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      10
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "I get help when I need it",
@@ -665,11 +571,7 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "published_adapted",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": [
-      10
-    ]
+    "derivation_method": "direct_response"
   },
   {
     "name": "How has taking part in this program changed things for you?",
@@ -681,9 +583,7 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   },
   {
     "name": "How can we improve our program or services?",
@@ -695,8 +595,6 @@
     "portal_visibility": "self_reported",
     "evidence_type": "self_report",
     "measure_basis": "custom_participatory",
-    "derivation_method": "direct_response",
-    "iris_metric_code": "",
-    "sdg_goals": []
+    "derivation_method": "direct_response"
   }
 ]

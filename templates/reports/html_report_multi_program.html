@@ -338,55 +338,6 @@
     {% endif %}
     {% endfor %}
 
-    {# ===== Standards Alignment (from ReportSection) ===== #}
-    {% for section in sections %}
-    {% if section.section_type == "standards_alignment" %}
-    <details id="program-{{ forloop.parentloop.counter }}-standards">
-    <summary class="report-header-bar">{{ section.title }}</summary>
-    {% if prog.report_data.cids_alignment %}
-    <p style="font-size: 0.85rem; color: #718096; margin-bottom: 0.8rem;">
-        {% blocktrans with version=prog.report_data.cids_alignment.cids_version %}Aligned with Common Impact Data Standard (CIDS) v{{ version }}.{% endblocktrans %}
-    </p>
-    <p><strong>{% trans "Reporting Lens:" %}</strong> {{ prog.report_data.cids_alignment.taxonomy_lens_label }}</p>
-    {% if prog.report_data.cids_alignment.program_cids.sector_code %}
-    <p><strong>{% trans "Sector:" %}</strong> {{ prog.report_data.cids_alignment.program_cids.sector_code }}</p>
-    {% endif %}
-    {% if prog.report_data.cids_alignment.metrics %}
-    <table class="metrics-table">
-        <thead>
-            <tr>
-                <th scope="col">{% trans "Indicator" %}</th>
-                <th scope="col">{% trans "Selected Code" %}</th>
-                <th scope="col">{% trans "Selected Label" %}</th>
-                <th scope="col">{% trans "Code List" %}</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for m in prog.report_data.cids_alignment.metrics %}
-            {% if m.selected_code %}
-            <tr>
-                <td>{{ m.name }}</td>
-                <td>{{ m.selected_code|default:"—" }}</td>
-                <td>{{ m.selected_label|default:"—" }}</td>
-                <td>{{ m.selected_list_name|default:"—" }}</td>
-            </tr>
-            {% endif %}
-            {% endfor %}
-        </tbody>
-    </table>
-    <p style="font-size: 0.85rem; color: #718096;">
-        {% blocktrans with mapped=prog.report_data.cids_alignment.mapped_count total=prog.report_data.cids_alignment.total_count %}{{ mapped }} of {{ total }} indicators mapped for the selected reporting lens.{% endblocktrans %}
-    </p>
-    {% endif %}
-    {% else %}
-    <div class="narrative-section">
-        <p class="placeholder">{% trans "No CIDS standards alignment data available. Import code lists and tag metrics to populate this section." %}</p>
-    </div>
-    {% endif %}
-    </details>
-    {% endif %}
-    {% endfor %}
-
     {# ===== Program Summary ===== #}
     {% if prog.report_data.achievement_summary.total_clients > 0 %}
     <div class="report-header-bar">{% trans "Program Summary" %}</div>

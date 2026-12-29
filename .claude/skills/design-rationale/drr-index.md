@@ -28,8 +28,7 @@ For any proposal, **always check the relevant foundation first**, then drill int
 | **Reports, dashboards, funder reporting, executive view, exports** | `reporting-architecture.md`, `insights-metric-distributions.md`, `funder-reporting-profiles.md`, `executive-dashboard-redesign.md`, `evaluation-microdata-export.md` |
 | **CIDS, Common Approach, indicators, taxonomy, classification** | `cids-privacy-architecture.md`, `cids-batch-classification-workflow.md`, `cids-metadata-assignment.md`, `funder-reporting-profiles.md` |
 | **Surveys, questionnaires, instruments, PHQ-9, standardised tools** | `survey-metric-unification.md`, `insights-metric-distributions.md` |
-| **Offline, field work, mobile, ODK, data collection** | `offline-field-collection.md` |
-| **Deployment, hosting, VPS, Docker, OVHcloud, infrastructure** | `ovhcloud-deployment.md`, `self-hosted-llm-infrastructure.md` |
+| **Offline, field work, mobile, ODK, data collection** | `offline-field-collection.md` | No longer in effect | **Deployment, hosting, VPS, Docker, OVHcloud, infrastructure** | `ovhcloud-deployment.md`, `self-hosted-llm-infrastructure.md` |
 | **Bilingual, French, translation, Official Languages Act** | `foundation-collaborative-practice.md`, `bilingual-requirements.md` |
 | **Accessibility, WCAG, a11y, screen reader, keyboard navigation** | `foundation-collaborative-practice.md` |
 | **EGAP, Black data governance, Black communities, anti-Black racism** | `foundation-data-sovereignty.md`, `multi-tenancy.md` |
@@ -71,9 +70,9 @@ For any proposal, **always check the relevant foundation first**, then drill int
 | `access-tiers.md` | Decided | Three permission tiers, PERM-P5/P6/P8, demographic visibility |
 | `ai-feature-toggles.md` | Decided | Two-tier AI split (tools-only vs. participant data) |
 | `bilingual-requirements.md` | Decided | EN/FR translation, legal obligations, tooling |
-| `cids-batch-classification-workflow.md` | Draft | Admin-facing batch AI classification for reporting taxonomies |
-| `cids-metadata-assignment.md` | Draft | When metadata gets assigned (creation vs. deferred) |
-| `cids-privacy-architecture.md` | Decided | Three-layer compliance (metadata / aggregate / exemplar) |
+| `cids-batch-classification-workflow.md` | No longer in effect | Admin-facing batch AI classification for reporting taxonomies |
+| `cids-metadata-assignment.md` | No longer in effect | When metadata gets assigned (creation vs. deferred) |
+| `cids-privacy-architecture.md` | No longer in effect | Three-layer compliance (metadata / aggregate / exemplar) |
 | `circles-family-entity.md` | Decided | Family/network entity, 6+ anti-patterns |
 | `data-access-residency-policy.md` | Decided | Canadian residency by data access level |
 | `document-integration.md` | Decided | SharePoint + Google Drive integration |
@@ -85,7 +84,7 @@ For any proposal, **always check the relevant foundation first**, then drill int
 | `insights-metric-distributions.md` | Decided | Outcome Insights page, metric aggregation |
 | `multi-tenancy.md` | Decided | Schema-per-tenant via django-tenants |
 | `no-live-api-individual-data.md` | Decided | No live API for PII — export-only model |
-| `offline-field-collection.md` | Decided | ODK Central for offline field collection |
+| `offline-field-collection.md` | No longer in effect | ODK Central for offline field collection |
 | `ovhcloud-deployment.md` | Decided | OVHcloud VPS architecture, self-healing |
 | `phipa-consent-enforcement.md` | Decided | Cross-program clinical note consent filtering |
 | `reporting-architecture.md` | Decided | Template-driven vs. ad-hoc reporting |

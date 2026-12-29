@@ -5623,7 +5623,7 @@ form:has([name="interaction_type"]:is([value="session"], [value="home_visit"], [
     }
 }
 
-/* ---- CIDS / classification inline utilities ---- */
+/* ---- Small layout utilities ---- */
 .inline-form {
     display: inline;
 }

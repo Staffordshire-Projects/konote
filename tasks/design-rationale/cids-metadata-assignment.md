@@ -1,5 +1,7 @@
 # CIDS Metadata Assignment Timing — Design Rationale Record
 
+> **No longer in effect.** The sector-standard features were removed from KoNote in December 2026. This record is kept in case they return as a separate add-on.
+
 Task ID: CIDS-META1
 Date: 2026-03-07
 Status: Draft

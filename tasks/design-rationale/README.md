@@ -39,7 +39,7 @@ Use `/design-rationale` in Claude Code to check a proposal against all DRRs.
 | [individual-data-rights](individual-data-rights.md) | Draft | PIPEDA/PHIPA correction, access, erasure, append-only consent |
 | [phipa-consent-enforcement](phipa-consent-enforcement.md) | Decided | Cross-program clinical note consent filtering |
 | [no-live-api-individual-data](no-live-api-individual-data.md) | Decided | Export-only model; no live API for PII |
-| [cids-privacy-architecture](cids-privacy-architecture.md) | Decided | Three-layer compliance for CIDS reporting |
+| [cids-privacy-architecture](cids-privacy-architecture.md) | No longer in effect | Three-layer compliance for CIDS reporting |
 | [data-access-residency-policy](data-access-residency-policy.md) | Decided | Canadian residency by data access level |
 | [evaluation-microdata-export](evaluation-microdata-export.md) | Decided | De-identified microdata for external evaluators; k-anonymity |
 
@@ -68,7 +68,7 @@ Use `/design-rationale` in Claude Code to check a proposal against all DRRs.
 | [survey-metric-unification](survey-metric-unification.md) | Decided | Surveys and metrics as one construct |
 | [circles-family-entity](circles-family-entity.md) | Decided | Family/network entity |
 | [fhir-informed-modelling](fhir-informed-modelling.md) | Decided | FHIR concepts without FHIR compliance |
-| [cids-metadata-assignment](cids-metadata-assignment.md) | Draft | When metadata gets assigned |
+| [cids-metadata-assignment](cids-metadata-assignment.md) | No longer in effect | When metadata gets assigned |
 
 ### Evaluation and Reporting
 
@@ -78,7 +78,7 @@ Use `/design-rationale` in Claude Code to check a proposal against all DRRs.
 | [insights-metric-distributions](insights-metric-distributions.md) | Decided | Outcome Insights page; service-framing language |
 | [funder-reporting-profiles](funder-reporting-profiles.md) | Parking Lot | Template-based funder reporting |
 | [executive-dashboard-redesign](executive-dashboard-redesign.md) | Approved | Dashboard UX with accessibility focus |
-| [cids-batch-classification-workflow](cids-batch-classification-workflow.md) | Draft | Batch AI classification for taxonomies |
+| [cids-batch-classification-workflow](cids-batch-classification-workflow.md) | No longer in effect | Batch AI classification for taxonomies |
 
 ### Collaborative Practice (UX and Inclusion)
 
@@ -97,7 +97,7 @@ Use `/design-rationale` in Claude Code to check a proposal against all DRRs.
 | [self-hosted-llm-infrastructure](self-hosted-llm-infrastructure.md) | Decided | Shared Ollama VPS; tenant isolation |
 | [tech-stack-constraints](tech-stack-constraints.md) | Draft | No JS framework; dep ceiling; Alpine |
 | [document-integration](document-integration.md) | Decided | SharePoint + Google Drive |
-| [offline-field-collection](offline-field-collection.md) | Decided | ODK Central |
+| [offline-field-collection](offline-field-collection.md) | No longer in effect | ODK Central |
 
 ---
 

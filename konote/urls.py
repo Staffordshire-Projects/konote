@@ -48,7 +48,6 @@ urlpatterns = [
     # Common URL redirects for better UX
     path("dashboard/", RedirectView.as_view(url="/participants/executive/", permanent=False), name="dashboard_redirect"),
     path("teams/", RedirectView.as_view(url="/groups/", permanent=False), name="teams_redirect"),
-    path("consortia/", include("apps.consortia.urls")),
     path("groups/", include("apps.groups.urls")),
     path("circles/", include("apps.circles.urls")),
     path("surveys/", include("apps.surveys.urls")),
@@ -70,7 +69,6 @@ urlpatterns = [
 
     # ── /admin/ routes (Admin only) ──
     path("admin/settings/", include("apps.admin_settings.urls")),
-    path("admin/field-collection/", include("apps.field_collection.urls")),
     # Redirect /settings/ to /admin/settings/ for convenience
     path("settings/", login_required(RedirectView.as_view(url="/admin/settings/", permanent=False))),
 

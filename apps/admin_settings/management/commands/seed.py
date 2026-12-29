@@ -175,8 +175,6 @@ class Command(BaseCommand):
                     "evidence_type": m.get("evidence_type", ""),
                     "measure_basis": m.get("measure_basis", ""),
                     "derivation_method": m.get("derivation_method", ""),
-                    "iris_metric_code": m.get("iris_metric_code", ""),
-                    "sdg_goals": m.get("sdg_goals", []),
                 },
             )
             if was_created:
@@ -215,14 +213,11 @@ class Command(BaseCommand):
                     obj.assessment_at_discharge = True
                     changed = True
                 # Backfill FHIR metadata fields
-                for fhir_field in ("evidence_type", "measure_basis", "derivation_method", "iris_metric_code"):
+                for fhir_field in ("evidence_type", "measure_basis", "derivation_method"):
                     new_val = m.get(fhir_field, "")
                     if new_val and not getattr(obj, fhir_field):
                         setattr(obj, fhir_field, new_val)
                         changed = True
-                if m.get("sdg_goals") and not obj.sdg_goals:
-                    obj.sdg_goals = m["sdg_goals"]
-                    changed = True
                 if changed:
                     obj.save()
                     updated_fr += 1

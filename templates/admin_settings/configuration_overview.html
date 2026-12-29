@@ -294,17 +294,6 @@
                 <td class="config-edit"><a href="{% url 'admin_settings:messaging_settings' %}">{% trans "Edit" %}</a></td>
             </tr>
             <tr>
-                <th>{% trans "ODK Central (Field Collection)" %}</th>
-                <td>
-                    {% if odk_configured %}
-                        <span class="config-badge config-badge-on">{% trans "Configured" %}</span>
-                    {% else %}
-                        <span class="config-badge config-badge-off">{% trans "Not configured" %}</span>
-                    {% endif %}
-                </td>
-                <td class="config-edit"><a href="{% url 'admin_settings:features' %}">{% trans "Edit" %}</a></td>
-            </tr>
-            <tr>
                 <th>{% trans "Staff Messaging" %}</th>
                 <td>
                     {% if staff_messaging %}

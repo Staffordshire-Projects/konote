@@ -326,63 +326,6 @@
 {% endif %}
 </details>
 
-{% elif section.section_type == "standards_alignment" %}
-{# Standards alignment: collapsible #}
-<details id="section-{{ forloop.counter }}">
-<summary class="report-header-bar">{{ section.title }}</summary>
-{% if report_data.cids_alignment %}
-<p style="font-size: 0.85rem; color: #718096; margin-bottom: 0.8rem;">
-    {% blocktrans with version=report_data.cids_alignment.cids_version %}Aligned with Common Impact Data Standard (CIDS) v{{ version }}.{% endblocktrans %}
-</p>
-<p><strong>{% trans "Reporting Lens:" %}</strong> {{ report_data.cids_alignment.taxonomy_lens_label }}</p>
-{% if report_data.cids_alignment.program_cids.sector_code %}
-<p><strong>{% trans "Sector:" %}</strong> {{ report_data.cids_alignment.program_cids.sector_code }}</p>
-{% endif %}
-{% if report_data.cids_alignment.program_cids.funder_code %}
-<p><strong>{% trans "Funder Program Code:" %}</strong> {{ report_data.cids_alignment.program_cids.funder_code }}</p>
-{% endif %}
-{% if report_data.cids_alignment.metrics %}
-<table class="metrics-table">
-    <thead>
-        <tr>
-            <th scope="col">{% trans "Indicator" %}</th>
-            <th scope="col">{% trans "Selected Code" %}</th>
-            <th scope="col">{% trans "Selected Label" %}</th>
-            <th scope="col">{% trans "Code List" %}</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for m in report_data.cids_alignment.metrics %}
-        {% if m.selected_code %}
-        <tr>
-            <td>{{ m.name }}</td>
-            <td>{{ m.selected_code|default:"—" }}</td>
-            <td>{{ m.selected_label|default:"—" }}</td>
-            <td>{{ m.selected_list_name|default:"—" }}</td>
-        </tr>
-        {% endif %}
-        {% endfor %}
-    </tbody>
-</table>
-<p style="font-size: 0.85rem; color: #718096;">
-    {% blocktrans with mapped=report_data.cids_alignment.mapped_count total=report_data.cids_alignment.total_count %}{{ mapped }} of {{ total }} indicators mapped for the selected reporting lens.{% endblocktrans %}
-</p>
-{% endif %}
-{% if report_data.cids_alignment.lens_summary %}
-<h4 style="margin-top: 0.8rem;">{{ report_data.cids_alignment.taxonomy_lens_label }} {% trans "Summary" %}</h4>
-<ul>
-    {% for label, count in report_data.cids_alignment.lens_summary.items %}
-    <li>{{ label }}: {{ count }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-{% else %}
-<div class="narrative-section">
-    <p class="placeholder">{% trans "No CIDS standards alignment data available. Import code lists and tag metrics to populate this section." %}</p>
-</div>
-{% endif %}
-</details>
-
 {% endif %}
 {% endfor %}
 
@@ -564,53 +507,6 @@
     </div>
 </div>
 {% endif %}
-{% endif %}
-
-{# CIDS Standards Alignment appendix (legacy layout) #}
-{% if report_data.cids_alignment and report_data.cids_alignment.taxonomy_lens and report_data.cids_alignment.selected_mapped_count > 0 %}
-<details>
-<summary class="report-header-bar">{% trans "Standards Alignment" %}</summary>
-<p style="font-size: 0.85rem; color: #718096; margin-bottom: 0.8rem;">
-    {% blocktrans with version=report_data.cids_alignment.cids_version %}Aligned with Common Impact Data Standard (CIDS) v{{ version }}.{% endblocktrans %}
-</p>
-<p><strong>{% trans "Reporting Lens:" %}</strong> {{ report_data.cids_alignment.taxonomy_lens_label }}</p>
-{% if report_data.cids_alignment.program_cids.sector_code %}
-<p><strong>{% trans "Sector:" %}</strong> {{ report_data.cids_alignment.program_cids.sector_code }}</p>
-{% endif %}
-<table class="metrics-table">
-    <thead>
-        <tr>
-            <th scope="col">{% trans "Indicator" %}</th>
-            <th scope="col">{% trans "Selected Code" %}</th>
-            <th scope="col">{% trans "Selected Label" %}</th>
-            <th scope="col">{% trans "Code List" %}</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for m in report_data.cids_alignment.metrics %}
-        {% if m.selected_code %}
-        <tr>
-            <td>{{ m.name }}</td>
-            <td>{{ m.selected_code|default:"—" }}</td>
-            <td>{{ m.selected_label|default:"—" }}</td>
-            <td>{{ m.selected_list_name|default:"—" }}</td>
-        </tr>
-        {% endif %}
-        {% endfor %}
-    </tbody>
-</table>
-<p style="font-size: 0.85rem; color: #718096;">
-    {% blocktrans with mapped=report_data.cids_alignment.selected_mapped_count total=report_data.cids_alignment.total_count %}{{ mapped }} of {{ total }} indicators mapped for the selected reporting lens.{% endblocktrans %}
-</p>
-{% if report_data.cids_alignment.lens_summary %}
-<h4 style="margin-top: 0.8rem;">{{ report_data.cids_alignment.taxonomy_lens_label }} {% trans "Summary" %}</h4>
-<ul>
-    {% for label, count in report_data.cids_alignment.lens_summary.items %}
-    <li>{{ label }}: {{ count }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-</details>
 {% endif %}
 
 <div class="footer-note">

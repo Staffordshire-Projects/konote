@@ -1,6 +1,5 @@
 """Tests for the reports app — fiscal year functionality, metric export, demographics, and achievements."""
 from importlib import import_module
-import json
 import shutil
 import tempfile
 from datetime import date, datetime, timedelta
@@ -13,7 +12,6 @@ from django.utils.translation import override as translation_override
 from cryptography.fernet import Fernet
 
 from apps.auth_app.models import User
-from apps.admin_settings.models import CidsCodeList, TaxonomyMapping
 from apps.clients.models import (
     ClientFile,
     ClientProgramEnrolment,
@@ -1741,7 +1739,7 @@ class FunderReportViewTests(TestCase):
         self.program = Program.objects.create(name="Test Program", status="active")
         self.program_two = Program.objects.create(name="Second Program", status="active")
 
-    def _seed_cids_export_data(self):
+    def _seed_template_report(self):
         from apps.reports.models import Partner, ReportTemplate
 
         client_file = ClientFile.objects.create()
@@ -1756,32 +1754,15 @@ class FunderReportViewTests(TestCase):
         metric = MetricDefinition.objects.create(
             name="Housing Stability",
             definition="Housing stability scale",
-            cids_unit_description="Score",
         )
-        TaxonomyMapping.objects.create(
-            metric_definition=metric,
-            taxonomy_system="sdg",
-            taxonomy_code="11",
-            taxonomy_list_name="SDGImpacts",
-            taxonomy_label="Sustainable Cities and Communities",
-            mapping_status="approved",
-            mapping_source="manual",
-        )
-        CidsCodeList.objects.create(
-            list_name="SDGImpacts",
-            code="11",
-            label="Sustainable Cities and Communities",
-            specification_uri="https://metadata.un.org/sdg/11",
-        )
-        # Create a report template with SDG taxonomy for CIDS export tests
+        # Create a report template
         partner = Partner.objects.create(
-            name="SDG Test Partner", partner_type="funder", is_active=True,
+            name="Test Partner", partner_type="funder", is_active=True,
         )
         partner.programs.add(self.program)
         self.report_template = ReportTemplate.objects.create(
             partner=partner,
-            name="SDG Test Template",
-            taxonomy_system="sdg",
+            name="Test Template",
             created_by=self.admin,
         )
         section = PlanSection.objects.create(client_file=client_file, program=self.program)
@@ -2023,31 +2004,9 @@ class FunderReportViewTests(TestCase):
         self.assertIn("SERVICE STATISTICS", content)
         self.assertIn("AGE DEMOGRAPHICS", content)
 
-    def test_funder_report_cids_json_export_uses_selected_taxonomy(self):
-        self._seed_cids_export_data()
-        self.client.login(username="admin", password="testpass123")
-        resp = self._submit_funder_report_through_approval(
-            {
-                "program": self.program.pk,
-                "fiscal_year": "2025",
-                "format": "cids_json",
-                "report_template": self.report_template.pk,
-                "recipient": "self",
-                "recipient_reason": "Standards export",
-            },
-        )
-        self.assertEqual(resp.status_code, 200)
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client.get(f"/reports/download/{link.id}/")
-        payload = json.loads(self._get_download_content(download_resp))
-        indicator = next(node for node in payload["@graph"] if node.get("@type") == "cids:Indicator")
-        self.assertEqual(indicator["hasCode"][0]["@id"], "https://metadata.un.org/sdg/11")
-
-    def test_funder_report_csv_export_without_taxonomy(self):
-        """Reports with no taxonomy_system (blank) should export without error."""
-        self._seed_cids_export_data()
-        self.report_template.taxonomy_system = ""
-        self.report_template.save()
+    def test_funder_report_csv_export_with_template(self):
+        """A report that uses a report template exports without error."""
+        self._seed_template_report()
         self.client.login(username="admin", password="testpass123")
         resp = self._submit_funder_report_through_approval(
             {
@@ -2056,7 +2015,7 @@ class FunderReportViewTests(TestCase):
                 "format": "csv",
                 "report_template": self.report_template.pk,
                 "recipient": "self",
-                "recipient_reason": "No taxonomy export",
+                "recipient_reason": "Template export",
             },
         )
         self.assertEqual(resp.status_code, 200)
@@ -2396,66 +2355,6 @@ class GenerateReportViewTest(TestCase):
             is_active=True,
         )
 
-    def _seed_template_cids_export_data(self):
-        client_file = ClientFile.objects.create()
-        client_file.first_name = "Template"
-        client_file.last_name = "Participant"
-        client_file.save()
-        ClientProgramEnrolment.objects.create(
-            client_file=client_file,
-            program=self.program,
-            status="active",
-        )
-        metric = MetricDefinition.objects.create(
-            name="Employment Progress",
-            definition="Progress toward employment",
-            cids_unit_description="Score",
-        )
-        TaxonomyMapping.objects.create(
-            metric_definition=metric,
-            taxonomy_system="sdg",
-            taxonomy_code="8",
-            taxonomy_list_name="SDGImpacts",
-            taxonomy_label="Decent Work and Economic Growth",
-            mapping_status="approved",
-            mapping_source="manual",
-        )
-        CidsCodeList.objects.create(
-            list_name="SDGImpacts",
-            code="8",
-            label="Decent Work and Economic Growth",
-            specification_uri="https://metadata.un.org/sdg/8",
-        )
-        section = PlanSection.objects.create(client_file=client_file, program=self.program)
-        target = PlanTarget(plan_section=section, client_file=client_file)
-        target.name = "Find employment"
-        target.save()
-        PlanTargetMetric.objects.create(plan_target=target, metric_def=metric)
-        ReportMetric.objects.create(
-            report_template=self.template,
-            metric_definition=metric,
-            sort_order=1,
-        )
-        note = ProgressNote.objects.create(
-            client_file=client_file,
-            note_type="quick",
-            author=self.admin,
-            author_program=self.program,
-            status="default",
-            backdate=timezone.now(),
-        )
-        note.notes_text = "Template follow-up"
-        note.save()
-        note_target = ProgressNoteTarget.objects.create(
-            progress_note=note,
-            plan_target=target,
-        )
-        MetricValue.objects.create(
-            progress_note_target=note_target,
-            metric_def=metric,
-            value="4",
-        )
-
     def test_admin_can_access_generate_report(self):
         """Admin should access the template-driven report form."""
         self.client_http.login(username="admin", password="testpass123")
@@ -2500,35 +2399,6 @@ class GenerateReportViewTest(TestCase):
         self.assertTrue(SecureExportLink.objects.exists())
         link = SecureExportLink.objects.latest("created_at")
         self.assertFalse(link.contains_pii)
-
-    def test_post_creates_cids_json_link(self):
-        from apps.reports.forms import build_period_choices
-
-        self._seed_template_cids_export_data()
-        # Set the template's taxonomy_system so the report uses SDG
-        self.template.taxonomy_system = "sdg"
-        self.template.save()
-        self.client_http.login(username="admin", password="testpass123")
-        choices = build_period_choices(self.template)
-        period_val = choices[0][0] if choices else "2025-04-01|2025-06-30"
-        resp = self.client_http.post("/reports/generate/", {
-            "report_template": self.template.pk,
-            "period": period_val,
-            "format": "cids_json",
-            "recipient": "United Way",
-            "recipient_reason": "Quarterly standards reporting",
-        })
-        self.assertEqual(resp.status_code, 200)
-        self.assertTrue(
-            SecureExportLink.objects.exists(),
-            str(resp.context["form"].errors) if resp.context and "form" in resp.context else resp.content.decode("utf-8")[:4000],
-        )
-        link = SecureExportLink.objects.latest("created_at")
-        download_resp = self.client_http.get(f"/reports/download/{link.id}/")
-        payload = json.loads(b"".join(download_resp.streaming_content).decode("utf-8"))
-        indicator = next(node for node in payload["@graph"] if node.get("@type") == "cids:Indicator")
-        self.assertEqual(indicator["hasCode"][0]["@id"], "https://metadata.un.org/sdg/8")
-
 
 class GenerateReportCustomExportContextTest(TestCase):
     """Tests that can_custom_export context is correct per role."""

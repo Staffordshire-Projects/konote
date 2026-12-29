@@ -1,5 +1,7 @@
 # Design Rationale Record: Offline Field Collection via ODK Central
 
+> **No longer in effect.** The link to ODK Central was removed from KoNote in December 2026. This record is kept in case it returns. An offline app inside KoNote is still rejected.
+
 **Feature:** Offline mobile data collection for field staff using ODK Central
 **Status:** Design approved. Implementation waiting on Circles Lite (FAM-DESIGN1) completion.
 **Date:** 2026-02-24

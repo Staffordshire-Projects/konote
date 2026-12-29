@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An administrator can approve when the person asking is the only manager.
 
 **Everyday work**
+- When a new program has a name such as "Counselling", the form again suggests making it confidential.
 - Groups can be created and edited again.
 - The progress, working-relationship and engagement choices appear again in detailed notes, and "No change" is saved.
 - A goal in a detailed note can be opened with the keyboard.
@@ -45,6 +46,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 **Exports for outside evaluators removed**
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
+
+**Sector-standard codes, evaluation frameworks, multi-agency dashboard and offline collection removed**
+- The Common Impact Data Standard (CIDS) export, dashboard and code review, the evaluation framework editor, the multi-agency dashboard and the ODK offline collection link are gone. KoNote's funder reports do not need them, and approving a report never sends anything to another agency.
+- The metric and program forms are shorter, because the code fields are gone. The Organization Profile page keeps the name, mission and address.
+- Codes, frameworks and settings already entered stay in the database. `ODK_CENTRAL_URL` and the other `ODK_...` settings do nothing now, and scheduled `sync_odk` or `aggregate_consortium` jobs should be deleted.
 
 **AI features removed**
 - KoNote no longer has AI features: goal drafting, metric and wording suggestions, the "Ask a Question" box and report summaries. Nothing is sent to an AI service.
