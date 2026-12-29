@@ -18,7 +18,7 @@ KoNote runs on **one rented server at OVHcloud, in a data centre in Canada**. Th
 | An **OVHcloud account** | To rent the server | You (the agency) |
 | A **VPS** from OVHcloud, with **Canada** chosen as the location, running **Ubuntu** | This is where KoNote will run | You, or your helper |
 | A **web address** you own (for example, `konote.youragency.ca`) | So staff can reach KoNote | You, or whoever manages your website |
-| An **email address for alerts** | KoNote emails you if backups fail or the disk is filling up | You |
+| An **email address for alerts** | Tells you when backups stop, and once email is set up, what went wrong | You |
 | A **password manager** (such as Bitwarden or 1Password) | To keep the encryption key safe | You |
 | About **one hour** with a technical helper | To run the setup script | Your helper |
 

@@ -1,318 +1,169 @@
-"""Tests for the rotate_encryption_key management command."""
+"""Changing the encryption key, and what happens to text no key can open."""
+from io import StringIO
+from unittest.mock import patch
+
 from cryptography.fernet import Fernet
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 import konote.encryption as enc_module
+from apps.clients.models import ClientFile
+from apps.tenants.models import Agency, TenantKey
+
+OLD, NEW, OTHER = (Fernet.generate_key().decode() for _ in range(3))
+
+COMMAND = "apps.auth_app.management.commands.rotate_encryption_key"
 
 
-# Generate distinct keys for old/new rotation scenarios.
-# Keys must not start with '-' to avoid confusing argparse in call_command.
-def _safe_fernet_key():
-    while True:
-        key = Fernet.generate_key().decode()
-        if not key.startswith("-"):
-            return key
-
-
-def _hyphen_prefixed_fernet_key():
-    while True:
-        key = Fernet.generate_key().decode()
-        if key.startswith("-"):
-            return key
-
-TEST_KEY = _safe_fernet_key()
-OLD_KEY = _safe_fernet_key()
-NEW_KEY = _safe_fernet_key()
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=OLD_KEY)
-class RotateEncryptionKeySuccessTest(TestCase):
-    """Encrypt data with old key, rotate, verify it decrypts with new key."""
-
+class KeyTestCase(TestCase):
     databases = {"default", "audit"}
 
     def setUp(self):
+        self._override = None
+        self.use(OLD)
+        self.addCleanup(self.use, None)
+        self.cf = self.client_file("Ann")
+
+    def use(self, *keys):
+        if self._override:
+            self._override.disable()
+        self._override = None
+        if keys != (None,):
+            self._override = override_settings(FIELD_ENCRYPTION_KEY=",".join(keys))
+            self._override.enable()
         enc_module._fernet = None
 
-    def tearDown(self):
-        enc_module._fernet = None
+    def client_file(self, name):
+        cf = ClientFile()
+        cf.first_name, cf.last_name, cf.birth_date = name, "Example", "2001-03-05"
+        cf.save()
+        return ClientFile.objects.get(pk=cf.pk)
 
-    def test_successful_rotation(self):
-        """Data encrypted with old key is re-encrypted and readable with new key."""
-        from apps.auth_app.models import User
+    def rotate(self, **options):
+        out = StringIO()
+        with patch(f"{COMMAND}.PAUSE", 0):
+            call_command("rotate_encryption_key", stdout=out, stderr=out, **options)
+        return out.getvalue()
 
-        # Create a user whose email is encrypted with OLD_KEY.
-        user = User.objects.create_user(
-            username="rotate_test",
-            display_name="Rotate Test",
-        )
-        user.email = "rotate@example.com"
-        user.save(update_fields=["_email_encrypted"])
-
-        # Grab the ciphertext produced by OLD_KEY.
-        old_ciphertext = User.objects.get(pk=user.pk)._email_encrypted
-
-        # Run the rotation command (old -> new).
-        call_command(
-            "rotate_encryption_key",
-            old_key=OLD_KEY,
-            new_key=NEW_KEY,
-        )
-
-        # Reload from DB — the raw ciphertext should have changed.
-        user.refresh_from_db()
-        new_ciphertext = user._email_encrypted
-        # Convert memoryview to bytes for comparison if needed.
-        if isinstance(old_ciphertext, memoryview):
-            old_ciphertext = bytes(old_ciphertext)
-        if isinstance(new_ciphertext, memoryview):
-            new_ciphertext = bytes(new_ciphertext)
-        self.assertNotEqual(old_ciphertext, new_ciphertext)
-
-        # Decrypt with NEW_KEY to verify the plaintext is intact.
-        new_fernet = Fernet(NEW_KEY.encode())
-        raw = new_ciphertext
-        if isinstance(raw, memoryview):
-            raw = bytes(raw)
-        plaintext = new_fernet.decrypt(raw).decode("utf-8")
-        self.assertEqual(plaintext, "rotate@example.com")
+    def raw(self, cf):
+        return bytes(ClientFile.objects.get(pk=cf.pk)._first_name_encrypted)
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=OLD_KEY)
-class RotateEncryptionKeyDryRunTest(TestCase):
-    """Dry run mode should not modify any data."""
+class ChangeKeyTests(KeyTestCase):
+    def test_data_moves_to_the_new_key(self):
+        self.use(NEW, OLD)
+        self.assertEqual(ClientFile.objects.get(pk=self.cf.pk).first_name, "Ann")
+        self.assertIn("Everything now uses the new key", self.rotate())
+        self.use(NEW)
+        self.assertEqual(ClientFile.objects.get(pk=self.cf.pk).first_name, "Ann")
 
-    databases = {"default", "audit"}
+    def test_running_again_moves_nothing(self):
+        self.use(NEW, OLD)
+        self.rotate()
+        before = self.raw(self.cf)
+        self.assertIn("0 values moved", self.rotate())
+        self.assertEqual(self.raw(self.cf), before)
 
-    def setUp(self):
-        enc_module._fernet = None
+    def test_record_saved_from_an_older_copy_is_moved_too(self):
+        """A page that read a record before the move saves it after."""
+        self.use(NEW, OLD)
+        old_copy = ClientFile.objects.get(pk=self.cf.pk)
+        with patch(f"{COMMAND}.time.sleep") as pause:
+            pause.side_effect = lambda _s: old_copy.save() if pause.call_count == 1 else None
+            self.rotate()
+        self.use(NEW)
+        self.assertEqual(ClientFile.objects.get(pk=self.cf.pk).first_name, "Ann")
 
-    def tearDown(self):
-        enc_module._fernet = None
+    def test_system_checks_accept_two_keys(self):
+        from apps.audit.checks import check_encryption_key
 
-    def test_dry_run_does_not_change_data(self):
-        """With --dry-run, encrypted data stays unchanged."""
-        from apps.auth_app.models import User
+        self.use(NEW, OLD)
+        self.assertEqual(check_encryption_key(None), [])
+        self.use(NEW, "not-a-key")
+        self.assertEqual(len(check_encryption_key(None)), 1)
 
-        user = User.objects.create_user(
-            username="dryrun_test",
-            display_name="Dry Run",
-        )
-        user.email = "dryrun@example.com"
-        user.save(update_fields=["_email_encrypted"])
+    def test_more_rows_than_one_batch(self):
+        for number in range(105):
+            self.client_file(f"Person {number}")
+        self.use(NEW, OLD)
+        self.rotate()
+        self.use(NEW)
+        self.assertFalse(ClientFile.objects.filter(pk__gt=0).count() - 106)
+        self.assertNotIn("[DECRYPTION ERROR]", {c.first_name for c in ClientFile.objects.all()})
 
-        # Record the original ciphertext.
-        original = User.objects.get(pk=user.pk)._email_encrypted
-        if isinstance(original, memoryview):
-            original = bytes(original)
+    def test_dry_run_changes_nothing(self):
+        before = self.raw(self.cf)
+        self.use(NEW, OLD)
+        self.assertIn("Nothing was saved", self.rotate(dry_run=True))
+        self.assertEqual(self.raw(self.cf), before)
 
-        # Run with --dry-run.
-        call_command(
-            "rotate_encryption_key",
-            old_key=OLD_KEY,
-            new_key=NEW_KEY,
-            dry_run=True,
-        )
+    def test_refuses_unless_both_keys_are_in_use(self):
+        for keys in ((OLD,), (OLD, OLD), (NEW, "not-a-key")):
+            with self.subTest(keys=len(keys)):
+                self.use(*keys)
+                with self.assertRaises(CommandError):
+                    self.rotate()
 
-        # Ciphertext should be unchanged.
-        after = User.objects.get(pk=user.pk)._email_encrypted
-        if isinstance(after, memoryview):
-            after = bytes(after)
-        self.assertEqual(original, after)
+    def test_value_no_key_opens_is_reported_and_kept(self):
+        lost = self.client_file("Lost")
+        ciphertext = Fernet(OTHER.encode()).encrypt(b"Lost")
+        ClientFile.objects.filter(pk=lost.pk).update(_first_name_encrypted=ciphertext)
+        self.use(NEW, OLD)
+        with self.assertRaisesMessage(CommandError, "1 values listed above cannot be opened"):
+            self.rotate()
+        self.assertEqual(self.raw(lost), ciphertext)
+        self.use(NEW)
+        self.assertEqual(ClientFile.objects.get(pk=self.cf.pk).first_name, "Ann")
 
-        # Verify it still decrypts with the old key (nothing changed).
-        enc_module._fernet = None
-        self.assertEqual(
-            enc_module.decrypt_field(after),
-            "dryrun@example.com",
-        )
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class RotateEncryptionKeySameKeyTest(TestCase):
-    """Passing identical old and new keys should raise CommandError."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_same_key_raises_error(self):
-        same_key = Fernet.generate_key().decode()
-        with self.assertRaises(CommandError) as ctx:
-            call_command(
-                "rotate_encryption_key",
-                old_key=same_key,
-                new_key=same_key,
-            )
-        self.assertIn("same", str(ctx.exception).lower())
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class RotateEncryptionKeyInvalidKeyTest(TestCase):
-    """Passing an invalid Fernet key string should raise CommandError."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_invalid_old_key_raises_error(self):
-        valid_key = _hyphen_prefixed_fernet_key()
-        with self.assertRaises(CommandError) as ctx:
-            call_command(
-                "rotate_encryption_key",
-                old_key="not-a-valid-fernet-key",
-                new_key=valid_key,
-            )
-        self.assertIn("invalid", str(ctx.exception).lower())
-
-    def test_invalid_new_key_raises_error(self):
-        valid_key = Fernet.generate_key().decode()
-        with self.assertRaises(CommandError) as ctx:
-            # Use --flag=value syntax so argparse never confuses a base64 key
-            # that starts with '-' for a flag name.
-            call_command(
-                "rotate_encryption_key",
-                f"--old-key={valid_key}",
-                "--new-key=also-not-valid!!!",
-            )
-        self.assertIn("invalid", str(ctx.exception).lower())
+    def test_agency_keys_on_a_shared_server_are_included(self):
+        agency = Agency(name="A", schema_name="agency_a", short_code="a")
+        agency.auto_create_schema = False
+        agency.save()
+        key = TenantKey.objects.create(
+            tenant=agency, encrypted_key=Fernet(OLD.encode()).encrypt(OTHER.encode()))
+        self.use(NEW, OLD)
+        self.rotate()
+        key.refresh_from_db()
+        self.assertEqual(Fernet(NEW.encode()).decrypt(bytes(key.encrypted_key)), OTHER.encode())
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=OLD_KEY)
-class RotateEncryptionKeyEmptyFieldsTest(TestCase):
-    """Empty/null encrypted fields are skipped gracefully."""
+class UnreadableTextTests(KeyTestCase):
+    def test_saving_a_form_keeps_text_that_cannot_be_read(self):
+        before = ClientFile.objects.get(pk=self.cf.pk)
+        self.use(NEW)
+        cf = ClientFile.objects.get(pk=self.cf.pk)
+        cf.first_name, cf.birth_date = cf.first_name, None  # what the edit form sends back
+        cf.last_name = "Newname"
+        cf.save()
+        self.assertEqual(ClientFile.objects.get(pk=cf.pk).last_name, "Newname")
+        self.use(OLD, NEW)
+        cf = ClientFile.objects.get(pk=cf.pk)
+        self.assertEqual((cf.first_name, cf.birth_date), ("Ann", before.birth_date))
 
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_empty_email_skipped(self):
-        """A user with no email (empty bytes) should not cause an error."""
-        from apps.auth_app.models import User
-
-        # Create a user without setting an email — _email_encrypted stays b"".
-        user = User.objects.create_user(
-            username="no_email",
-            display_name="No Email",
-        )
-
-        # Rotation should complete without error.
-        call_command(
-            "rotate_encryption_key",
-            old_key=OLD_KEY,
-            new_key=NEW_KEY,
-        )
-
-        # The empty field should still be empty after rotation.
-        user.refresh_from_db()
-        raw = user._email_encrypted
-        if isinstance(raw, memoryview):
-            raw = bytes(raw)
-        self.assertIn(raw, (b"", None))
-
-    def test_mix_of_empty_and_populated_fields(self):
-        """Users with and without email are both handled correctly."""
-        from apps.auth_app.models import User
-
-        # User with email.
-        user_with = User.objects.create_user(
-            username="has_email",
-            display_name="Has Email",
-        )
-        user_with.email = "present@example.com"
-        user_with.save(update_fields=["_email_encrypted"])
-
-        # User without email.
-        User.objects.create_user(
-            username="no_email_mix",
-            display_name="No Email Mix",
-        )
-
-        # Rotation should succeed for both.
-        call_command(
-            "rotate_encryption_key",
-            old_key=OLD_KEY,
-            new_key=NEW_KEY,
-        )
-
-        # Verify the populated one was re-encrypted correctly.
-        user_with.refresh_from_db()
-        raw = user_with._email_encrypted
-        if isinstance(raw, memoryview):
-            raw = bytes(raw)
-        new_fernet = Fernet(NEW_KEY.encode())
-        plaintext = new_fernet.decrypt(raw).decode("utf-8")
-        self.assertEqual(plaintext, "present@example.com")
+    def test_readable_text_can_still_be_cleared(self):
+        self.cf.first_name = ""
+        self.cf.save()
+        self.assertEqual(self.raw(self.cf), b"")
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=OLD_KEY)
-class RotateEncryptionKeyInvalidTokenTest(TestCase):
-    """If a field can't be decrypted with the old key, report error but continue."""
+class StartupCheckTests(KeyTestCase):
+    def check(self):
+        out = StringIO()
+        call_command("check_encrypted_data", stdout=out, stderr=out)
+        return out.getvalue()
 
-    databases = {"default", "audit"}
+    def test_right_key(self):
+        self.assertIn("OK", self.check())
 
-    def setUp(self):
-        enc_module._fernet = None
+    def test_wrong_key_stops_the_start(self):
+        self.use(OTHER)
+        with self.assertRaisesMessage(CommandError, "is not the key"):
+            self.check()
 
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_invalid_token_reports_error_and_continues(self):
-        """A field encrypted with a different key reports an error but doesn't crash."""
-        from apps.auth_app.models import User
-
-        # Create two users: one with valid data, one with garbage ciphertext.
-        good_user = User.objects.create_user(
-            username="good_user",
-            display_name="Good User",
-        )
-        good_user.email = "good@example.com"
-        good_user.save(update_fields=["_email_encrypted"])
-
-        bad_user = User.objects.create_user(
-            username="bad_user",
-            display_name="Bad User",
-        )
-        # Write ciphertext encrypted with a completely different key.
-        rogue_key = Fernet.generate_key()
-        rogue_fernet = Fernet(rogue_key)
-        bad_ciphertext = rogue_fernet.encrypt(b"rogue data")
-        bad_user._email_encrypted = bad_ciphertext
-        bad_user.save(update_fields=["_email_encrypted"])
-
-        # Rotation should complete (not raise) even though one record is bad.
-        call_command(
-            "rotate_encryption_key",
-            old_key=OLD_KEY,
-            new_key=NEW_KEY,
-        )
-
-        # The good user's data should be re-encrypted correctly.
-        good_user.refresh_from_db()
-        raw = good_user._email_encrypted
-        if isinstance(raw, memoryview):
-            raw = bytes(raw)
-        new_fernet = Fernet(NEW_KEY.encode())
-        plaintext = new_fernet.decrypt(raw).decode("utf-8")
-        self.assertEqual(plaintext, "good@example.com")
-
-        # The bad user's ciphertext should be unchanged (not re-encrypted).
-        bad_user.refresh_from_db()
-        bad_raw = bad_user._email_encrypted
-        if isinstance(bad_raw, memoryview):
-            bad_raw = bytes(bad_raw)
-        self.assertEqual(bad_raw, bad_ciphertext)
+    def test_a_few_unreadable_values_do_not(self):
+        for number in range(4):
+            self.client_file(f"Person {number}")
+        ClientFile.objects.filter(pk=self.cf.pk).update(
+            _first_name_encrypted=Fernet(OTHER.encode()).encrypt(b"x"))
+        self.assertIn("WARNING: 1 of", self.check())

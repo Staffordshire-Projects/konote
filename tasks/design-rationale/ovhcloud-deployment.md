@@ -237,10 +237,12 @@ The ops container connects directly to `db:5432` and `audit_db:5432` over the Do
 
 On-VPS backups protect against application failures but not hardware failures. Off-site copies are essential.
 
-**Options (in order of preference for data sovereignty):**
-1. **Second OVHcloud VPS** — separate VPS in same or different OVHcloud region. `rsync` or `rclone` nightly. ~$11 CAD/mo.
-2. **OVHcloud Object Storage** — S3-compatible, Beauharnois region. `rclone` nightly. Pay-per-GB (~$0.01/GB/mo).
-3. **Encrypted local copy** — download to KoNote team workstation via automated script. $0.
+**Decision (2026-12-28):** OVHcloud Object Storage in Canada, preferably in the other Canadian location. Set up with `scripts/setup-offsite-backup.sh`.
+
+- Copies are locked with a public key (age) before they leave. The key that opens them is shown once and never stored on the server, so someone who takes over the server cannot read older copies.
+- The server's storage login can only add files. Versioning keeps earlier copies if one is overwritten. The container's own lifecycle rules delete old copies.
+- The encryption key is not included in the copies. Recovery needs both keys, kept by the agency.
+- The outside alarm (`HEALTHCHECK_PING_URL`) is pinged only when the backup and the off-server copy both worked. The installer asks for it.
 
 **Anti-pattern: Do not use Azure Blob Storage or AWS S3 for backups.** This would reintroduce US CLOUD Act exposure on the full database dump, defeating the purpose of OVHcloud hosting.
 

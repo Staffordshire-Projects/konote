@@ -1,6 +1,8 @@
 """Text typed about people is encrypted in the database and still easy to use."""
 import importlib
 import pickle
+from io import StringIO
+from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 from django.apps import apps as django_apps
@@ -67,7 +69,9 @@ class EncryptedFieldTests(TestCase):
         use_key(self, OTHER)
         self.cf.refresh_from_db()
         self.assertEqual(self.cf.status_reason, "[DECRYPTION ERROR]")
-        self.cf.save()
+        for submitted in ("[DECRYPTION ERROR]", ""):  # what a form sends back
+            self.cf.status_reason = submitted
+            self.cf.save()
         self.assertEqual(self._stored(), before)
         self.assertEqual(pickle.loads(pickle.dumps(self.cf.status_reason)).ciphertext, before)
 
@@ -85,15 +89,17 @@ class EncryptedFieldTests(TestCase):
                 self.assertEqual(answer.get_value(), "Drinking")
 
     def test_key_change_covers_these_fields(self):
-        call_command("rotate_encryption_key", f"--old-key={KEY}", f"--new-key={OTHER}", verbosity=0)
+        use_key(self, f"{OTHER},{KEY}")
+        with patch("apps.auth_app.management.commands.rotate_encryption_key.PAUSE", 0):
+            call_command("rotate_encryption_key", stdout=StringIO())
         use_key(self, OTHER)
         self.cf.refresh_from_db()
         self.assertEqual(self.cf.status_reason, SECRET)
 
     def test_key_change_finds_every_encrypted_column(self):
-        from apps.auth_app.management.commands.rotate_encryption_key import _get_encrypted_models
+        from konote.fields import encrypted_fields
 
-        found = {(m, n) for m, names in _get_encrypted_models() for n in names}
+        found = {(m, n) for m, names in encrypted_fields() for n in names}
         expected = {
             (m, f.name) for m in django_apps.get_models() for f in m._meta.concrete_fields
             if m._meta.managed and not m._meta.proxy and (
@@ -101,9 +107,7 @@ class EncryptedFieldTests(TestCase):
                 or (isinstance(f, models.BinaryField) and "encrypted" in f.name)
             )
         }
-        self.assertEqual(expected - found, {
-            pair for pair in expected - found if pair[0]._meta.label == "tenants.TenantKey"
-        })
+        self.assertEqual(expected - found, set())
 
 
 class CopyStepTests(TestCase):

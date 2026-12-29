@@ -212,25 +212,7 @@ LIMIT 20;
 - Dates of birth
 - Sensitive custom fields
 
-**Rotating the key:**
-
-```bash
-# 1. Generate new key
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-
-# 2. Rotate (re-encrypts all data)
-python manage.py rotate_encryption_key --old-key="OLD" --new-key="NEW"
-
-# 3. Update .env with new key
-# 4. Restart application
-# 5. Verify it works
-# 6. Securely delete old key
-```
-
-**Rotation schedule:**
-- Every 90 days (baseline)
-- When staff with key access leave (immediately)
-- After suspected security incident (immediately)
+**Changing the key:** Do this when someone who had the key leaves, or if it may have been seen by the wrong person. There is no need to do it on a schedule. See [Rotating the Encryption Key](../security-operations.md#rotating-the-encryption-key). Follow the steps in that order: list both keys, restart, move the data, and only then remove the old key.
 
 ---
 

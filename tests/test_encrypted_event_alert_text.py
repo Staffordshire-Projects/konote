@@ -11,6 +11,9 @@ Covers:
 import importlib
 from types import SimpleNamespace
 
+from io import StringIO
+from unittest.mock import patch
+
 from cryptography.fernet import Fernet
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -224,11 +227,9 @@ class RotationRegistryTest(TestCase):
 
     def test_registry_includes_all_encrypted_fields(self):
         from django.apps import apps
-        from apps.auth_app.management.commands.rotate_encryption_key import (
-            _get_encrypted_models,
-        )
+        from konote.fields import encrypted_fields
 
-        registry = {m._meta.label: set(f) for m, f in _get_encrypted_models()}
+        registry = {m._meta.label: set(f) for m, f in encrypted_fields()}
         for model in apps.get_models():
             if model._meta.proxy or not model._meta.managed:
                 continue
@@ -269,10 +270,10 @@ class RotateAlertTextTest(TestCase):
                 client_file=client_file, title=SECRET_TITLE, start_timestamp=timezone.now(),
             )
 
-        call_command(
-            "rotate_encryption_key", f"--old-key={OLD_KEY}", f"--new-key={NEW_KEY}",
-            stdout=open("/dev/null", "w"), stderr=open("/dev/null", "w"),
-        )
+        with override_settings(FIELD_ENCRYPTION_KEY=f"{NEW_KEY},{OLD_KEY}"):
+            enc_module._fernet = None
+            with patch("apps.auth_app.management.commands.rotate_encryption_key.PAUSE", 0):
+                call_command("rotate_encryption_key", stdout=StringIO())
 
         with override_settings(FIELD_ENCRYPTION_KEY=NEW_KEY):
             enc_module._fernet = None

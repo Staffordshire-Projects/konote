@@ -1,247 +1,148 @@
-"""
-Rotate the Fernet encryption key used for PII fields.
+"""Move all encrypted data to a new encryption key.
 
-This command re-encrypts all encrypted data in the database from an old key
-to a new key. Use this when you need to rotate your FIELD_ENCRYPTION_KEY.
+Staff can keep working. The old key stays in use until everything has moved:
 
-Full rotation process:
-    1. Generate a new Fernet key:
+    1. Make a new key and save it in your password manager:
        python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
-    2. Run this command with both keys (dry run first to verify):
-       python manage.py rotate_encryption_key --old-key <OLD_KEY> --new-key <NEW_KEY> --dry-run
-       python manage.py rotate_encryption_key --old-key <OLD_KEY> --new-key <NEW_KEY>
+    2. In .env, put the new key in front of the old one, then restart:
+       FIELD_ENCRYPTION_KEY=NEW_KEY,OLD_KEY
 
-    3. Update the FIELD_ENCRYPTION_KEY environment variable to the new key.
+    3. Run this command. It can be stopped and run again.
+       python manage.py rotate_encryption_key
 
-    4. Restart the application so it picks up the new key.
-
-Models and fields affected:
-    Every EncryptedTextField or EncryptedCharField, and every BinaryField whose
-    name ends in ``_encrypted``, is found automatically and re-encrypted.
-    This includes client names, progress notes, plan targets, events, alerts,
-    portal messages, survey answers and more.
+    4. When it says that everything uses the new key, remove the old key from
+       .env and restart. Keep the old key safe for as long as you keep backups
+       made with it.
 """
+import time
+from contextlib import nullcontext
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 
-from konote.fields import EncryptedFieldMixin, raw_encrypted_values
+from konote.fields import encrypted_fields, raw_encrypted_values
 
-
-KEY_OPTION_FLAGS = {"--old-key", "--new-key"}
-KNOWN_OPTION_FLAGS = KEY_OPTION_FLAGS | {"--dry-run"}
-
-
-# Registry of (model_class, [encrypted_field_names])
-def _get_encrypted_models():
-    """Find every model field that holds Fernet-encrypted data.
-
-    These are the fields in ``konote.fields`` and any BinaryField whose name
-    ends in ``_encrypted``, written with ``konote.encryption.encrypt_field``.
-    Discovering them automatically means a newly encrypted field can never
-    be left behind on the old key (which would make it unreadable).
-    """
-    from django.apps import apps
-    from django.db import models as db_models
-
-    found = []
-    for model in apps.get_models():
-        opts = model._meta
-        if opts.proxy or not opts.managed:
-            continue
-        field_names = [
-            f.name for f in opts.concrete_fields
-            if isinstance(f, EncryptedFieldMixin)
-            or (isinstance(f, db_models.BinaryField) and f.name.endswith("_encrypted"))
-        ]
-        if field_names:
-            found.append((model, field_names))
-    return found
+BATCH = 100
+PAUSE = 5  # seconds between passes
 
 
-def _validate_fernet_key(key_str, label):
-    """Validate that a string is a valid Fernet key. Raises CommandError if not."""
-    try:
-        Fernet(key_str.encode() if isinstance(key_str, str) else key_str)
-    except Exception as exc:
-        raise CommandError(f"Invalid {label}: {exc}")
+def _schemas_using_main_key():
+    """Agencies on a shared server that have no key of their own."""
+    if not hasattr(connection, "set_schema"):
+        return []
+    from apps.tenants.models import Agency
 
-
-def _re_encrypt_bytes(raw_bytes, old_fernet, new_fernet):
-    """Decrypt with old key and re-encrypt with new key. Returns new ciphertext bytes."""
-    if isinstance(raw_bytes, memoryview):
-        raw_bytes = bytes(raw_bytes)
-    plaintext = old_fernet.decrypt(raw_bytes)
-    return new_fernet.encrypt(plaintext)
-
-
-def _normalise_key_option_args(args):
-    """Convert key args to --flag=value form when the value starts with '-'.
-
-    Django's ``call_command()`` replays required keyword options through
-    argparse as separate tokens. Valid Fernet keys can begin with ``-``, which
-    makes argparse think the value is another option. Rewriting only the key
-    flags to ``--flag=value`` removes that ambiguity while preserving meaning.
-    """
-    if not args:
-        return args
-
-    normalised = []
-    index = 0
-    while index < len(args):
-        token = args[index]
-        if (
-            token in KEY_OPTION_FLAGS
-            and index + 1 < len(args)
-            and args[index + 1].startswith("-")
-            and args[index + 1] not in KNOWN_OPTION_FLAGS
-        ):
-            normalised.append(f"{token}={args[index + 1]}")
-            index += 2
-            continue
-
-        normalised.append(token)
-        index += 1
-
-    return normalised
+    return [
+        name for name in Agency.objects.filter(encryption_key__isnull=True)
+        .values_list("schema_name", flat=True)
+        if name != "public" and name in connection.introspection.schema_names()
+    ]
 
 
 class Command(BaseCommand):
-    help = "Re-encrypt all PII fields from an old Fernet key to a new one."
-
-    def create_parser(self, prog_name, subcommand, **kwargs):
-        parser = super().create_parser(prog_name, subcommand, **kwargs)
-        original_parse_args = parser.parse_args
-
-        def parse_args(args=None, namespace=None):
-            return original_parse_args(
-                _normalise_key_option_args(args),
-                namespace,
-            )
-
-        parser.parse_args = parse_args
-        return parser
+    help = "Re-encrypt everything with the first key in FIELD_ENCRYPTION_KEY."
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--old-key", required=True,
-            help="The current (old) Fernet key.",
-        )
-        parser.add_argument(
-            "--new-key", required=True,
-            help="The new Fernet key to rotate to.",
-        )
-        parser.add_argument(
             "--dry-run", action="store_true",
-            help="Count records that would be re-encrypted without saving.",
+            help="Count what would be re-encrypted without saving.",
         )
 
     def handle(self, *args, **options):
-        old_key = options["old_key"]
-        new_key = options["new_key"]
-        dry_run = options["dry_run"]
+        keys = [k.strip() for k in (settings.FIELD_ENCRYPTION_KEY or "").split(",") if k.strip()]
+        try:
+            fernets = [Fernet(k.encode()) for k in keys]
+        except ValueError as exc:
+            raise CommandError(f"FIELD_ENCRYPTION_KEY has an invalid key: {exc}")
+        if len(set(keys)) < 2:
+            raise CommandError(
+                "FIELD_ENCRYPTION_KEY must list the new key, then the old one, separated "
+                "by a comma. KoNote must be restarted with that setting before this "
+                "command is run. Nothing was changed."
+            )
+        self.new, self.any_key = fernets[0], MultiFernet(fernets)
+        self.dry_run = options["dry_run"]
+        self.moved = 0
 
-        # Validate keys before touching any data.
-        _validate_fernet_key(old_key, "old key")
-        _validate_fernet_key(new_key, "new key")
+        # A page being saved during a pass may write back text it read before
+        # that pass, still under the old key. Repeat until nothing is found.
+        while self._pass() and not self.dry_run:
+            self.stdout.write("Checking again for records saved in the meantime...")
+            time.sleep(PAUSE)
+        self._report()
 
-        if old_key == new_key:
-            raise CommandError("Old key and new key are the same — nothing to rotate.")
+    def _pass(self):
+        before, self.unreadable = self.moved, 0
+        with raw_encrypted_values():
+            for schema in [None, *_schemas_using_main_key()]:
+                if schema:
+                    from django_tenants.utils import schema_context
+                with schema_context(schema) if schema else nullcontext():
+                    for model, names in encrypted_fields():
+                        self._move_model(model, names)
 
-        old_fernet = Fernet(old_key.encode())
-        new_fernet = Fernet(new_key.encode())
+        return self.moved - before
 
-        encrypted_models = _get_encrypted_models()
+    def _report(self):
+        verb = "would be moved" if self.dry_run else "moved"
+        self.stdout.write(f"{self.moved} values {verb} to the new key.")
+        if self.unreadable:
+            raise CommandError(
+                f"{self.unreadable} values listed above cannot be opened with any key in "
+                "FIELD_ENCRYPTION_KEY, and were left as they are. If you have an older "
+                "key, add it to the end of the list, restart and run this again."
+            )
+        if self.dry_run:
+            self.stdout.write("Every value can be opened. Nothing was saved.")
+        else:
+            self.stdout.write(self.style.SUCCESS(
+                "Everything now uses the new key. Remove the old key from "
+                "FIELD_ENCRYPTION_KEY and restart. Keep it safe for as long as you keep "
+                "backups made with it."
+            ))
 
-        if dry_run:
-            self.stdout.write(self.style.WARNING("=== DRY RUN — no changes will be saved ===\n"))
+    def _move_model(self, model, names):
+        manager, last, moved = model._base_manager, None, 0
+        while True:
+            # Short transactions: staff saving a record wait a moment at most,
+            # and never have their change overwritten with older text.
+            with transaction.atomic():
+                rows = manager.order_by("pk")
+                if last is not None:
+                    rows = rows.filter(pk__gt=last)
+                rows = list(rows.select_for_update(of=("self",))[:BATCH]) if not self.dry_run else list(rows[:BATCH])
+                if not rows:
+                    break
+                for row in rows:
+                    changes = {}
+                    for name in names:
+                        value = self._move_value(row, name)
+                        if value:
+                            changes[name] = value
+                    if changes and not self.dry_run:
+                        manager.filter(pk=row.pk).update(**changes)
+                    moved += len(changes)
+                last = rows[-1].pk
+        self.moved += moved
+        if moved:
+            self.stdout.write(f"  {model._meta.label}: {moved}")
 
-        with transaction.atomic(), raw_encrypted_values():
-            for model_class, field_names in encrypted_models:
-                model_label = model_class._meta.label
-                total = model_class.objects.count()
-                re_encrypted_count = 0
-                skipped_count = 0
-                error_count = 0
-
-                for obj in model_class.objects.all().iterator():
-                    fields_changed = False
-
-                    for field_name in field_names:
-                        raw = getattr(obj, field_name)
-
-                        # Handle memoryview
-                        if isinstance(raw, memoryview):
-                            raw = bytes(raw)
-
-                        # Skip empty / null fields
-                        if not raw or raw == b"":
-                            skipped_count += 1
-                            continue
-
-                        try:
-                            new_value = _re_encrypt_bytes(raw, old_fernet, new_fernet)
-                            if not dry_run:
-                                setattr(obj, field_name, new_value)
-                                fields_changed = True
-                        except InvalidToken:
-                            error_count += 1
-                            self.stderr.write(
-                                self.style.ERROR(
-                                    f"  Could not decrypt {model_label} pk={obj.pk} "
-                                    f"field={field_name} — skipping."
-                                )
-                            )
-
-                    if fields_changed and not dry_run:
-                        # Save only the encrypted columns to avoid triggering
-                        # auto_now or other side-effects on unrelated fields.
-                        obj.save(update_fields=field_names)
-                        re_encrypted_count += 1
-                    elif dry_run and not error_count:
-                        # In dry-run mode, count rows that have at least one
-                        # non-empty encrypted field.
-                        has_data = any(
-                            _has_encrypted_data(getattr(obj, fn))
-                            for fn in field_names
-                        )
-                        if has_data:
-                            re_encrypted_count += 1
-
-                # Summary for this model
-                verb = "Would re-encrypt" if dry_run else "Re-encrypted"
-                self.stdout.write(
-                    f"  {verb} {re_encrypted_count} of {total} {model_label} records."
-                )
-                if skipped_count:
-                    self.stdout.write(f"    (Skipped {skipped_count} empty fields.)")
-                if error_count:
-                    self.stdout.write(
-                        self.style.ERROR(f"    {error_count} decryption errors — those fields were NOT changed.")
-                    )
-
-            # Verify record counts are unchanged (sanity check).
-            for model_class, _ in encrypted_models:
-                post_count = model_class.objects.count()
-                self.stdout.write(f"  {model_class._meta.label} count after: {post_count}")
-
-            if dry_run:
-                self.stdout.write(self.style.WARNING(
-                    "\nDry run complete. No data was modified."
-                ))
-                # Roll back the transaction (nothing changed, but be explicit).
-                transaction.set_rollback(True)
-            else:
-                self.stdout.write(self.style.SUCCESS(
-                    "\nKey rotation complete. "
-                    "Update FIELD_ENCRYPTION_KEY to the new key and restart the application."
-                ))
-
-
-def _has_encrypted_data(raw):
-    """Return True if the field contains encrypted data (non-empty bytes)."""
-    if isinstance(raw, memoryview):
-        raw = bytes(raw)
-    return bool(raw and raw != b"")
+    def _move_value(self, row, name):
+        """New ciphertext, or None if there is nothing to move."""
+        raw = bytes(getattr(row, name) or b"")
+        if not raw:
+            return None
+        try:
+            self.new.decrypt(raw)
+            return None
+        except InvalidToken:
+            pass
+        try:
+            return self.new.encrypt(self.any_key.decrypt(raw))
+        except InvalidToken:
+            self.unreadable += 1
+            self.stderr.write(f"  Cannot be opened: {row._meta.label} {row.pk}, {name.strip('_')}")
+            return None

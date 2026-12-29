@@ -158,7 +158,7 @@ class Event(models.Model):
 
     @title.setter
     def title(self, value):
-        self._title_encrypted = encrypt_field(value)
+        self._title_encrypted = encrypt_field(value, self._title_encrypted)
 
     @property
     def description(self):
@@ -169,7 +169,7 @@ class Event(models.Model):
 
     @description.setter
     def description(self, value):
-        self._description_encrypted = encrypt_field(value)
+        self._description_encrypted = encrypt_field(value, self._description_encrypted)
 
     def __str__(self):
         # Use title if available, otherwise event type, otherwise generic
@@ -212,7 +212,7 @@ class Alert(models.Model):
 
     @content.setter
     def content(self, value):
-        self._content_encrypted = encrypt_field(value)
+        self._content_encrypted = encrypt_field(value, self._content_encrypted)
 
     @property
     def status_reason(self):
@@ -223,7 +223,7 @@ class Alert(models.Model):
 
     @status_reason.setter
     def status_reason(self, value):
-        self._status_reason_encrypted = encrypt_field(value)
+        self._status_reason_encrypted = encrypt_field(value, self._status_reason_encrypted)
 
     def __str__(self):
         date_str = self.created_at.strftime("%Y-%m-%d") if self.created_at else "(no date)"
@@ -297,7 +297,7 @@ class AlertCancellationRecommendation(models.Model):
 
     @assessment.setter
     def assessment(self, value):
-        self._assessment_encrypted = encrypt_field(value)
+        self._assessment_encrypted = encrypt_field(value, self._assessment_encrypted)
 
     @property
     def review_note(self):
@@ -308,7 +308,7 @@ class AlertCancellationRecommendation(models.Model):
 
     @review_note.setter
     def review_note(self, value):
-        self._review_note_encrypted = encrypt_field(value)
+        self._review_note_encrypted = encrypt_field(value, self._review_note_encrypted)
 
     def __str__(self):
         return f"Cancel recommendation for Alert #{self.alert_id} ({self.status})"

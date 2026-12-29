@@ -131,7 +131,8 @@ class Command(BaseCommand):
             ))
         else:
             try:
-                Fernet(key.encode() if isinstance(key, str) else key)
+                for one_key in key.split(","):
+                    Fernet(one_key.strip().encode())
                 results.append(CheckResult(
                     "ENC001", "Encryption key configured",
                     CheckResult.PASS, "Valid Fernet key"
@@ -183,14 +184,14 @@ class Command(BaseCommand):
 
     def _check_encrypted_fields(self):
         """ENC003: Verify encrypted fields contain valid ciphertext."""
-        from apps.auth_app.management.commands.rotate_encryption_key import _get_encrypted_models
+        from konote.fields import encrypted_fields
         from konote.fields import raw_encrypted_values
 
         issues = []
         scanned = 0
 
         with raw_encrypted_values():
-            for model, field_names in _get_encrypted_models():
+            for model, field_names in encrypted_fields():
                 for row in model.objects.values_list("pk", *field_names).iterator():
                     scanned += 1
                     issues.extend(
