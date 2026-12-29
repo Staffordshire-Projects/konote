@@ -127,7 +127,6 @@ class MetricDefinitionForm(forms.ModelForm):
     """Form for creating/editing a metric definition.
 
     Pass requesting_user to scope owning_program choices for PMs.
-    Includes CIDS metadata fields with dropdowns populated from CidsCodeList.
     """
 
     class Meta:
@@ -145,10 +144,6 @@ class MetricDefinitionForm(forms.ModelForm):
             "is_standardized_instrument",
             "assessment_at_intake", "assessment_at_discharge",
             "assessment_interval_days",
-            # CIDS metadata fields
-            "iris_metric_code", "sdg_goals",
-            "cids_indicator_uri", "cids_unit_description",
-            "cids_defined_by", "cids_has_baseline", "cids_theme_override",
         ]
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": _("Metric name")}),
@@ -206,13 +201,6 @@ class MetricDefinitionForm(forms.ModelForm):
         self.fields["assessment_at_discharge"].help_text = _("Administer this assessment at discharge.")
         self.fields["assessment_interval_days"].label = _("Assessment interval (days)")
         self.fields["assessment_interval_days"].help_text = _("Days between scheduled administrations (e.g. 90 for quarterly). Leave blank for no schedule.")
-        self.fields["iris_metric_code"].help_text = _("Optional external IRIS+ mapping. Usually reviewed later by an admin or reporting lead unless you already know the exact code.")
-        self.fields["sdg_goals"].help_text = _("Optional reporting classification. Usually assigned later during reporting review, not required when creating the metric.")
-        self.fields["cids_indicator_uri"].help_text = _("Stable identifier for this metric in CIDS exports. KoNote will create a local one automatically if you leave this blank.")
-        self.fields["cids_unit_description"].help_text = _("Human-readable unit label for export. KoNote usually copies this from the plain-language unit automatically.")
-        self.fields["cids_defined_by"].help_text = _("Who defined this indicator. KoNote fills this automatically unless you need to record a known external source.")
-        self.fields["cids_has_baseline"].help_text = _("Optional baseline wording for reporting. This is usually added later, once reporting definitions are settled.")
-        self.fields["cids_theme_override"].help_text = _("Optional reporting override when later classification needs a different theme. Usually left blank at creation time.")
 
         if requesting_user and not requesting_user.is_admin:
             from apps.programs.models import Program, UserProgramRole
@@ -226,68 +214,6 @@ class MetricDefinitionForm(forms.ModelForm):
             )
             self.fields["owning_program"].empty_label = None
             self.fields["owning_program"].required = True
-
-        # Populate CIDS dropdowns from CidsCodeList (if imported)
-        self._populate_cids_choices()
-
-    def _populate_cids_choices(self):
-        """Populate CIDS dropdown fields from CidsCodeList entries.
-
-        Gracefully handles missing table (e.g. during early migrations)
-        by falling back to static choices.
-        """
-        from django.db.utils import OperationalError, ProgrammingError
-        from apps.admin_settings.models import CidsCodeList
-
-        try:
-            # iris_metric_code → Select from IrisMetric53
-            iris_choices = [("", _("— None —"))]
-            iris_entries = CidsCodeList.objects.filter(
-                list_name="IrisMetric53",
-            ).order_by("code")
-            iris_choices += [(e.code, f"{e.code} — {e.label}") for e in iris_entries]
-            self.fields["iris_metric_code"].widget = forms.Select(choices=iris_choices)
-
-            # sdg_goals → Replace JSONField form field with MultipleChoiceField
-            # so CheckboxSelectMultiple works correctly (JSONField expects a JSON
-            # string but checkboxes submit a list of values).
-            sdg_choices = []
-            sdg_entries = CidsCodeList.objects.filter(
-                list_name="SDGImpacts",
-            ).order_by("code")
-            if sdg_entries.exists():
-                sdg_choices = [(e.code, f"SDG {e.code}: {e.label}") for e in sdg_entries]
-            else:
-                sdg_choices = [(str(i), f"SDG {i}") for i in range(1, 18)]
-        except (OperationalError, ProgrammingError):
-            # Table doesn't exist yet (early migration or fresh test DB)
-            self.fields["iris_metric_code"].widget = forms.Select(
-                choices=[("", _("— None —"))],
-            )
-            sdg_choices = [(str(i), f"SDG {i}") for i in range(1, 18)]
-
-        self.fields["sdg_goals"] = forms.TypedMultipleChoiceField(
-            choices=sdg_choices,
-            widget=forms.CheckboxSelectMultiple,
-            required=False,
-            coerce=str,
-            label=_("SDG Goals"),
-        )
-        # Set initial value: convert ints to strings for the widget
-        if self.instance and self.instance.pk and self.instance.sdg_goals:
-            self.initial["sdg_goals"] = [str(g) for g in self.instance.sdg_goals]
-
-    def clean_sdg_goals(self):
-        """Convert multi-select string values to a list of integers."""
-        value = self.cleaned_data.get("sdg_goals")
-        if not value:
-            return []
-        if isinstance(value, list):
-            try:
-                return [int(v) for v in value]
-            except (ValueError, TypeError):
-                raise forms.ValidationError(_("SDG goals must be numbers 1–17."))
-        return value
 
     def _clean_json_list_field(self, field_name):
         """Validate that a field contains a JSON list (or is empty)."""

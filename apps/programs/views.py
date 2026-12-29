@@ -1,5 +1,4 @@
 """Program CRUD views — list visible to all users, management admin-only."""
-import json
 import logging
 from datetime import date, timedelta
 
@@ -84,7 +83,7 @@ def program_create(request):
         "form": form,
         "editing": False,
         "suggest_confidential": True,
-        "confidential_keywords_json": json.dumps(CONFIDENTIAL_KEYWORDS),
+        "confidential_keywords": CONFIDENTIAL_KEYWORDS,
     })
 
 

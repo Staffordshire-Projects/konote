@@ -25426,3 +25426,15 @@ msgstr ""
 "téléchargement. Les renseignements sur l’évaluateur, les paramètres "
 "d’exportation et les détails de la dépersonnalisation sont consignés au "
 "journal d’audit."
+
+msgid "Your organisation's name, mission and address."
+msgstr "Le nom, la mission et l'adresse de votre organisme."
+
+msgid "Name, mission and address."
+msgstr "Nom, mission et adresse."
+
+msgid "The full registered name."
+msgstr "Le nom officiel complet."
+
+msgid "The same text in French."
+msgstr "Le même texte en français."

@@ -15,7 +15,6 @@ from apps.admin_settings.demo_engine import (
     DemoDataEngine,
 )
 from apps.circles.models import CircleMembership
-from apps.field_collection.models import ProgramFieldConfig
 from apps.groups.models import Group, GroupSession, GroupSessionAttendance
 from apps.programs.models import Program
 import konote.encryption as enc_module
@@ -93,16 +92,12 @@ class DemoEngineStructuredAttendanceSeedTest(TestCase):
                         "attendance_probability": {"adult": 1.0, "default": 1.0},
                         "session_note_pool": ["Caregiver pilot seeded attendance session."]
                     }
-                ],
-                "field_collection_pilots": [
-                    {"program_name": "Family Program", "enabled": True, "data_tier": "standard", "profile": "group"},
-                    {"program_name": "Caregiver Pilot", "enabled": True, "data_tier": "standard", "profile": "circle"}
                 ]
             },
             "single_clients": []
         }
 
-    def test_structured_seed_creates_attendance_groups_history_and_pilots(self):
+    def test_structured_seed_creates_attendance_groups_and_history(self):
         profile_path = self._write_profile(self._base_profile())
         engine = DemoDataEngine()
 
@@ -128,12 +123,6 @@ class DemoEngineStructuredAttendanceSeedTest(TestCase):
             GroupSessionAttendance.objects.filter(group_session__group=caregiver_group).count(),
             1,
         )
-
-        family_config = ProgramFieldConfig.objects.get(program__name="Family Program")
-        caregiver_config = ProgramFieldConfig.objects.get(program__name="Caregiver Pilot")
-        self.assertTrue(family_config.enabled)
-        self.assertEqual(family_config.profile, "group")
-        self.assertEqual(caregiver_config.profile, "circle")
 
         relationship_labels = set(
             CircleMembership.objects.filter(client_file__is_demo=True)
@@ -163,20 +152,3 @@ class DemoEngineStructuredAttendanceSeedTest(TestCase):
         self.assertFalse(
             Group.objects.filter(description__contains=DEMO_ATTENDANCE_GROUP_MARKER).exists()
         )
-
-    def test_existing_field_collection_config_is_not_overwritten(self):
-        ProgramFieldConfig.objects.create(
-            program=Program.objects.get(name="Family Program"),
-            enabled=False,
-            data_tier="field_contact",
-            profile="circle",
-        )
-        profile_path = self._write_profile(self._base_profile())
-        engine = DemoDataEngine()
-
-        engine.run(profile_path=profile_path, force=False)
-
-        config = ProgramFieldConfig.objects.get(program__name="Family Program")
-        self.assertFalse(config.enabled)
-        self.assertEqual(config.data_tier, "field_contact")
-        self.assertEqual(config.profile, "circle")

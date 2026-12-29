@@ -806,93 +806,6 @@ class ComputeMetricAggregationTests(SimpleTestCase):
         self.assertEqual(result["value"], 8.0)
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class ConsortiumMetricLockingTest(TestCase):
-    """Tests for consortium-required metric locking in MetricExportForm."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        import konote.encryption as enc_module
-        enc_module._fernet = None
-
-        from apps.auth_app.models import User
-        from apps.plans.models import MetricDefinition
-        from apps.programs.models import Program, UserProgramRole
-        from apps.reports.models import Partner, ReportMetric, ReportTemplate
-
-        self.user = User.objects.create_user(
-            username="pm_user", password="pass", display_name="PM"
-        )
-        self.program = Program.objects.create(name="Coaching")
-        UserProgramRole.objects.create(
-            user=self.user, program=self.program, role=ROLE_STAFF, status="active"
-        )
-
-        self.metric_a = MetricDefinition.objects.create(
-            name="Metric A", min_value=0, max_value=10, unit="pts",
-            definition="Test", category="general",
-        )
-        self.metric_b = MetricDefinition.objects.create(
-            name="Metric B", min_value=0, max_value=10, unit="pts",
-            definition="Test", category="general",
-        )
-
-        partner = Partner.objects.create(name="Consortium Funder", partner_type="funder")
-        partner.programs.add(self.program)
-        self.template = ReportTemplate.objects.create(
-            partner=partner, name="Consortium Report",
-        )
-        # Metric A is consortium-required; Metric B is not
-        ReportMetric.objects.create(
-            report_template=self.template,
-            metric_definition=self.metric_a,
-            aggregation="count",
-            is_consortium_required=True,
-            sort_order=1,
-        )
-        ReportMetric.objects.create(
-            report_template=self.template,
-            metric_definition=self.metric_b,
-            aggregation="average",
-            is_consortium_required=False,
-            sort_order=2,
-        )
-
-    def tearDown(self):
-        import konote.encryption as enc_module
-        enc_module._fernet = None
-
-    def test_consortium_locked_metrics_populated_from_template(self):
-        """When template is selected, consortium_locked_metrics includes required metric IDs."""
-        from apps.reports.forms import MetricExportForm
-
-        form = MetricExportForm(
-            data={"report_template": str(self.template.pk)},
-            user=self.user,
-        )
-        self.assertIn(self.metric_a.pk, form.consortium_locked_metrics)
-        self.assertNotIn(self.metric_b.pk, form.consortium_locked_metrics)
-
-    def test_consortium_partner_name_set(self):
-        """The consortium partner name should be set when locked metrics exist."""
-        from apps.reports.forms import MetricExportForm
-
-        form = MetricExportForm(
-            data={"report_template": str(self.template.pk)},
-            user=self.user,
-        )
-        self.assertEqual(form.consortium_partner_name, "Consortium Funder")
-
-    def test_no_template_means_no_locks(self):
-        """Without a template selection, no metrics should be locked."""
-        from apps.reports.forms import MetricExportForm
-
-        form = MetricExportForm(data={}, user=self.user)
-        self.assertEqual(form.consortium_locked_metrics, set())
-        self.assertEqual(form.consortium_partner_name, "")
-
-
 # ---------------------------------------------------------------------------
 # All Programs option tests (REP-ALL-PROGS1)
 # ---------------------------------------------------------------------------
@@ -1743,7 +1656,6 @@ class MultiProgramCSVRenderTests(SimpleTestCase):
             user=None,
             request=None,
             export_format="csv",
-            taxonomy_lens="iris_plus",
             report_metrics=[],
             safe_partner="Test_Partner",
             safe_period="Q1_2026",
@@ -1775,7 +1687,6 @@ class MultiProgramCSVRenderTests(SimpleTestCase):
             user=None,
             request=None,
             export_format="html",
-            taxonomy_lens="iris_plus",
             report_metrics=[],
             safe_partner="Test_Partner",
             safe_period="Q1_2026",
@@ -1811,7 +1722,6 @@ class MultiProgramCSVRenderTests(SimpleTestCase):
             user=None,
             request=None,
             export_format="html",
-            taxonomy_lens="iris_plus",
             report_metrics=[],
             safe_partner="Test_Partner",
             safe_period="Q1_2026",
@@ -1843,7 +1753,6 @@ class MultiProgramCSVRenderTests(SimpleTestCase):
                 user=None,
                 request=None,
                 export_format="pdf",
-                taxonomy_lens="iris_plus",
                 report_metrics=[],
                 safe_partner="Test_Partner",
                 safe_period="Q1_2026",

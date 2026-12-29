@@ -60,7 +60,6 @@ A specific outcome a participant is working toward within their plan.
 | `goal_source` | CharField | Goal.source | Auto | participant, worker, joint, funder_required — classified from description/client_goal field patterns |
 | `goal_source_method` | CharField | — | Auto | How goal_source was derived (heuristic, worker_set, ai_inferred) |
 | `target_date` | Date | Goal.target.due | Auto/Admin | Target completion date — auto-set from Program.default_goal_review_days |
-| `cids_outcome_uri` | CharField | — | Admin | CIDS outcome identifier for standards reporting |
 | `plan_section` | FK → PlanSection | CarePlan (implicit) | Staff | Which plan section this goal belongs to |
 | `metrics` | M2M → MetricDefinition | Goal.target.measure | Staff | Measurement instruments linked to this goal |
 
@@ -130,9 +129,6 @@ A reusable measurement instrument that can be linked to goals.
 | `metric_type` | CharField | ObservationDefinition.permittedDataType | Admin | scale, achievement, open_text |
 | `category` | CharField | — | Admin | UI grouping: mental_health, housing, employment, substance_use, youth, general, client_experience, custom |
 | `evidence_type` | CharField | — | Admin | self_report, staff_observed, administrative_record, third_party_assessed, coded_qualitative |
-| `iris_metric_code` | CharField | — | Admin | CIDS IRIS indicator code |
-| `sdg_goals` | JSONField | — | Admin | UN Sustainable Development Goal mappings |
-| `cids_theme_override` | CharField | — | Admin | Override for auto-derived CIDS theme |
 
 ---
 
@@ -163,8 +159,6 @@ An organisational unit delivering services.
 | `name` | CharField | Organization.name | Admin | Program name |
 | `service_model` | CharField | — | Admin | individual, group, both |
 | `default_goal_review_days` | Integer | — | Admin | Default target_date offset for goals in this program |
-| `cids_sector_code` | CharField | — | Admin | CIDS sector classification |
-| `population_served_codes` | JSONField | — | Admin | CIDS population codes |
 | `funder_program_code` | CharField | — | Admin | Funder-assigned program code |
 
 ---
@@ -212,7 +206,6 @@ The auto-populated FHIR metadata fields enable these report queries without addi
 | Standard | KoNote Coverage | How |
 |---|---|---|
 | **FHIR R4** | Data definitions only (no FHIR server/API) | Field names, value sets, and relationships borrowed from FHIR resources |
-| **CIDS** | Metadata + JSON-LD export | iris_metric_code, sdg_goals, cids_outcome_uri on models; export via CIDS phases |
 | **PHIPA** | Consent enforcement | Cross-program note visibility controlled by agency/participant consent settings |
 | **PIPEDA** | Privacy by design | Fernet encryption for PII, audit logging, small-cell suppression in reports |
 | **WCAG 2.2 AA** | Accessibility | Semantic HTML, colour contrast, keyboard navigation, screen reader support |

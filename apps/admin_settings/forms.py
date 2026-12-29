@@ -19,7 +19,7 @@ class OrganizationProfileForm(forms.ModelForm):
         fields = [
             "legal_name", "operating_name",
             "description", "description_fr",
-            "legal_status", "sector_codes",
+            "legal_status",
             "street_address", "city", "province",
             "postal_code", "country", "website",
         ]
@@ -30,6 +30,8 @@ class OrganizationProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["legal_name"].help_text = _("The full registered name.")
+        self.fields["description_fr"].help_text = _("The same text in French.")
         self.fields["legal_name"].widget.attrs["placeholder"] = _("e.g., Example Community Services Inc.")
         self.fields["operating_name"].widget.attrs["placeholder"] = _("e.g., Example Community Services")
         self.fields["postal_code"].widget.attrs["placeholder"] = "A1A 1A1"

@@ -130,7 +130,7 @@ These come up repeatedly. The answers are settled:
 | Inaccessible portal features | **Rejected** | `foundation-collaborative-practice.md` |
 | Cross-agency individual data combination | **Rejected** | `foundation-data-sovereignty.md`, `multi-tenancy.md` |
 | Staff-initiated JSON/PDF export | **Approved** | `no-live-api-individual-data.md` |
-| Aggregate cross-agency reporting | **Approved with constraints** | `cids-privacy-architecture.md` (k>=5) |
+| Aggregate cross-agency reporting | **Removed December 2026** | `cids-privacy-architecture.md` |
 | FHIR-informed model naming | **Approved** | `fhir-informed-modelling.md` |
 
 ## When a DRR Needs Updating

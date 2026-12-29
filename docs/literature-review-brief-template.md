@@ -1,8 +1,8 @@
 # Literature Review Brief Template
 
-Use this template when completing Phase 3 (Literature-Informed Enrichment) of the [CIDS Evaluation Protocol](../tasks/cids-evaluation-protocol.md). The evaluator fills in one brief per program, working with an LLM assistant to locate and synthesise evidence.
+Use this template when planning a program evaluation. The evaluator fills in one brief per program, working with an LLM assistant to locate and synthesise evidence.
 
-**Purpose:** Ground the program's counterfactual, risk factors, and measurement choices in published evidence. This brief becomes part of the evaluation framework record and is referenced in the CIDS Full Tier export.
+**Purpose:** Ground the program's counterfactual, risk factors, and measurement choices in published evidence.
 
 **Time estimate:** 1–2 hours per program (less when programs serve similar populations and can share evidence).
 
@@ -156,16 +156,3 @@ List all references cited in this brief. Prefer:
 | **Confidence level** | ☐ High — strong evidence base  ☐ Moderate — some evidence gaps  ☐ Low — mostly assumed baselines |
 | **Recommended follow-up** | |
 
----
-
-## How This Feeds Into KoNote
-
-This brief provides evidence for three CIDS Full Tier components:
-
-| Brief section | CIDS class | KoNote model |
-|--------------|-----------|-------------|
-| Counterfactual Evidence (§2) | `cids:Counterfactual` | `EvaluationComponent(counterfactual)` |
-| Known Risk Factors (§3) | `cids:ImpactRisk` | `EvaluationComponent(risk)` |
-| Measurement Instruments (§4) | `cids:Indicator` | `MetricDefinition` (existing) + `TaxonomyMapping` |
-
-The evaluator enters or uploads results into the Evaluation Framework editor in KoNote during Phase 4 of the protocol.

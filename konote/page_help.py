@@ -291,16 +291,6 @@ PAGE_HELP = {
         ],
         "help_section": "admin",
     },
-    # --- CIDS ---
-    "cids_dashboard": {
-        "title": _("CIDS Dashboard"),
-        "description": _("Common Impact Data Standard compliance — see how your data maps to CIDS fields."),
-        "tips": [
-            _("Green items are complete; yellow items need attention."),
-            _("Click a section to see which fields need to be filled in."),
-        ],
-        "help_section": "reports",
-    },
 }
 
 # Default fallback tips shown on pages without specific help content.

@@ -33,7 +33,6 @@ from apps.programs.access import in_programs
 from apps.programs.models import UserProgramRole
 from .achievements import get_achievement_summary, format_achievement_summary
 from .funder_report import generate_funder_report_data, generate_funder_report_csv_rows
-from .cids_jsonld import build_cids_jsonld_document
 from .csv_utils import sanitise_csv_row, sanitise_filename
 from .demographics import (
     aggregate_by_demographic, get_age_range, group_clients_by_age,
@@ -111,59 +110,6 @@ def _notify_admins_elevated_export(link, request):
             link.id,
             exc_info=True,
         )
-
-
-def _publish_to_consortium(user, report_data, report_template, date_from,
-                           date_to, program_display_name):
-    """Publish de-identified aggregate data to consortium (if member).
-
-    Called after funder report approval. Only publishes if:
-    1. This agency has an active ConsortiumMembership
-    2. The report_template is linked to a Partner with a consortium
-    3. report_data is available (not all-programs mode)
-    """
-    if report_data is None:
-        return  # All-programs mode — skip consortium publish
-
-    try:
-        from apps.consortia.models import ConsortiumMembership, PublishedReport
-        from apps.consortia.publish import format_published_data
-        from datetime import date as date_type
-
-        # Find active consortium memberships for this agency
-        memberships = ConsortiumMembership.objects.filter(is_active=True)
-        if not memberships.exists():
-            return
-
-        # Format and suppress the data
-        published_data = format_published_data(report_data, report_template)
-
-        # Parse dates
-        period_start = (
-            date_type.fromisoformat(date_from) if isinstance(date_from, str)
-            else date_from
-        )
-        period_end = (
-            date_type.fromisoformat(date_to) if isinstance(date_to, str)
-            else date_to
-        )
-
-        for membership in memberships:
-            PublishedReport.objects.create(
-                membership=membership,
-                title=f"{program_display_name} — {date_from} to {date_to}",
-                period_start=period_start,
-                period_end=period_end,
-                data_json=published_data,
-                published_by=user,
-            )
-            logger.info(
-                "Published report to consortium #%s for %s",
-                membership.consortium_id, program_display_name,
-            )
-    except Exception:
-        # Don't block the approval if consortium publish fails
-        logger.exception("Failed to publish report to consortium")
 
 
 def _save_export_and_create_link(request, content, filename, export_type,
@@ -412,9 +358,6 @@ def export_form(request):
             "delay_minutes": delay_minutes,
             "template_preview_items": _template_previews(form),
             "show_template_hint": hint,
-            "consortium_locked_metrics": form.consortium_locked_metrics,
-            "consortium_locked_metric_strings": {str(m) for m in form.consortium_locked_metrics},
-            "consortium_partner_name": form.consortium_partner_name,
         })
 
     # If preview=1 is set, delegate to the preview view
@@ -432,9 +375,6 @@ def export_form(request):
             "delay_minutes": delay_minutes,
             "template_preview_items": _template_previews(form),
             "show_template_hint": hint,
-            "consortium_locked_metrics": form.consortium_locked_metrics,
-            "consortium_locked_metric_strings": {str(m) for m in form.consortium_locked_metrics},
-            "consortium_partner_name": form.consortium_partner_name,
         })
 
     program = form.cleaned_data["program"]
@@ -1247,7 +1187,6 @@ def funder_report_form(request):
     fiscal_year_label = form.cleaned_data["fiscal_year_label"]
     export_format = form.cleaned_data["format"]
     report_template = form.cleaned_data.get("report_template")
-    taxonomy_lens = report_template.taxonomy_system if report_template else ""
 
     # Store form parameters in session for the preview/approve flow
     request.session["funder_report_preview"] = {
@@ -1257,7 +1196,6 @@ def funder_report_form(request):
         "date_to": str(date_to),
         "fiscal_year_label": fiscal_year_label,
         "export_format": export_format,
-        "taxonomy_lens": taxonomy_lens,
         "report_template_id": report_template.pk if report_template else None,
         "recipient": form.get_recipient_display(),
     }
@@ -1283,7 +1221,6 @@ def _generate_funder_preview_data(session_params, user):
         report_template = ReportTemplate.objects.filter(
             pk=session_params["report_template_id"]
         ).first()
-    taxonomy_lens = report_template.taxonomy_system if report_template else session_params.get("taxonomy_lens", "")
 
     if all_programs_mode:
         accessible_programs = get_manageable_programs(user)
@@ -1294,7 +1231,6 @@ def _generate_funder_preview_data(session_params, user):
                 ap, date_from=date_from, date_to=date_to,
                 fiscal_year_label=fiscal_year_label,
                 user=user, report_template=report_template,
-                taxonomy_lens=taxonomy_lens,
             )
             total_raw_client_count += rd.get("total_individuals_served", 0)
             if ap.is_confidential:
@@ -1319,7 +1255,6 @@ def _generate_funder_preview_data(session_params, user):
             fiscal_year_label=fiscal_year_label,
             user=user,
             report_template=report_template,
-            taxonomy_lens=taxonomy_lens,
         )
         raw_client_count = report_data.get("total_individuals_served", 0)
 
@@ -1414,12 +1349,6 @@ def funder_report_preview(request):
             ReportTemplate.objects.filter(pk=session_params["report_template_id"]).values_list("name", flat=True).first()
             if session_params.get("report_template_id") else None
         ),
-        "taxonomy_lens": session_params.get("taxonomy_lens", ""),
-        "taxonomy_lens_label": (
-            data_or_sections[0][1]["cids_alignment"].get("taxonomy_lens_label", "")
-            if all_programs_mode and data_or_sections
-            else data_or_sections.get("cids_alignment", {}).get("taxonomy_lens_label", "")
-        ),
         "approval_form": approval_form,
         **preview_context,
     }
@@ -1462,8 +1391,6 @@ def funder_report_approve(request):
     export_format = session_params["export_format"]
     recipient = session_params["recipient"]
     report_template_id = session_params.get("report_template_id")
-    report_template_obj = ReportTemplate.objects.filter(pk=report_template_id).first() if report_template_id else None
-    taxonomy_lens = report_template_obj.taxonomy_system if report_template_obj else session_params.get("taxonomy_lens", "")
 
     safe_name = sanitise_filename(str(program_display_name).replace(" ", "_"))
     safe_fy = sanitise_filename(fiscal_year_label.replace(" ", "_"))
@@ -1514,15 +1441,6 @@ def funder_report_approve(request):
                 writer.writerow([])
             filename = f"Reporting_Template_Report_{safe_name}_{safe_fy}.csv"
             content = csv_buffer.getvalue()
-        elif all_programs_mode and export_format == "cids_json":
-            document = build_cids_jsonld_document(
-                programs=[program for program, _report_data in data_or_sections],
-                taxonomy_lens=taxonomy_lens,
-                date_from=dt.date.fromisoformat(date_from),
-                date_to=dt.date.fromisoformat(date_to),
-            )
-            filename = f"Reporting_Template_Report_{safe_name}_{safe_fy}.jsonld"
-            content = json.dumps(document, indent=2, ensure_ascii=False)
         elif all_programs_mode:
             # Unsupported format for all-programs (form should block this)
             raise ValueError(f"Unsupported export format for All Programs: {export_format}")
@@ -1543,17 +1461,6 @@ def funder_report_approve(request):
             }
             content = render_html_string("reports/html_report.html", html_context)
             filename = f"Reporting_Template_Report_{safe_name}_{safe_fy}.html"
-        elif export_format == "cids_json":
-            from apps.programs.models import Program
-
-            document = build_cids_jsonld_document(
-                programs=[Program.objects.get(pk=session_params["program_id"])],
-                taxonomy_lens=taxonomy_lens,
-                date_from=dt.date.fromisoformat(date_from),
-                date_to=dt.date.fromisoformat(date_to),
-            )
-            filename = f"Reporting_Template_Report_{safe_name}_{safe_fy}.jsonld"
-            content = json.dumps(document, indent=2, ensure_ascii=False)
         else:
             report_data = data_or_sections
             csv_buffer = io.StringIO()
@@ -1589,7 +1496,6 @@ def funder_report_approve(request):
             "fiscal_year": fiscal_year_label,
             "date_from": date_from,
             "date_to": date_to,
-            "taxonomy_lens": taxonomy_lens,
         },
         contains_pii=False,
     )
@@ -1627,18 +1533,7 @@ def funder_report_approve(request):
             "agency_notes": agency_notes[:200] if agency_notes else "",
             "report_template": report_template.name if report_template else None,
             "partner": report_template.partner.name if report_template and report_template.partner else None,
-            "taxonomy_lens": taxonomy_lens,
         },
-    )
-
-    # Publish to consortium if this agency is a consortium member
-    _publish_to_consortium(
-        request.user,
-        report_data=data_or_sections if not all_programs_mode else None,
-        report_template=report_template,
-        date_from=date_from,
-        date_to=date_to,
-        program_display_name=program_display_name,
     )
 
     # Clear session data
@@ -1709,7 +1604,6 @@ def generate_report_form(request):
     period_label = form.cleaned_data.get("period_label", f"{date_from} to {date_to}")
     export_format = form.cleaned_data["format"]
     recipient = form.get_recipient_display()
-    taxonomy_lens = template.taxonomy_system
 
     from .export_engine import generate_template_report
     try:
@@ -1721,7 +1615,6 @@ def generate_report_form(request):
             user=request.user,
             export_format=export_format,
             request=request,
-            taxonomy_lens=taxonomy_lens,
         )
     except Exception:
         logger.exception("Failed to generate template report")
@@ -1749,7 +1642,6 @@ def generate_report_form(request):
             "period": period_label,
             "date_from": str(date_from),
             "date_to": str(date_to),
-            "taxonomy_lens": taxonomy_lens,
         },
         contains_pii=False,
     )
@@ -1842,7 +1734,7 @@ def adhoc_template_autofill(request):
     HTMX endpoint: return template auto-fill data for the ad-hoc export form.
 
     When a template is selected in /reports/export/, this returns a JSON
-    response with metric definition IDs to check and consortium info.
+    response with metric definition IDs to check.
     """
     from .models import ReportMetric as RM
     from .utils import get_manageable_programs
@@ -1850,7 +1742,7 @@ def adhoc_template_autofill(request):
     template_id = request.GET.get("template_id")
     if not template_id:
         return HttpResponse(
-            json.dumps({"metric_ids": [], "consortium_locked": [], "partner_name": ""}),
+            json.dumps({"metric_ids": [], "partner_name": ""}),
             content_type="application/json",
         )
 
@@ -1867,7 +1759,7 @@ def adhoc_template_autofill(request):
         )
     except ReportTemplate.DoesNotExist:
         return HttpResponse(
-            json.dumps({"metric_ids": [], "consortium_locked": [], "partner_name": ""}),
+            json.dumps({"metric_ids": [], "partner_name": ""}),
             content_type="application/json",
         )
 
@@ -1876,15 +1768,10 @@ def adhoc_template_autofill(request):
     ).select_related("metric_definition")
 
     metric_ids = [rm.metric_definition_id for rm in report_metrics]
-    consortium_locked = [
-        rm.metric_definition_id for rm in report_metrics
-        if rm.is_consortium_required
-    ]
 
     return HttpResponse(
         json.dumps({
             "metric_ids": metric_ids,
-            "consortium_locked": consortium_locked,
             "partner_name": template.partner.translated_name,
         }),
         content_type="application/json",

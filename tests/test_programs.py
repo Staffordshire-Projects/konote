@@ -45,6 +45,16 @@ class ProgramViewsTest(TestCase):
         self.assertContains(resp, "Assigned Program")
         self.assertContains(resp, "Other Program")
 
+    def test_create_form_has_confidential_keywords_as_a_list(self):
+        """The browser needs a list; a string silently broke the suggestion."""
+        import json
+        import re
+
+        self.client.login(username="admin", password="testpass123")
+        html = self.client.get("/programs/create/").content.decode()
+        data = re.search(r'id="confidential-keywords-data"[^>]*>(.*?)</script>', html, re.S)
+        self.assertIn("counselling", json.loads(data.group(1)))
+
     def test_admin_can_create_program(self):
         self.client.login(username="admin", password="testpass123")
         resp = self.client.post("/programs/create/", {

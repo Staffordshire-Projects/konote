@@ -255,9 +255,9 @@ Current DRRs (all in `tasks/design-rationale/` — see `README.md` there for the
 - `access-tiers.md` — Three permission tiers, PERM-P5/P6/P8, demographic visibility
 - `ai-feature-toggles.md` — No longer in effect; KoNote has no AI features
 - `bilingual-requirements.md` — EN/FR translation, legal obligations
-- `cids-batch-classification-workflow.md` — Batch AI classification for reporting taxonomies
-- `cids-metadata-assignment.md` — When metadata gets assigned (creation vs. deferred)
-- `cids-privacy-architecture.md` — Three-layer compliance for CIDS reporting
+- `cids-batch-classification-workflow.md` — No longer in effect; sector-standard features were removed
+- `cids-metadata-assignment.md` — No longer in effect; sector-standard features were removed
+- `cids-privacy-architecture.md` — No longer in effect; sector-standard features were removed
 - `circles-family-entity.md` — Family/network entity, 6+ anti-patterns
 - `data-access-residency-policy.md` — Canadian residency by data access level
 - `document-integration.md` — SharePoint + Google Drive integration
@@ -269,7 +269,7 @@ Current DRRs (all in `tasks/design-rationale/` — see `README.md` there for the
 - `insights-metric-distributions.md` — Outcome Insights page, metric aggregation
 - `multi-tenancy.md` — Schema-per-tenant via django-tenants
 - `no-live-api-individual-data.md` — No live API for PII, export-only model
-- `offline-field-collection.md` — ODK Central for offline field collection
+- `offline-field-collection.md` — No longer in effect; the ODK link was removed
 - `ovhcloud-deployment.md` — OVHcloud VPS, self-healing, backup
 - `phipa-consent-enforcement.md` — Cross-program clinical note consent filtering
 - `reporting-architecture.md` — Template-driven vs. ad-hoc reporting

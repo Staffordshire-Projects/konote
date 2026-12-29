@@ -388,15 +388,6 @@ DEFAULT_FEATURES = {
         "depends_on": ["programs"],
         "used_by": [],
     },
-    "field_collection": {
-        "label": _lazy("Field Collection"),
-        "description": _lazy("Offline mobile data collection for field staff using ODK Central."),
-        "when_on": [_lazy("Per-program field collection settings become available"), _lazy("Admin can configure ODK Central sync for attendance and visit notes")],
-        "when_off": [_lazy("Field collection settings are hidden"), _lazy("Existing sync configurations are preserved")],
-        "depends_on": [],
-        "used_by": [],
-        "requires_config": ["ODK_CENTRAL_URL"],
-    },
     "circles": {
         "label": _lazy("Circles"),
         "description": _lazy("Track families, households, and support networks as circles of connected people."),
@@ -889,13 +880,13 @@ def demo_data_management(request):
     })
 
 
-# --- Organisation Profile (CIDS) ---
+# --- Organisation Profile ---
 
 @login_required
 @admin_required
 @demo_read_only
 def organization_profile(request):
-    """Edit the singleton organisation profile for CIDS exports."""
+    """Edit the singleton organisation profile."""
     profile = OrganizationProfile.get_solo()
 
     if request.method == "POST":
@@ -1152,7 +1143,6 @@ def configuration_overview(request):
     import os
     email_env = bool(os.environ.get("EMAIL_HOST"))
     sms_env = bool(os.environ.get("TWILIO_ACCOUNT_SID"))
-    odk_configured = bool(os.environ.get("ODK_CENTRAL_URL"))
 
     staff_messaging = settings_all.get("staff_messaging_enabled", "false") == "true"
     automated_reminders = settings_all.get("automated_reminders_enabled", "false") == "true"
@@ -1200,7 +1190,6 @@ def configuration_overview(request):
         "document_storage": document_storage,
         "email_configured": email_configured or email_env,
         "sms_configured": sms_configured or sms_env,
-        "odk_configured": odk_configured,
         "staff_messaging": staff_messaging,
         "automated_reminders": automated_reminders,
         # Audit

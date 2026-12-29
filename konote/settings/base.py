@@ -41,11 +41,6 @@ AUTH_MODE = os.environ.get("AUTH_MODE", "local")
 # Demo mode — shows quick-login buttons on login page
 DEMO_MODE = os.environ.get("DEMO_MODE", "").lower() in ("1", "true", "yes")
 
-# ODK Central — offline field data collection (optional)
-# Credentials are read from env vars at sync time by sync_odk command,
-# not stored in settings. Only URL is kept here for the feature toggle check.
-ODK_CENTRAL_URL = os.environ.get("ODK_CENTRAL_URL", "")
-
 # ── Multi-tenancy: app split ──────────────────────────────────────────
 # django-tenants requires apps to be split into shared (public schema)
 # and tenant (per-agency schema) groups. See DRR: multi-tenancy.md.
