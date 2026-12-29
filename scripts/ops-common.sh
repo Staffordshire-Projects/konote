@@ -6,13 +6,17 @@ set -a; source "${OPS_ENV_FILE:-/etc/environment}"; set +a
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 
-# Tell a person that something is wrong: by webhook, by email, or both.
+# Tell a person that something is wrong, in every way that is set up.
 # Messages must never contain participant information.
 alert() {
     local msg="KoNote (${DOMAIN:-unknown site}): $1"
     echo "[$(date)] ALERT: $msg"
     if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
         curl -sS -m 10 -X POST "$ALERT_WEBHOOK_URL" -d "$msg" >/dev/null || echo "  Alert address could not be reached."
+    fi
+    # Marks the backup check as failed, so the service behind it sends its alert
+    if [ -n "${HEALTHCHECK_PING_URL:-}" ]; then
+        curl -sS -m 10 --retry 2 --data-raw "$msg" "${HEALTHCHECK_PING_URL%/}/fail" >/dev/null || echo "  Alert service could not be reached."
     fi
     local to="${OPS_ALERT_TO:-${OPS_HEALTH_REPORT_TO:-}}"
     if [ -n "$to" ] && [ -n "${EMAIL_HOST:-}" ]; then
@@ -38,7 +42,7 @@ ORDER BY n.nspname COLLATE \"C\", c.relname COLLATE \"C\" \\gexec"
 # --- Copies kept away from this server ---------------------------------------
 
 offsite_configured() {
-    [ -n "${BACKUP_S3_ENDPOINT:-}${BACKUP_S3_BUCKET:-}${BACKUP_S3_ACCESS_KEY:-}${BACKUP_S3_SECRET_KEY:-}${BACKUP_PUBLIC_KEY:-}" ]
+    [ -n "${BACKUP_S3_ENDPOINT:-}${BACKUP_S3_BUCKET:-}${BACKUP_S3_ACCESS_KEY:-}${BACKUP_S3_SECRET_KEY:-}" ]
 }
 
 # Encrypt a file with the backup key and send it to storage. The server holds

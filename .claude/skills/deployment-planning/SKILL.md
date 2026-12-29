@@ -55,7 +55,7 @@ KoNote is hosted only on OVHcloud in Canada (Beauharnois, QC). Options range fro
 
 **Cost:** OVHcloud VPS hosting (~$17 CAD/mo, older figure that included a per-agency Azure Key Vault — re-check current OVHcloud prices). No LO support fees.
 
-**Docs:** `docs/deploy-ovhcloud.md`, `docs/deploying-konote.md`
+**Docs:** `docs/install-konote.md`, `docs/looking-after-konote.md`
 
 ### Tier 2: Managed OVHcloud (Recommended)
 
@@ -121,7 +121,7 @@ Read the files relevant to the question. **Always start with the source-of-truth
 
 | File | Purpose |
 |------|---------|
-| `docs/deploy-ovhcloud.md` | Step-by-step OVHcloud VPS deployment (16 steps, 45-90 min) |
+| `docs/install-konote.md` | Installing KoNote on an OVHcloud VPS (one command, then a setup page) |
 | `docs/deploying-konote.md` | General deployment overview |
 | `docs/deploy-dev-vps.md` | Dev/demo VPS setup |
 | `docs/llm-deployment-guide.md` | Self-hosted LLM (Ollama) deployment |

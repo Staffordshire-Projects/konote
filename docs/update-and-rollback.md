@@ -54,7 +54,7 @@ sudo nano .env                                # set KONOTE_RELEASE and KONOTE_VE
 sudo ./scripts/restore-backup.sh
 ```
 
-To restore a backup without changing the version, see [Restoring from a backup](deploy-ovhcloud.md#restoring-from-a-backup).
+To restore a backup without changing the version, see [Restore a backup](looking-after-konote.md#restore-a-backup).
 
 ## Test and demo servers
 

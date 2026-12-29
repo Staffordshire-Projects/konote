@@ -47,6 +47,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**A setup page instead of a long guide**
+- To install KoNote on a new Ubuntu server, type one command and finish in the browser. The page installs KoNote, makes the keys, checks that you saved them, makes the first account, sends a test alert, and sends the first backup copy.
+- An outside service now tells two people when the login page stops opening, a backup fails, the disk fills up or the certificate does not renew.
+- Security updates that need a restart now restart the server at night.
+- New installations use the restricted account for the activity log, so KoNote itself cannot change or delete entries.
+- Two short guides, Installing KoNote and Looking After KoNote, replace the long ones. The older installer script is gone.
+
 **One command to update**
 - `sudo /opt/konote/scripts/update-konote.sh` moves a server to the newest numbered release. It backs up first and checks that the login page opens. If it does not, the old version and the backup are put back without help.
 - Numbered releases are built and published on GitHub, so servers no longer follow unreleased code.

@@ -8,9 +8,9 @@ This guide covers everything you need to get KoNote running — from local devel
 
 | I want to... | Go to... |
 |--------------|----------|
-| Deploy to production | [Deploy to OVHcloud VPS](deploy-ovhcloud.md) (recommended) |
+| Deploy to production | [Installing KoNote](install-konote.md) |
 | Try KoNote locally | [Local Development (Docker)](#local-development-docker) |
-| Understand hosting (plain language) | [Start Here: Hosting KoNote in Canada](start-here-hosting.md) |
+| Look after a running site | [Looking after KoNote](looking-after-konote.md) |
 | Understand hosting options | [Choosing a Hosting Platform](#choosing-a-hosting-platform) |
 | Update or roll back a deployment | [Update and Rollback Guide](update-and-rollback.md) |
 | Set up PDF reports | [PDF Report Setup](#pdf-report-setup) |
@@ -28,11 +28,11 @@ KoNote is designed to run on an **OVHcloud VPS** — a single virtual server run
 
 | | |
 |---|---|
-| **Cost** | ~$22 CAD/month (single agency) |
+| **Cost** | See [OVHcloud's current prices](https://www.ovhcloud.com/en-ca/vps/vps-canada/). VPS-1, the smallest, is enough for most agencies. |
 | **Data residency** | Beauharnois, QC (Canadian soil, French company — not subject to US CLOUD Act) |
-| **Setup** | Automated script or step-by-step guide |
+| **Setup** | One command, then a setup page in the browser |
 | **Maintenance** | Built-in ops sidecar handles backups, disk monitoring, health reports, and Docker cleanup |
-| **Key management** | OVHcloud KMS (same Canadian provider) for encryption key storage, plus a copy in a password manager |
+| **Key management** | The agency keeps the keys in its password manager and on a printed recovery sheet |
 
 KoNote's Docker Compose stack includes 6 containers: web app, two PostgreSQL databases, Caddy (automatic HTTPS), autoheal (container recovery), and an ops sidecar (automated backups, disk checks, health emails). Everything runs on one VPS with no external dependencies.
 
@@ -44,13 +44,13 @@ files, or unredacted production logs into a third-party AI service. Keep human
 approval for deployments, access changes, restores, and other destructive
 actions.
 
-See the **[full OVHcloud deployment guide](deploy-ovhcloud.md)** for step-by-step instructions and an automated deploy script.
+See **[Installing KoNote](install-konote.md)**.
 
 ### Only OVHcloud in Canada Is Supported
 
 We document and support one hosting setup: an OVHcloud VPS in a Canadian data centre. When you order the server, choose **Canada** as the location. Other providers or locations are not tested, and may not keep client data in Canada.
 
-New to this? Read **[Start Here: Hosting KoNote in Canada](start-here-hosting.md)** first.
+New to this? Read **[Installing KoNote](install-konote.md)** first.
 
 ### Data Residency Considerations
 

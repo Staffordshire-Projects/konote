@@ -37,6 +37,7 @@ COPY scripts/ops-health-report.sh /usr/local/bin/ops-health-report.sh
 COPY scripts/ops-backup-verify.sh /usr/local/bin/ops-backup-verify.sh
 COPY scripts/ops-disk-check.sh /usr/local/bin/ops-disk-check.sh
 COPY scripts/ops-docker-prune.sh /usr/local/bin/ops-docker-prune.sh
+COPY scripts/ops-site-check.sh /usr/local/bin/ops-site-check.sh
 COPY scripts/ops-app-tasks.sh /usr/local/bin/ops-app-tasks.sh
 
 RUN chmod +x /usr/local/bin/ops-*.sh

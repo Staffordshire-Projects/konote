@@ -247,7 +247,7 @@ The agency chooses their hosting platform during Phase 0 (Discovery). Phase 2 fo
 
 | Platform | Guide | Typical Setup Time |
 |---|---|---|
-| **OVHcloud (recommended)** | [deploy-ovhcloud.md](../docs/deploy-ovhcloud.md) | 45-90 min |
+| **OVHcloud (recommended)** | [install-konote.md](../docs/install-konote.md) | 1 hour |
 | **Azure** | [deploy-azure.md](../docs/archive/deploy-azure.md) | 1-2 hours |
 | **Self-hosted** | [deploying-konote.md](../docs/deploying-konote.md) | Varies |
 
@@ -256,7 +256,7 @@ Regardless of platform, all instances use:
 - Docker Compose stack (runs identically on any platform)
 - Caddy for automatic HTTPS
 
-For OVHcloud deployments, follow `docs/deploy-ovhcloud.md` — the 16-step guide covers VPS provisioning, Docker setup, and DNS configuration.
+For OVHcloud deployments, follow `docs/install-konote.md`.
 
 ---
 

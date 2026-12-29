@@ -67,8 +67,8 @@ See the [Changelog](../CHANGELOG.md) for a full history of changes, including th
 ### For Deployment
 
 - [Local Development](development-setup.md)
-- [Deploy to OVHcloud VPS](deploy-ovhcloud.md)
-- [Start Here: Hosting KoNote in Canada](start-here-hosting.md)
+- [Installing KoNote](install-konote.md)
+- [Looking after KoNote](looking-after-konote.md)
 - [PDF Reports Setup](deploying-konote.md#pdf-report-setup)
 
 ---

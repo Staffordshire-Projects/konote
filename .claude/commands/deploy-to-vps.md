@@ -47,7 +47,7 @@ If the wrapper script is unavailable, fall back to the direct SSH commands below
 
    If curl returns `HTTP/1.1 200 OK` or a `302` redirect, the deploy succeeded. Tell the user.
 
-   If curl returns `404 Not Found` despite healthy containers, **Caddy is routing to the wrong container** (Docker DNS conflict). Check that the Caddyfile uses explicit container names (`konote-web-1`, `konote-dev-web-1`), not bare service names (`web`). See the troubleshooting section of `docs/deploy-ovhcloud.md` for the fix.
+   If curl returns `404 Not Found` despite healthy containers, **Caddy is routing to the wrong container** (Docker DNS conflict). Check that the Caddyfile uses explicit container names (`konote-web-1`, `konote-dev-web-1`), not bare service names (`web`). See the troubleshooting section of `docs/two-sites-one-server.md` for the fix.
 
 5. Only if the deploy fails or prints a warning, inspect logs.
 

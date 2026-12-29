@@ -10,7 +10,7 @@ This document tells you everything you need to back up, restore, and recover KoN
 
 | Task | Where to Find It |
 |------|-------------------|
-| Keep a copy away from the server | [OVHcloud guide](deploy-ovhcloud.md#keep-a-copy-away-from-the-server) |
+| Keep a copy away from the server | [Storage for backups](install-konote.md#storage-for-backups) |
 | Back up Docker Compose databases | [Docker Compose Backup](#docker-compose-backup-commands) |
 | Test backup/restore end-to-end | `scripts/test-backup-restore.ps1` |
 | Verify a restored database | `python manage.py verify_backup_restore` |
@@ -217,13 +217,13 @@ Before you start any restore, confirm you have all of these:
 
 ### Restore on Docker Compose
 
-On a server set up with the [OVHcloud guide](deploy-ovhcloud.md), run:
+On a server set up with the [installation guide](install-konote.md), run:
 
 ```bash
 sudo /opt/konote/scripts/restore-backup.sh
 ```
 
-It asks which backup to use, restores both databases and opens KoNote again. For an off-server copy, or a server that was lost, follow [Restoring from a backup](deploy-ovhcloud.md#restoring-from-a-backup).
+It asks which backup to use, restores both databases and opens KoNote again. For an off-server copy, or a server that was lost, follow [Restore a backup](looking-after-konote.md#restore-a-backup).
 
 ### Post-Restore Verification
 
