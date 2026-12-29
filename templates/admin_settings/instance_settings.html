@@ -6,10 +6,10 @@
 {% block content %}
 <hgroup>
     <h1>{% trans "Instance Settings" %}</h1>
-    <p>{% trans "Configure branding, date format, and session behaviour." %}</p>
+    <p>{% trans "Privacy level, name, colour and sign-out time." %}</p>
 </hgroup>
 
-{% include "admin_settings/_page_help.html" with content=_('Instance settings control branding, date format, session timeout, and external integrations like document storage. These settings affect everyone who uses this KoNote instance.') %}
+{% include "admin_settings/_page_help.html" with content=_('Instance settings control the privacy level, branding, session timeout, and external integrations like document storage. These settings affect everyone who uses this KoNote instance.') %}
 
 <form method="post">
     {% csrf_token %}
@@ -34,7 +34,21 @@
             {% endfor %}
         </div>
         {% if form.access_tier.errors %}
-        <small class="badge badge-danger">{{ form.access_tier.errors.0 }}</small>
+        <p role="alert" class="badge badge-danger">{{ form.access_tier.errors.0 }}</p>
+        {% if form.lowers_tier %}
+        <ul>
+            {% if form.saved_tier == "3" %}
+            <li>{% trans "Program managers will open notes without giving a reason, and with no time limit." %}</li>
+            {% endif %}
+            {% if form.cleaned_data.access_tier == "1" or form.data.access_tier == "1" %}
+            <li>{% trans "The page that sets what the front desk sees will close. Safety flags already set for participants at risk of violence keep working, but staff can no longer add or remove one." %}</li>
+            {% endif %}
+        </ul>
+        <label>
+            {{ form.confirm_lower_tier }}
+            {{ form.confirm_lower_tier.label }}
+        </label>
+        {% endif %}
         {% endif %}
     </fieldset>
 
@@ -43,7 +57,7 @@
     <fieldset>
         <legend>{% trans "Branding & Display" %}</legend>
         {% for field in form %}
-            {% if field.name == "organization_name" or field.name == "organization_name_fr" or field.name == "support_email" or field.name == "organization_website" or field.name == "brand_color" or field.name == "date_format" or field.name == "session_timeout_minutes" %}
+            {% if field.name == "organization_name" or field.name == "organization_name_fr" or field.name == "support_email" or field.name == "organization_website" or field.name == "brand_color" or field.name == "session_timeout_minutes" %}
             <label for="{{ field.id_for_label }}">
                 {{ field.label }}
                 {% if field.field.required %}<abbr title="{% trans 'required' %}">*</abbr>{% endif %}

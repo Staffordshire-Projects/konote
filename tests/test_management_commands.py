@@ -194,6 +194,19 @@ class SeedIntakeFieldsTest(TestCase):
         self.assertEqual(CustomFieldGroup.objects.count(), group_count)
         self.assertEqual(CustomFieldDefinition.objects.count(), field_count)
 
+    def test_front_desk_sees_contact_details_only(self):
+        """New agencies start with everything else hidden from reception."""
+        from apps.clients.models import CustomFieldDefinition
+
+        call_command("seed_intake_fields", stdout=io.StringIO())
+        shown = CustomFieldDefinition.objects.exclude(front_desk_access="none")
+        self.assertEqual(
+            set(shown.values_list("group__title", flat=True)),
+            {"Contact Information", "Emergency Contact", "Parent/Guardian Information"},
+        )
+        self.assertFalse(shown.filter(name__in=["Pronouns", "Custody/Access Notes"]).exists())
+        self.assertTrue(shown.filter(name="Primary Phone", front_desk_access="edit").exists())
+
     def test_youth_groups_archived_by_default(self):
         """Youth/recreation field groups are archived by default."""
         from apps.clients.models import CustomFieldGroup
@@ -272,7 +285,7 @@ class SeedDemoDataTest(TestCase):
         from apps.programs.models import Program
 
         call_command("seed", stdout=io.StringIO())
-        setting = InstanceSetting.objects.get(setting_key="date_format")
+        setting = InstanceSetting.objects.get(setting_key="session_timeout_minutes")
         setting.setting_value = "QA-MODIFIED"
         setting.save()
         program = Program.objects.get(name="Supported Employment")
@@ -284,7 +297,7 @@ class SeedDemoDataTest(TestCase):
 
         call_command("seed", strict_demo=True, stdout=io.StringIO())
 
-        self.assertEqual(InstanceSetting.objects.get(setting_key="date_format").setting_value, "YYYY-MM-DD")
+        self.assertEqual(InstanceSetting.objects.get(setting_key="session_timeout_minutes").setting_value, "30")
         self.assertEqual(Program.objects.get(name="Supported Employment").colour_hex, "#3B82F6")
         self.assertTrue(ClientFile.objects.filter(record_id="DEMO-001", is_demo=True).exists())
         self.assertFalse(ClientFile.objects.filter(record_id="CHANGED-001").exists())

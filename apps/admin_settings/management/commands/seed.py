@@ -303,17 +303,15 @@ class Command(BaseCommand):
         defaults = {
             "organization_name": "",
             "organization_website": "",
-            "date_format": "YYYY-MM-DD",
-            "time_format": "h:mma",
-            "timestamp_format": "MMM D, YYYY - h:mma",
             "session_timeout_minutes": "30",
-            "print_header": "",
-            "print_footer": "CONFIDENTIAL",
-            "default_client_tab": "notes",
             "staff_messaging_enabled": "true",
-            "document_storage_provider": "google_drive",
-            "document_storage_url_template": "https://drive.google.com/drive/search?q={record_id}",
+            "document_storage_provider": "none",
         }
+        if settings.DEMO_MODE:
+            defaults.update({
+                "document_storage_provider": "google_drive",
+                "document_storage_url_template": "https://drive.google.com/drive/search?q={record_id}",
+            })
         created = 0
         writer = InstanceSetting.objects.update_or_create if self.strict_demo else InstanceSetting.objects.get_or_create
         for key, value in defaults.items():

@@ -114,6 +114,10 @@ ALLOWED_DOCUMENT_DOMAINS = [
 ]
 
 
+# The colour used when an agency has not chosen one (static/css/main.css).
+DEFAULT_BRAND_COLOUR = "#3176aa"
+
+
 class InstanceSettingsForm(forms.Form):
     """Form for instance-level settings."""
 
@@ -124,6 +128,10 @@ class InstanceSettingsForm(forms.Form):
         help_text=_("Controls which advanced permission features are active. "
                      "The baseline role matrix is always enforced at every tier."),
         widget=forms.RadioSelect,
+    )
+    confirm_lower_tier = forms.BooleanField(
+        required=False,
+        label=_("Yes, remove these protections"),
     )
 
     organization_name = forms.CharField(
@@ -150,16 +158,6 @@ class InstanceSettingsForm(forms.Form):
             "type": "color",
             "style": "width: 4rem; height: 2.5rem; padding: 0.25rem; cursor: pointer;",
         }),
-    )
-    date_format = forms.ChoiceField(
-        choices=[
-            ("Y-m-d", "2026-02-02 (ISO)"),
-            ("M d, Y", "Feb 02, 2026"),
-            ("d/m/Y", "02/02/2026"),
-            ("m/d/Y", "02/02/2026 (US)"),
-        ],
-        label=_("Date Format"),
-        help_text=_("How dates appear in reports, notes, and file headers."),
     )
     session_timeout_minutes = forms.IntegerField(
         min_value=5, max_value=480, initial=30,
@@ -243,6 +241,10 @@ class InstanceSettingsForm(forms.Form):
 
     def clean_brand_color(self):
         value = self.cleaned_data.get("brand_color", "").strip()
+        # A colour box cannot be empty: it shows the standard colour. Saving
+        # that must not count as choosing one.
+        if value.lower() == DEFAULT_BRAND_COLOUR and not self.saved_brand_color:
+            return ""
         if value and not re.match(r'^#[0-9a-fA-F]{6}$', value):
             raise forms.ValidationError(_("Enter a valid hex colour (e.g. #3176aa)."))
         return value
@@ -250,7 +252,7 @@ class InstanceSettingsForm(forms.Form):
     SETTING_KEYS = [
         "access_tier",
         "organization_name", "organization_name_fr", "support_email", "organization_website", "brand_color",
-        "date_format", "session_timeout_minutes",
+        "session_timeout_minutes",
         "document_storage_provider", "document_storage_url_template",
         "privacy_officer_name", "privacy_officer_email",
         "portal_footer_text", "portal_footer_text_fr",
@@ -269,6 +271,9 @@ class InstanceSettingsForm(forms.Form):
     def __init__(self, *args, **kwargs):
         current_settings = kwargs.pop("current_settings", {})
         super().__init__(*args, **kwargs)
+        self.saved_tier = current_settings.get("access_tier", "1")
+        self.saved_brand_color = current_settings.get("brand_color", "")
+        self.fields["brand_color"].initial = DEFAULT_BRAND_COLOUR
         for key in self.SETTING_KEYS:
             if key in current_settings:
                 self.fields[key].initial = current_settings[key]
@@ -279,6 +284,15 @@ class InstanceSettingsForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+
+        tier = cleaned.get("access_tier")
+        self.lowers_tier = bool(tier) and tier < self.saved_tier
+        if self.lowers_tier and not cleaned.get("confirm_lower_tier"):
+            self.add_error("access_tier", _(
+                "This level protects participants less than the current one. "
+                "Nothing has been saved. To go ahead, tick the box below."
+            ))
+
         provider = cleaned.get("document_storage_provider", "none")
         template = cleaned.get("document_storage_url_template", "").strip()
 

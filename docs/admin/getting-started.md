@@ -51,7 +51,6 @@ Control your organisation's branding and behaviour.
 | **Product Name** | Shown in header and titles | "Youth Housing -- KoNote" |
 | **Support Email** | Displayed in footer | support@agency.ca |
 | **Logo URL** | Your organisation's logo | https://example.com/logo.png |
-| **Date Format** | How dates appear throughout the system | 2026-02-03 (ISO) |
 | **Session Timeout** | Minutes before auto-logout | 30 |
 
 4. Click **Save**
@@ -93,7 +92,7 @@ python manage.py apply_setup config.json --dry-run
 
 The command will create, in order:
 
-1. **Instance settings** -- product name, logo, support email, date format
+1. **Instance settings** -- product name, logo, support email
 2. **Terminology overrides** -- customised terms (e.g., "Client" -> "Participant")
 3. **Feature toggles** -- which modules to enable or disable
 4. **Programs** -- service lines with names, descriptions, and colours

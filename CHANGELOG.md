@@ -47,6 +47,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Safer starting settings**
+- In a new agency, the front desk sees contact details only. The reason someone came, pronouns, health, custody and consent answers start hidden. **Agencies already set up:** updating does not change your settings, so check the Field Access page.
+- Lowering the access level now lists the protections that will stop and saves nothing until the administrator confirms. The change is recorded.
+- One person's sign-in mistakes no longer lock out everyone in the office. Five wrong passwords lock that account at that location for 15 minutes.
+- New sites no longer start with a Google Drive link.
+- Saving the settings page no longer turns the agency's colour black. The date format setting is gone, because nothing used it.
+
 **Writing emails and the draft report template removed**
 - Staff no longer write emails to participants inside KoNote. They use the agency's own email and log the contact. Appointment reminders by email and text stay.
 - The draft "Program Outcome Report Template" is gone. The Standard Report covers the same content for the reports each funder needs. Old bookmarks lead to it.

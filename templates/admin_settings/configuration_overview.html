@@ -242,11 +242,6 @@
                 <td class="config-edit"><a href="{% url 'admin_settings:instance_settings' %}">{% trans "Edit" %}</a></td>
             </tr>
             <tr>
-                <th>{% trans "Date Format" %}</th>
-                <td>{{ date_format }}</td>
-                <td class="config-edit"><a href="{% url 'admin_settings:instance_settings' %}">{% trans "Edit" %}</a></td>
-            </tr>
-            <tr>
                 <th>{% trans "Session Timeout" %}</th>
                 <td>{% blocktrans with mins=session_timeout %}{{ mins }} minutes{% endblocktrans %}</td>
                 <td class="config-edit"><a href="{% url 'admin_settings:instance_settings' %}">{% trans "Edit" %}</a></td>

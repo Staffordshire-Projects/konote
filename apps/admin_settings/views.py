@@ -453,7 +453,20 @@ def instance_settings(request):
     if request.method == "POST":
         form = InstanceSettingsForm(request.POST, current_settings=current_settings)
         if form.is_valid():
+            old_tier, new_tier = form.saved_tier, form.cleaned_data["access_tier"]
             form.save()
+            if new_tier != old_tier:
+                from apps.audit.models import AuditLog
+                from konote.utils import get_client_ip
+                AuditLog.objects.using("audit").create(
+                    event_timestamp=tz.now(),
+                    user_id=request.user.pk,
+                    user_display=request.user.display_name,
+                    ip_address=get_client_ip(request),
+                    action="update",
+                    resource_type="settings",
+                    metadata={"setting": "access_tier", "old": old_tier, "new": new_tier},
+                )
             messages.success(request, _("Settings updated."))
             return redirect("admin_settings:instance_settings")
     else:
@@ -773,7 +786,6 @@ def configuration_overview(request):
 
     # --- Branding ---
     brand_colour = settings_all.get("brand_colour", "")
-    date_format = settings_all.get("date_format", "YYYY-MM-DD")
     session_timeout = settings_all.get("session_timeout_minutes", "30")
 
     # --- Integrations ---
@@ -825,7 +837,6 @@ def configuration_overview(request):
         "standardized_instruments": standardized_instruments,
         # Branding
         "brand_colour": brand_colour,
-        "date_format": date_format,
         "session_timeout": session_timeout,
         # Integrations
         "document_storage": document_storage,

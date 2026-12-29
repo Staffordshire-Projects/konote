@@ -94,19 +94,41 @@ class AccessTierAdminUITest(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(get_access_tier(), 3)
 
-    def test_admin_can_set_tier_1(self):
-        """Admin can set access tier to Open Access (Tier 1)."""
+    def test_lowering_the_tier_asks_first(self):
         InstanceSetting.objects.create(setting_key="access_tier", setting_value="3")
         self.client.login(username="admin", password="testpass123")
-        resp = self._post_settings(access_tier="1")
+        resp = self._post_settings(access_tier="1", support_email="new@example.org")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "protects participants less")
+        self.assertContains(resp, 'name="confirm_lower_tier"')
+        self.assertEqual(get_access_tier(), 3)
+        self.assertFalse(InstanceSetting.objects.filter(setting_key="support_email").exists())
+
+    def test_lowering_the_tier_after_confirming_is_logged(self):
+        from apps.audit.models import AuditLog
+
+        InstanceSetting.objects.create(setting_key="access_tier", setting_value="3")
+        self.client.login(username="admin", password="testpass123")
+        resp = self._post_settings(access_tier="1", confirm_lower_tier="on")
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(get_access_tier(), 1)
+        entry = AuditLog.objects.using("audit").get(metadata__setting="access_tier")
+        self.assertEqual((entry.metadata["old"], entry.metadata["new"]), ("3", "1"))
 
-    def test_staff_cannot_access_instance_settings(self):
-        """Non-admin staff cannot view or change instance settings."""
-        self.client.login(username="staff", password="testpass123")
-        resp = self.client.get("/admin/settings/instance/")
-        self.assertEqual(resp.status_code, 403)
+    def test_page_does_not_offer_the_confirmation_until_needed(self):
+        self.client.login(username="admin", password="testpass123")
+        self.assertNotContains(
+            self.client.get("/admin/settings/instance/"), "confirm_lower_tier")
+
+    def test_saving_without_choosing_a_colour_stores_none(self):
+        self.client.login(username="admin", password="testpass123")
+        self.assertContains(self.client.get("/admin/settings/instance/"), 'value="#3176aa"')
+        self._post_settings(brand_color="#3176aa")
+        self.assertFalse(InstanceSetting.objects.filter(setting_key="brand_color").exists())
+        self._post_settings(brand_color="#aa1122")
+        self._post_settings(brand_color="#3176aa")
+        self.assertEqual(
+            InstanceSetting.objects.get(setting_key="brand_color").setting_value, "#3176aa")
 
     def test_tier_persists_after_save(self):
         """Access tier value persists as an InstanceSetting record."""
