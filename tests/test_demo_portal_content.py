@@ -1,8 +1,7 @@
 """Integration test for demo portal content generation.
 
 Runs the DemoDataEngine and verifies that each portal participant
-has journal entries, staff notes, messages, surveys (one completed,
-one pending), and resource links.
+has staff notes and surveys (one completed, one pending).
 """
 from django.test import TestCase, override_settings
 from cryptography.fernet import Fernet
@@ -40,8 +39,7 @@ class DemoPortalContentTest(TestCase):
     def test_portal_content_created_for_all_participants(self):
         """Run demo engine and verify portal content exists."""
         from apps.portal.models import (
-            ParticipantJournalEntry, ParticipantMessage,
-            ParticipantUser, PortalResourceLink, StaffPortalNote,
+            ParticipantUser, StaffPortalNote,
         )
         from apps.surveys.models import SurveyAssignment
 
@@ -56,27 +54,11 @@ class DemoPortalContentTest(TestCase):
 
         for pu in participants:
             with self.subTest(participant=str(pu)):
-                # Journal entries
-                journals = ParticipantJournalEntry.objects.filter(
-                    participant_user=pu,
-                )
-                self.assertGreater(
-                    journals.count(), 0,
-                    f"{pu} has no journal entries",
-                )
-
                 # Staff notes
                 notes = StaffPortalNote.objects.filter(client_file=pu.client_file)
                 self.assertGreater(
                     notes.count(), 0,
                     f"{pu} has no staff notes",
-                )
-
-                # Messages
-                msgs = ParticipantMessage.objects.filter(participant_user=pu)
-                self.assertGreater(
-                    msgs.count(), 0,
-                    f"{pu} has no messages",
                 )
 
                 # Survey assignments — at least one pending and one completed
@@ -93,19 +75,10 @@ class DemoPortalContentTest(TestCase):
                     f"{pu} has no completed survey",
                 )
 
-        # Program-level resource links
-        resources = PortalResourceLink.objects.filter(
-            created_by__is_demo=True,
-        )
-        self.assertGreater(
-            resources.count(), 0,
-            "No portal resource links created",
-        )
-
     def test_cleanup_removes_all_portal_content(self):
-        """Verify cleanup removes surveys, portal content, and resources."""
+        """Verify cleanup removes surveys and portal content."""
         from apps.portal.models import (
-            ParticipantJournalEntry, PortalResourceLink,
+            StaffPortalNote,
         )
         from apps.surveys.models import Survey
 
@@ -114,7 +87,7 @@ class DemoPortalContentTest(TestCase):
 
         # Verify data exists
         self.assertGreater(
-            ParticipantJournalEntry.objects.filter(
+            StaffPortalNote.objects.filter(
                 client_file__is_demo=True
             ).count(), 0,
         )
@@ -127,20 +100,14 @@ class DemoPortalContentTest(TestCase):
 
         # Verify everything is gone
         self.assertEqual(
-            ParticipantJournalEntry.objects.filter(
+            StaffPortalNote.objects.filter(
                 client_file__is_demo=True
             ).count(), 0,
-            "Journal entries not cleaned up",
+            "Staff notes not cleaned up",
         )
         self.assertEqual(
             Survey.objects.filter(created_by__is_demo=True).count(), 0,
             "Surveys not cleaned up",
-        )
-        self.assertEqual(
-            PortalResourceLink.objects.filter(
-                created_by__is_demo=True
-            ).count(), 0,
-            "Portal resources not cleaned up",
         )
 
     def test_force_regeneration_no_duplicates(self):
@@ -174,11 +141,11 @@ class DemoPortalContentTest(TestCase):
             "description": "test",
             "programs": {},
             "portal": {
-                "journal_pools": {},
-                "jornal_pool": {},  # typo
+                "staff_notes_pool": {},
+                "staf_notes_pool": {},  # typo
             },
             "portl": {},  # typo
         })
         warnings = stderr.getvalue()
         self.assertIn("portl", warnings)
-        self.assertIn("jornal_pool", warnings)
+        self.assertIn("staf_notes_pool", warnings)

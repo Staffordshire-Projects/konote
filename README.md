@@ -140,8 +140,6 @@ For the research basis behind these design choices, see [Design Principles](docs
 
 ### Participant Portal
 - Separate participant-facing interface for viewing goals, progress, and milestones
-- Journal entries with optional disclosure to staff
-- Messaging between participants and their workers
 - **Survey completion** — fill in assigned surveys with multi-page forms and auto-save
 - **Password reset** — self-service via 6-digit email code with rate limiting
 - **Staff-assisted login** — one-time token for helping participants who can't self-register

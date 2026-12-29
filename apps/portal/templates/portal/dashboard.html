@@ -71,25 +71,7 @@
             </article>
         </a>
 
-        {% if features.portal_journal %}
-        <a href="{% url 'portal:journal' %}" class="portal-card">
-            <article>
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                <h2>{% trans "My Journal" %}</h2>
-                <p>{% trans "A private space to write your thoughts." %}</p>
-            </article>
-        </a>
-        {% endif %}
 
-        {% if features.portal_messaging %}
-        <a href="{% url 'portal:message_to_worker' %}" class="portal-card">
-            <article>
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <h2>{% blocktrans with worker_term=term.worker %}Message My {{ worker_term }}{% endblocktrans %}</h2>
-                <p>{% blocktrans with worker_term=term.worker %}Send a message for your {{ worker_term }} to read.{% endblocktrans %}</p>
-            </article>
-        </a>
-        {% endif %}
 
         {% if features.surveys and pending_surveys %}
         <a href="{% if single_survey_url %}{{ single_survey_url }}{% else %}{% url 'portal:surveys' %}{% endif %}" class="portal-card">

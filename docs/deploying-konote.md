@@ -431,7 +431,7 @@ Trigger rules can automatically assign surveys when certain events occur (e.g., 
 
 ## Participant Portal Setup
 
-The participant portal is a separate, participant-facing interface where participants can view their goals, progress, journal entries, and surveys. It is **disabled by default**.
+The participant portal is a separate, participant-facing interface where participants can view their goals, progress and surveys. It is **disabled by default**.
 
 ### Feature Toggle
 
@@ -440,8 +440,6 @@ Enable the portal from the admin UI:
 1. Go to **Admin → Settings → Features**
 2. Turn on **Participant Portal**
 3. Click **Save**
-
-Turning on the portal also makes sub-features available: **Journal**, **Messaging**, and **Resources** each have their own toggles that depend on the portal being enabled.
 
 ### Environment Variables
 
@@ -465,13 +463,13 @@ Running `python manage.py migrate` creates these tables in the main database:
 |-------|---------|
 | `portal_participant_users` | Participant login accounts (encrypted email, HMAC hash, MFA, lockout) |
 | `portal_invites` | Single-use invite tokens for participant onboarding |
-| `portal_journal_entries` | Private journal entries written by participants (encrypted) |
-| `portal_messages` | Messages from participants to staff (encrypted) |
+| `portal_journal_entries` | No longer used. Kept so that nothing already entered is lost |
+| `portal_messages` | No longer used. Kept so that nothing already entered is lost |
 | `portal_staff_notes` | Notes from staff visible in a participant's portal (encrypted) |
 | `portal_correction_requests` | Participant requests to correct their recorded data (PHIPA/PIPEDA) |
 | `portal_staff_assisted_login_tokens` | One-time tokens for in-person portal login |
-| `portal_resource_links` | Program-level resource links (bilingual) |
-| `portal_client_resource_links` | Per-participant resource links added by staff |
+| `portal_resource_links` | No longer used. Kept so that nothing already entered is lost |
+| `portal_client_resource_links` | No longer used. Kept so that nothing already entered is lost |
 
 ### Portal Invitations
 

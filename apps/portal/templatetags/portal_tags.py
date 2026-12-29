@@ -18,11 +18,7 @@ _SECTION_PATHS = {
     "dashboard": "/my/",
     "goals": "/my/goals/",
     "progress": "/my/progress/",
-    "my_words": "/my/my-words/",
     "milestones": "/my/milestones/",
-    "journal": "/my/journal/",
-    "message": "/my/message/",
-    "discuss_next": "/my/discuss-next/",
     "settings": "/my/settings/",
     "safety": "/my/safety/",
 }

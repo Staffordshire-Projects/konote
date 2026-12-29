@@ -1,6 +1,6 @@
 # Portal
 
-The participant portal gives participants a secure way to view their goals, progress, and journal entries. Staff manage portal access from the participant detail page.
+The participant portal gives participants a secure way to view their goals and progress. Staff manage portal access from the participant detail page.
 
 ---
 
@@ -35,7 +35,7 @@ If a participant should no longer have portal access:
 1. Go to their file -> **Portal** -> **Manage Portal**
 2. Click **Revoke Access**
 
-This deactivates their account immediately. They will not be able to log in. Historical data (journal entries, messages) is preserved.
+This deactivates their account immediately. They will not be able to log in. What they entered is kept.
 
 ---
 

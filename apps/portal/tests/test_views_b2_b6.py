@@ -162,6 +162,12 @@ class DashboardViewTests(PortalViewsB2B6Base):
         self.assertContains(response, "My Progress")
         self.assertContains(response, "Milestones")
 
+    def test_journal_messages_and_resources_do_not_exist(self):
+        self._login()
+        for name in ("journal", "journal/new", "message", "discuss-next", "my-words", "resources"):
+            with self.subTest(name):
+                self.assertEqual(self.client.get(f"/my/{name}/").status_code, 404)
+
     def test_dashboard_new_since_banner(self):
         """Dashboard should show new-since-last-visit banner when there are updates."""
         from django.utils import timezone
@@ -322,41 +328,6 @@ class ProgressViewTests(PortalViewsB2B6Base):
         self._login()
         response = self.client.get("/my/progress/")
         self.assertNotContains(response, "chart-data")
-
-
-class MyWordsViewTests(PortalViewsB2B6Base):
-    """B6: What I've been saying page."""
-
-    def test_my_words_renders(self):
-        self._login()
-        response = self.client.get("/my/my-words/")
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "What I")
-
-    def test_my_words_shows_reflection(self):
-        """Page should show participant reflections."""
-        self._login()
-        response = self.client.get("/my/my-words/")
-        self.assertContains(response, "I feel better about my options")
-
-    def test_my_words_shows_client_words(self):
-        """Page should show client_words from note targets."""
-        self._login()
-        response = self.client.get("/my/my-words/")
-        self.assertContains(response, "I found a few leads")
-
-    def test_my_words_shows_goal_context(self):
-        """Client words entries should show which goal they relate to."""
-        self._login()
-        response = self.client.get("/my/my-words/")
-        self.assertContains(response, "Find stable housing")
-
-    def test_my_words_empty_state(self):
-        """No reflections or words should show empty state."""
-        self.note.delete()
-        self._login()
-        response = self.client.get("/my/my-words/")
-        self.assertContains(response, "Nothing here yet")
 
 
 class MilestonesViewTests(PortalViewsB2B6Base):

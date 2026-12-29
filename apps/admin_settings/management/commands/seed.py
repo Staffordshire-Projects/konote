@@ -266,7 +266,6 @@ class Command(BaseCommand):
             ("messaging_email", True),
             ("surveys", False),
             ("circles", False),
-            ("portal_resources", False),
         ]
         created = 0
         for key, enabled in defaults:
@@ -295,7 +294,7 @@ class Command(BaseCommand):
                 is_enabled=True
             )
             self.stdout.write(
-                "  Demo mode: participant_portal, messaging_email, surveys, circles, portal_resources enabled."
+                "  Demo mode: participant_portal, messaging_email, surveys, circles enabled."
             )
 
     def _seed_instance_settings(self):
@@ -669,8 +668,7 @@ class Command(BaseCommand):
                     password="demo1234",
                 )
                 participant.mfa_method = "exempt"
-                participant.journal_disclosure_shown = True
-                participant.save(update_fields=["mfa_method", "journal_disclosure_shown"])
+                participant.save(update_fields=["mfa_method"])
                 self.stdout.write(f"  Demo portal participant: {display_name} ({record_id}) created.")
             else:
                 self.stdout.write(f"  Demo portal participant: {display_name} ({record_id}) already exists.")

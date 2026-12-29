@@ -47,6 +47,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Portal journal, messages, resources and usage page removed**
+- The participant portal keeps goals, progress, milestones, surveys and requests for a correction. The private journal, messages to a worker, "discuss next time", "my words", resource links and the usage page are gone, with their three feature switches.
+- Messages were taken out because an agency has to watch them every day, and a person in distress could write to a channel nobody reads.
+- The sign-up and consent pages now describe only what is there.
+- What was entered stays in the database.
+
 **Smaller features removed**
 - Settings: the configuration file generator, chart diagnostics, the plausibility tuning page, backup reminders (the server makes the backups) and seven feature switches. Three of those switches never did anything: Shift Summaries, Participant Avatars and Plan Export to Word.
 - Participant page: there is one layout, and the financial snapshot is gone. The fields it showed are still on the page.

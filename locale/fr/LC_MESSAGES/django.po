@@ -25450,3 +25450,21 @@ msgstr "KoNote offre deux façons de travailler avec plusieurs personnes :"
 
 msgid "%(groups)s → Add"
 msgstr "%(groups)s → Ajouter"
+
+msgid "Staff at your agency can read what you send them here."
+msgstr "Le personnel de votre organisme peut lire ce que vous lui envoyez ici."
+
+msgid "Requests to correct your information"
+msgstr "Demandes de correction de vos renseignements"
+
+msgid "Answers to surveys"
+msgstr "Réponses aux sondages"
+
+msgid "Staff at your agency can read these."
+msgstr "Le personnel de votre organisme peut les lire."
+
+msgid "Secure portal where participants view their goals and progress."
+msgstr "Portail sécurisé où les participants consultent leurs objectifs et leurs progrès."
+
+msgid "Participants can see their goals, progress and milestones, and ask for a correction"
+msgstr "Les participants peuvent voir leurs objectifs, leurs progrès et leurs étapes franchies, et demander une correction"

@@ -365,64 +365,14 @@ PROGRAM_SUGGESTION_THEMES = {
 }
 
 # ---------------------------------------------------------------------------
-# Portal content pools — journal entries, messages, staff notes
+# Portal content pools — staff notes
 # ---------------------------------------------------------------------------
 
-# Journal entries keyed by trend. Each participant gets entries matching their
-# trend. The "days_ago" values space entries out over the participation period.
-PORTAL_JOURNAL_ENTRIES = {
-    "improving": [
-        {"days_ago": 120, "content": "First day in the program. Feeling nervous but hopeful. My worker seemed really understanding and didn't make me feel judged for where I'm starting from."},
-        {"days_ago": 90, "content": "Had my third session today. We set some goals together and for the first time it feels like I have an actual plan, not just a vague idea of what I need to do."},
-        {"days_ago": 60, "content": "I hit one of my goals this week! It's a small one but my worker said small wins matter. I'm starting to believe that."},
-        {"days_ago": 35, "content": "Things are feeling more manageable now. I look back at where I was three months ago and I can see actual progress. Still have a long way to go but the direction is right."},
-        {"days_ago": 10, "content": "Checked my progress charts today and seeing the line go up actually made me smile. I shared this with my family and they're proud of me too."},
-    ],
-    "mixed": [
-        {"days_ago": 110, "content": "Starting out. Not sure what to expect from this program but I need to make some changes."},
-        {"days_ago": 80, "content": "Had a good session this week. Felt like we were making progress. Then something came up at home and it set me back."},
-        {"days_ago": 50, "content": "Frustrated today. I feel like I take two steps forward and one step back. My worker says that's normal but it doesn't feel normal."},
-        {"days_ago": 25, "content": "Better week. Got back on track after a rough patch. Trying not to be too hard on myself when things don't go perfectly."},
-    ],
-    "struggling": [
-        {"days_ago": 100, "content": "Starting this program because I need help. Things have been really hard lately."},
-        {"days_ago": 65, "content": "Missed my last appointment because I couldn't get there. Feeling discouraged."},
-        {"days_ago": 30, "content": "My worker called to check in even though I missed again. That meant a lot. Going to try harder to make the next one."},
-    ],
-    "crisis_then_improving": [
-        {"days_ago": 130, "content": "Everything feels overwhelming right now. I don't know where to start but I know I need help."},
-        {"days_ago": 100, "content": "My worker helped me deal with the most urgent things first. It's still hard but at least I know what to focus on."},
-        {"days_ago": 70, "content": "The crisis is over. Breathing a little easier now. Starting to work on longer-term goals."},
-        {"days_ago": 40, "content": "Looking back at where I was two months ago, I can't believe how far I've come. Still fragile but getting stronger."},
-        {"days_ago": 10, "content": "Had a really good session today. For the first time in a long time, I feel like I'm going to be okay."},
-    ],
-}
-# Fallback for trends not in the dict above
-PORTAL_JOURNAL_ENTRIES["stable"] = PORTAL_JOURNAL_ENTRIES["improving"][:3]
-
 PORTAL_STAFF_NOTES = [
-    {"days_ago": 80, "content": "Welcome to your portal! You can use this space to check your goals, track progress, and send messages. I'm here if you have any questions."},
+    {"days_ago": 80, "content": "Welcome to your portal! You can use this space to check your goals, and track progress. I'm here if you have any questions."},
     {"days_ago": 50, "content": "Great progress this month. Keep up the good work — remember, you can check your progress charts anytime from the dashboard."},
-    {"days_ago": 20, "content": "Just a reminder that you can use the journal feature to write down your thoughts between sessions. It's private — only you can see it."},
-    {"days_ago": 5, "content": "Your next session is coming up. If there's anything specific you want to discuss, feel free to send me a message through the portal beforehand."},
-]
-
-PORTAL_MESSAGES = [
-    {"days_ago": 70, "type": "general", "content": "Hi, I had a question about something we discussed in our last session. Can we go over the action plan again next time?"},
-    {"days_ago": 40, "type": "pre_session", "content": "Before our next meeting, I wanted to let you know that I tried what we talked about and it went pretty well. I'll tell you more when we meet."},
-    {"days_ago": 15, "type": "general", "content": "I need to reschedule our next appointment. Is there another time that works this week?"},
-]
-
-# Default program-level resources for the portal
-PORTAL_PROGRAM_RESOURCES = [
-    {
-        "title": "211 Ontario — Community & Social Services",
-        "title_fr": "211 Ontario — Services communautaires et sociaux",
-        "url": "https://211ontario.ca/",
-        "url_fr": "https://211ontario.ca/fr/",
-        "description": "Find local community services, supports, and programs across Ontario.",
-        "description_fr": "Trouvez des services communautaires, des soutiens et des programmes locaux partout en Ontario.",
-    },
+    {"days_ago": 20, "content": "Just a reminder that the Milestones page shows the goals you have reached so far."},
+    {"days_ago": 5, "content": "Your next session is coming up. If there's anything specific you want to discuss, call me beforehand."},
 ]
 
 # Survey definitions for the portal demo
@@ -594,8 +544,7 @@ class DemoDataEngine:
         "seed_assumptions",
     }
     _VALID_PORTAL_KEYS = {
-        "journal_pools", "staff_notes_pool", "messages_pool",
-        "program_resources", "client_resources", "survey_definitions",
+        "staff_notes_pool", "survey_definitions",
     }
 
     def _validate_profile_keys(self, profile):
@@ -2748,32 +2697,22 @@ class DemoDataEngine:
 
         self.log(f"  Created {created} demo portal accounts.")
 
-    # ----- Portal content: journals, messages, staff notes -----
+    # ----- Portal content: staff notes -----
 
     def create_demo_portal_content(self, client_assignments, users, profile):
         """Create rich portal content for demo participants.
 
-        Generates journal entries, staff portal notes, participant messages,
-        and client-specific resource links for participants who have portal
-        accounts. Uses profile data when available, otherwise falls back to
-        generic content pools.
+        Uses profile data when available, otherwise the generic staff notes.
         """
         from apps.portal.models import (
-            ClientResourceLink, ParticipantJournalEntry,
-            ParticipantMessage, ParticipantUser, StaffPortalNote,
+            ParticipantUser, StaffPortalNote,
         )
 
         now = self.now
         portal_profile = profile.get("portal", {})
-        profile_journals = portal_profile.get("journal_pools", {})
         profile_staff_notes = portal_profile.get("staff_notes_pool", PORTAL_STAFF_NOTES)
-        profile_messages = portal_profile.get("messages_pool", PORTAL_MESSAGES)
-        profile_client_resources = portal_profile.get("client_resources", [])
 
-        journal_count = 0
-        msg_count = 0
         note_count = 0
-        resource_count = 0
 
         for assignment in client_assignments:
             client = assignment.client
@@ -2786,43 +2725,8 @@ class DemoDataEngine:
                 continue
 
             # Skip if content already exists (idempotent)
-            if ParticipantJournalEntry.objects.filter(
-                participant_user=participant,
-            ).exists():
+            if StaffPortalNote.objects.filter(client_file=client).exists():
                 continue
-
-            # Get plan targets for linking journal entries
-            from apps.plans.models import PlanTarget
-            targets = list(
-                PlanTarget.objects.filter(
-                    client_file=client, status="default",
-                ).order_by("sort_order")[:3]
-            )
-
-            # --- Journal entries ---
-            entries = profile_journals.get(trend, PORTAL_JOURNAL_ENTRIES.get(
-                trend, PORTAL_JOURNAL_ENTRIES["improving"]
-            ))
-            for jd in entries:
-                entry = ParticipantJournalEntry(
-                    participant_user=participant,
-                    client_file=client,
-                )
-                entry.content = jd["content"]
-                # Link to a target if available
-                target_idx = jd.get("target_index")
-                if target_idx is not None and target_idx < len(targets):
-                    entry.plan_target = targets[target_idx]
-                elif targets and random.random() < 0.4:
-                    entry.plan_target = random.choice(targets)
-                entry.save()
-                backdate = now - timedelta(
-                    days=jd["days_ago"], hours=random.randint(18, 22),
-                )
-                ParticipantJournalEntry.objects.filter(pk=entry.pk).update(
-                    created_at=backdate,
-                )
-                journal_count += 1
 
             # --- Staff portal notes ---
             for nd in profile_staff_notes:
@@ -2841,43 +2745,7 @@ class DemoDataEngine:
                 )
                 note_count += 1
 
-            # --- Participant messages ---
-            for md in profile_messages:
-                msg = ParticipantMessage(
-                    client_file=client,
-                    participant_user=participant,
-                    message_type=md.get("type", "general"),
-                )
-                msg.content = md["content"]
-                msg.save()
-                backdate = now - timedelta(
-                    days=md["days_ago"], hours=random.randint(8, 20),
-                )
-                updates = {"created_at": backdate}
-                # Archive older messages (staff has addressed them)
-                if md["days_ago"] > 30:
-                    updates["archived_at"] = backdate + timedelta(hours=random.randint(1, 24))
-                ParticipantMessage.objects.filter(pk=msg.pk).update(**updates)
-                msg_count += 1
-
-            # --- Client-specific resource links ---
-            for rd in profile_client_resources:
-                ClientResourceLink.objects.get_or_create(
-                    client_file=client,
-                    url=rd["url"],
-                    defaults={
-                        "title": rd["title"],
-                        "description": rd.get("description", ""),
-                        "created_by": worker,
-                    },
-                )
-                resource_count += 1
-
-        self.log(
-            f"  Portal content: {journal_count} journal entries, "
-            f"{note_count} staff notes, {msg_count} messages, "
-            f"{resource_count} client resources."
-        )
+        self.log(f"  Portal content: {note_count} staff notes.")
 
     # ----- Portal surveys -----
 
@@ -3059,49 +2927,6 @@ class DemoDataEngine:
             f"  Portal surveys: {len(surveys)} surveys, "
             f"{assignments_created} assignments, {responses_created} responses."
         )
-
-    # ----- Portal resources -----
-
-    def create_demo_portal_resources(self, client_assignments, users, profile):
-        """Create program-level resource links for the portal demo."""
-        from apps.portal.models import PortalResourceLink
-
-        portal_profile = profile.get("portal", {})
-        resources = portal_profile.get(
-            "program_resources", PORTAL_PROGRAM_RESOURCES,
-        )
-
-        if not resources:
-            return
-
-        # Find a staff user to be the creator
-        usernames = list(users.keys())
-        creator = users.get(usernames[1]) if len(usernames) > 1 else list(users.values())[0]
-
-        # Collect unique programs from client assignments
-        programs = {assignment.program for assignment in client_assignments}
-
-        created_count = 0
-        for program in programs:
-            for r_idx, rdef in enumerate(resources):
-                _, created = PortalResourceLink.objects.get_or_create(
-                    program=program,
-                    url=rdef["url"],
-                    defaults={
-                        "title": rdef["title"],
-                        "title_fr": rdef.get("title_fr", ""),
-                        "url_fr": rdef.get("url_fr", ""),
-                        "description": rdef.get("description", ""),
-                        "description_fr": rdef.get("description_fr", ""),
-                        "display_order": r_idx,
-                        "created_by": creator,
-                    },
-                )
-                if created:
-                    created_count += 1
-
-        if created_count:
-            self.log(f"  Created {created_count} portal resource links.")
 
     # ----- Organization profile -----
 
@@ -3426,17 +3251,13 @@ class DemoDataEngine:
                 with self.timed_stage("create demo portal accounts"):
                     self.create_demo_portal_accounts(client_assignments)
 
-                # 8. Create portal content (journals, messages, staff notes)
+                # 8. Create portal content (staff notes)
                 with self.timed_stage("create demo portal content"):
                     self.create_demo_portal_content(client_assignments, users, profile)
 
                 # 9. Create portal surveys with assignments and responses
                 with self.timed_stage("create demo portal surveys"):
                     self.create_demo_portal_surveys(client_assignments, users, profile)
-
-                # 10. Create portal resource links
-                with self.timed_stage("create demo portal resources"):
-                    self.create_demo_portal_resources(client_assignments, users, profile)
             else:
                 self.log("  Participant portal disabled — skipping portal demo content.")
 
