@@ -479,7 +479,7 @@ Reports now automatically include episode-level statistics — such as total ser
 **Program managers and admins** can export data:
 
 - **Build a Report** — People served, contacts, group attendance and results for one program and a fixed period, as a spreadsheet, PDF or web page. Leave the measures unticked for service figures only
-- **Client Data Export** — Download a client's complete data (for GDPR/privacy requests)
+- **Export All Data** — Download what your programs hold about one client, for an access request (Actions menu on the client's page). The first page says what is not in the file
 - **PDF Reports** — Generate printable progress reports
 
 Find export options under **Reports** in the main navigation.

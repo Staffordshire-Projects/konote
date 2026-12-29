@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n permissions_tags %}
 
 {% block title %}{% trans "Data Access Request" %} — {{ client }}{% endblock %}
 
@@ -48,31 +48,22 @@
     <header>
         <h2 style="margin: 0; font-size: 1.1rem;">{% trans "Information to Gather" %}</h2>
     </header>
-    <p class="secondary">{% trans "Not all items may apply to your agency. Include what you have." %}</p>
-
     <ul style="list-style: none; padding: 0;">
         <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-            <label><input type="checkbox"> {% trans "Client profile (print the profile page)" %}</label>
+            <label><input type="checkbox"> {% trans "The file from “Export All Data”, from a manager of each program the person attends" %}</label>
+            <p class="secondary" style="margin: 0.25rem 0 0 1.5rem; font-size: 0.85rem;">
+                {% trans "Its first page lists what is not in it." %}
+                {% has_permission "report.data_extract" as can_export %}
+                {% if can_export %}<a href="{% url 'reports:client_export' client_id=client.pk %}">{% trans "Export All Data" %}</a>{% endif %}
+            </p>
         </li>
         <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-            <label><input type="checkbox"> {% trans "Program enrolments and status" %}</label>
-        </li>
-        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-            <label><input type="checkbox"> {% trans "Progress notes (use the notes list — filter by this participant, print or export)" %}</label>
-        </li>
-        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-            <label><input type="checkbox"> {% trans "Plan goals and metric history (print the plan page)" %}</label>
-        </li>
-        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-            <label><input type="checkbox"> {% trans "Communication log entries" %}</label>
-        </li>
-        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-            <label><input type="checkbox"> {% trans "Survey responses (if your agency uses surveys)" %}</label>
+            <label><input type="checkbox"> {% trans "Paper files, emails and anything else kept outside KoNote" %}</label>
         </li>
         <li style="padding: 0.5rem 0;">
-            <label><input type="checkbox"> {% trans "Alerts and flags" %}</label>
+            <label><input type="checkbox"> {% trans "The whole file read through before it is given" %}</label>
             <p class="secondary" style="margin: 0.25rem 0 0 1.5rem; font-size: 0.85rem;">
-                {% trans "Review before including. You may withhold safety-related notes under PIPEDA s.9(1) if disclosure could threaten the safety of others." %}
+                {% trans "Look for other people's information, and for anything that could put someone in danger. The law may let you hold these back. Ask your privacy officer." %}
             </p>
         </li>
     </ul>

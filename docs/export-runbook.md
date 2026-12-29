@@ -197,7 +197,7 @@ Both commands should be scheduled in production:
 | User tries to create a metric/funder report export | They are not an admin or program manager | Assign them the `program_manager` role for the relevant program |
 | User tries to create a client data export | They are not an admin | Only admins can export client data. This is by design -- it contains full PII |
 | User tries to download someone else's export link | Only the creator and admins can download | The creator should share the file directly, or an admin can download it |
-| Front desk tries to export individual client data | Front desk do not have export access | Staff role or higher is required for individual client exports |
+| Front desk tries to export individual client data | Front desk do not have export access | A program manager for that client is needed for "Export All Data" |
 
 **Role requirements summary:**
 
@@ -206,7 +206,7 @@ Both commands should be scheduled in production:
 | Metric Report | Program Manager (for their programs) or Admin (any program) |
 | Funder Report | Program Manager (for their programs) or Admin (any program) |
 | Client Data Export | Admin only |
-| Individual Client Export | Staff (must have program role for that client) |
+| Export All Data (one client) | Program Manager (for their programs) |
 
 ### PDF generation failures
 

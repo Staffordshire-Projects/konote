@@ -69,7 +69,7 @@ Every page or file that shows a client, every change, every export and every sig
 
 ### Q9. Can individuals access or correct their personal information?
 
-**A:** Yes. Caseworkers can update client information through the application at any time. For formal data access requests, staff can export a single client's data in a portable format, selecting which sections to include (plans, notes, metrics, events, custom fields). This export capability supports PIPEDA's data portability requirements. [Your agency should document the process for clients to submit access or correction requests.]
+**A:** Yes. Caseworkers can update client information through the application at any time. For formal data access requests, a program manager can export what their programs hold about one client as a PDF, a spreadsheet or a data file. The file states which programs it covers and what is not in it. When the client attends several programs, each manager exports their part. [Your agency should document the process for clients to submit access or correction requests.]
 
 ---
 

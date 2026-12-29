@@ -596,7 +596,7 @@ When you open a client's file, you'll see an **Actions** button at the top of th
 | **New Alert** | Flag a safety concern |
 | **Schedule Meeting** | Book a meeting with the client |
 | **Export PDF** | Download a progress report as PDF |
-| **Export All Data** | Download the client's complete data (program managers only) |
+| **Export All Data** | Download what your programs hold about the client, for an access request (program managers only) |
 | **Edit** | Edit the client record |
 | **Transfer** | Transfer between programs (requires transfer permission) |
 
