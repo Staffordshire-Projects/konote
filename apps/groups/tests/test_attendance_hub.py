@@ -42,28 +42,17 @@ class AttendanceHubTests(TestCase):
     # Feature flag gating
     # ------------------------------------------------------------------
 
-    def test_attendance_hub_returns_404_when_flag_off(self):
-        """Existing tenants should not see the attendance hub."""
-        response = self.client.get(reverse("groups:attendance_hub"))
-        self.assertEqual(response.status_code, 404)
-
     def test_attendance_hub_returns_404_when_groups_disabled(self):
-        """Attendance flag without the groups parent flag still 404s."""
-        FeatureToggle.objects.update_or_create(
-            feature_key="attendance_navigation", defaults={"is_enabled": True},
-        )
+        """Attendance is part of groups, so it closes with them."""
         # groups flag defaults to off
         cache.clear()
 
         response = self.client.get(reverse("groups:attendance_hub"))
         self.assertEqual(response.status_code, 404)
 
-    def test_attendance_hub_renders_when_both_flags_enabled(self):
+    def test_attendance_hub_renders_when_groups_enabled(self):
         FeatureToggle.objects.update_or_create(
             feature_key="groups", defaults={"is_enabled": True},
-        )
-        FeatureToggle.objects.update_or_create(
-            feature_key="attendance_navigation", defaults={"is_enabled": True},
         )
         cache.clear()
 
@@ -85,9 +74,6 @@ class AttendanceHubTests(TestCase):
         FeatureToggle.objects.update_or_create(
             feature_key="groups", defaults={"is_enabled": True},
         )
-        FeatureToggle.objects.update_or_create(
-            feature_key="attendance_navigation", defaults={"is_enabled": True},
-        )
         cache.clear()
 
         response = self.client.get(reverse("groups:attendance_hub"))
@@ -100,27 +86,10 @@ class AttendanceHubTests(TestCase):
     # Breadcrumb fallback
     # ------------------------------------------------------------------
 
-    def test_session_log_breadcrumbs_use_groups_when_attendance_flag_off(self):
-        """When attendance_navigation is off, session log breadcrumbs point to Groups."""
+    def test_session_log_breadcrumbs_lead_back_to_attendance(self):
+        """Session log breadcrumbs point to Attendance Hub."""
         FeatureToggle.objects.update_or_create(
             feature_key="groups", defaults={"is_enabled": True},
-        )
-        cache.clear()
-
-        response = self.client.get(
-            reverse("groups:session_log", kwargs={"group_id": self.group.pk}),
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, reverse("groups:group_list"))
-
-    def test_session_log_breadcrumbs_use_attendance_when_flag_on(self):
-        """When attendance_navigation is on, session log breadcrumbs point to Attendance Hub."""
-        FeatureToggle.objects.update_or_create(
-            feature_key="groups", defaults={"is_enabled": True},
-        )
-        FeatureToggle.objects.update_or_create(
-            feature_key="attendance_navigation", defaults={"is_enabled": True},
         )
         cache.clear()
 

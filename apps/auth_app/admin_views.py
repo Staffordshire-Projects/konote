@@ -6,10 +6,11 @@ Invites and impersonation remain admin-only (separate views).
 """
 import logging
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
+from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -205,7 +206,11 @@ def impersonate_user(request, user_id):
 
     CRITICAL SECURITY: Only demo users (is_demo=True) can be impersonated.
     Real users cannot be impersonated regardless of admin privileges.
+    The address does not exist unless the site runs in demo mode.
     """
+    if not settings.DEMO_MODE:
+        raise Http404
+
     target_user = get_object_or_404(User, pk=user_id)
 
     # CRITICAL SECURITY CHECK: Only allow impersonation of demo users
@@ -225,7 +230,6 @@ def impersonate_user(request, user_id):
     _audit_impersonation(request, target_user)
 
     # Store original user info in session for potential "return to admin" feature
-    original_user_id = request.user.id
     original_username = request.user.username
 
     # Perform logout then login as demo user

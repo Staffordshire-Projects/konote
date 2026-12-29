@@ -1119,15 +1119,6 @@ class AdminAuditLogWorkflow(UxScenarioBase):
             resp.status_code, [],
         )
 
-        # Diagnose charts
-        resp = self.visit(
-            role, "Diagnose charts", "/admin/settings/diagnose-charts/",
-        )
-        self.record_scenario(
-            self.SCENARIO, role, "Diagnose charts tool",
-            "/admin/settings/diagnose-charts/", resp.status_code, [],
-        )
-
 
 # =====================================================================
 # 14. Full Admin Setup Flow — end-to-end scenario

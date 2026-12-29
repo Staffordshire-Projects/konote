@@ -578,7 +578,6 @@ You should see no errors about `FIELD_ENCRYPTION_KEY`, `SECRET_KEY`, or `CSRF`.
 | `security_audit` | Manual/CI | Audit encryption, RBAC, audit logging, configuration | Yes (`--json`, `--fail-on-warn`) |
 | `lockdown_audit_db` | Manual (post-setup) | Restrict audit DB user to INSERT/SELECT only | No |
 | `check_document_url` | Manual (after config) | Test document folder URL generation with a sample record ID | No (`--check-reachable`) |
-| `diagnose_charts` | Manual (troubleshooting) | Diagnose why charts might be empty for a client | No |
 
 ---
 

@@ -11,54 +11,11 @@
 <form method="post">
     {% csrf_token %}
 
-    {# Group type — descriptive cards #}
-    {% if not editing %}
-    <fieldset>
-        {% for radio in form.group_type %}
-        <label class="type-card" style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem; margin-bottom: 0.75rem; border: 2px solid var(--pico-muted-border-color); border-radius: 8px; cursor: pointer;">
-            <input type="radio" name="{{ form.group_type.html_name }}" value="{{ radio.data.value }}"
-                   {% if radio.data.selected %}checked{% endif %}
-                   style="margin-top: 0.25rem;">
-            <span>
-                {% if radio.data.value == "group" %}
-                <strong>{% blocktrans with group_term=term.group|default:"Group" %}A recurring {{ group_term }}{% endblocktrans %}</strong>
-                <br><small class="secondary">{% trans "For regular meetings — like a support group, workshop series, or drop-in program. You'll track attendance and record what happens each session." %}</small>
-                {% elif radio.data.value == "project" %}
-                <strong>{% trans "A project" %}</strong>
-                <br><small class="secondary">{% trans "For goal-oriented work with a deadline — like a community event, fundraiser, or advocacy initiative. You'll track milestones and progress toward outcomes." %}</small>
-                {% endif %}
-            </span>
-        </label>
-        {% endfor %}
-        {% if form.group_type.errors %}
-        <small class="badge badge-danger">{{ form.group_type.errors.0 }}</small>
-        {% endif %}
-    </fieldset>
-
-    {% if features.circles %}
+    {% if not editing and features.circles %}
     <p><small class="secondary">{% trans "Tracking a family or care team?" %} <a href="{% url 'circles:circle_create' %}">{% blocktrans with circle=term.circle|default:"Circle" %}Create a {{ circle }}{% endblocktrans %}</a> {% trans "instead — for people connected by relationships, not a shared activity." %}</small></p>
     {% endif %}
 
-    {% else %}{# editing — simple dropdown, no type cards #}
-    <fieldset>
-        <legend><strong>{% trans "Type" %}</strong></legend>
-        {% for radio in form.group_type %}
-        <label style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem;">
-            <input type="radio" name="{{ form.group_type.html_name }}" value="{{ radio.data.value }}"
-                   {% if radio.data.selected %}checked{% endif %}
-                   style="margin-top: 0.25rem;">
-            <span>{{ radio.choice_label }}</span>
-        </label>
-        {% endfor %}
-        {% if form.group_type.errors %}
-        <small class="badge badge-danger">{{ form.group_type.errors.0 }}</small>
-        {% endif %}
-    </fieldset>
-    {% endif %}
-
-    {# Remaining fields (name, program, description) #}
-    {% for field in form %}
-    {% if field.name != "group_type" %}
+        {% for field in form %}
     <label for="{{ field.id_for_label }}">
         {{ field.label }}
         {% if field.field.required %}<abbr title="{% trans 'required' %}">*</abbr>{% endif %}
@@ -69,7 +26,6 @@
     {% endif %}
     {% if field.errors %}
     <small class="badge badge-danger">{{ field.errors.0 }}</small>
-    {% endif %}
     {% endif %}
     {% endfor %}
 

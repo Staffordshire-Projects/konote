@@ -849,34 +849,6 @@ class CheckDocumentUrlTest(TestCase):
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class DiagnoseChartsTest(TestCase):
-    """Tests for the diagnose_charts command."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-
-    def tearDown(self):
-        enc_module._fernet = None
-
-    def test_client_not_found(self):
-        """diagnose_charts shows error when the client does not exist."""
-        out = io.StringIO()
-        call_command("diagnose_charts", client="NONEXISTENT-999", stdout=out)
-        self.assertIn("not found", out.getvalue().lower())
-
-    def test_smoke_default_client(self):
-        """diagnose_charts runs without crashing for a missing default client."""
-        out = io.StringIO()
-        # Default is DEMO-001 which won't exist in test DB -- should report not found
-        call_command("diagnose_charts", stdout=out)
-        output = out.getvalue()
-        # Either "not found" (no demo data) or diagnostic output
-        self.assertTrue(len(output) > 0)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class AlertExpiredRetentionTest(TestCase):
     """Tests for the alert_expired_retention command."""
 

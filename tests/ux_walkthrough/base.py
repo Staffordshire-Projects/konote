@@ -263,7 +263,7 @@ class UxWalkthroughBase(TestCase):
         )
 
         # --- Groups (for permission leakage testing) ---
-        from apps.groups.models import Group, GroupMembership, ProjectMilestone
+        from apps.groups.models import Group, GroupMembership
 
         cls.group_a = Group.objects.create(
             name="Housing Workshop", program=cls.program_a,
@@ -271,13 +271,10 @@ class UxWalkthroughBase(TestCase):
         )
         cls.group_b = Group.objects.create(
             name="Youth Coding Club", program=cls.program_b,
-            group_type="project",
+            group_type="group",
         )
         cls.membership_b = GroupMembership.objects.create(
             group=cls.group_b, member_name="Test Member",
-        )
-        cls.milestone_b = ProjectMilestone.objects.create(
-            group=cls.group_b, title="Launch Day",
         )
 
         # --- Plan data for client_b (for target_history isolation test) ---

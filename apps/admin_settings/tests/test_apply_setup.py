@@ -223,7 +223,7 @@ class ApplySetupTests(TestCase):
             "features": {
                 "programs": True,
                 "events": True,
-                "shift_summaries": False,
+                "surveys": False,
             }
         }
         path = self._write_config(config)
@@ -233,7 +233,7 @@ class ApplySetupTests(TestCase):
 
         self.assertTrue(FeatureToggle.objects.get(feature_key="programs").is_enabled)
         self.assertTrue(FeatureToggle.objects.get(feature_key="events").is_enabled)
-        self.assertFalse(FeatureToggle.objects.get(feature_key="shift_summaries").is_enabled)
+        self.assertFalse(FeatureToggle.objects.get(feature_key="surveys").is_enabled)
         self.assertIn("3 toggle(s) set", out.getvalue())
 
     # ------------------------------------------------------------------
@@ -582,14 +582,14 @@ class ApplySetupTests(TestCase):
         config = {
             "instance_settings": {"product_name": "Fresh Name"},
             "terminology": {"group_plural": "Templates"},
-            "features": {"attendance_navigation": True},
+            "features": {"surveys": True},
         }
         path = self._write_config(config)
 
         cache.set("instance_settings", {"product_name": "Stale Name"}, 300)
         cache.set("terminology_overrides_en", {"group_plural": "Groups"}, 300)
         cache.set("terminology_overrides_fr", {"group_plural": "Groupes"}, 300)
-        cache.set("feature_toggles", {"attendance_navigation": False}, 300)
+        cache.set("feature_toggles", {"surveys": False}, 300)
 
         call_command("apply_setup", path, stdout=StringIO())
 

@@ -356,22 +356,18 @@ does not connect as `audit_reader`.
 
 | Model | Description |
 |-------|-------------|
-| `Group` | A group or project linked to a program. Types: `group` (attendance and session notes) or `project` (goal-oriented with milestones and outcomes). |
+| `Group` | A group linked to a program, with attendance and session notes. |
 | `GroupMembership` | Links a client (or named non-client) to a group with a role (member or leader). |
 | `GroupSession` | A single session for a group — date, facilitator, group vibe rating, encrypted notes. |
 | `GroupSessionAttendance` | Per-member attendance for a session (defaults to present — facilitator unchecks absentees). |
 | `GroupSessionHighlight` | Individual observation about a member during a session (encrypted). |
-| `ProjectMilestone` | A milestone within a project-type group — title, status, due date, completion date. |
-| `ProjectOutcome` | A recorded result or outcome for a project — description, evidence, date. |
 
 **Key Views:**
 - `group_list` — List all groups the user has access to
-- `group_detail` — Group detail with members, sessions, and (for projects) milestones and outcomes
+- `group_detail` — Group detail with members and sessions
 - `group_create` / `group_edit` — Create and edit groups
 - `session_log` — Log a group session with attendance, notes, and member highlights
 - `membership_add` / `membership_remove` — Manage group membership
-- `milestone_create` / `milestone_edit` — Create and edit project milestones
-- `outcome_create` — Record project outcomes
 - `attendance_report` — Attendance summary for a group
 
 ### registration
@@ -952,8 +948,7 @@ MIDDLEWARE = [
 /admin/settings/features/                           GET, POST   Feature toggles
 /admin/settings/instance/                           GET, POST   Instance settings
 /admin/settings/messaging/                          GET, POST   Messaging settings (SMS/email)
-/admin/settings/diagnose-charts/                    GET         Chart diagnostics
-/admin/settings/demo-directory/                     GET         Demo user directory
+/admin/settings/demo-directory/                     GET         Demo user directory (demo sites only)
 /admin/settings/report-templates/                   GET         Funder report templates
 /admin/settings/report-templates/upload/            GET, POST   Upload report template
 /admin/settings/report-templates/confirm/           POST        Confirm template upload
@@ -1019,9 +1014,6 @@ MIDDLEWARE = [
 /groups/<id>/session/                               GET, POST   Log group session
 /groups/<id>/member/add/                            GET, POST   Add group member
 /groups/member/<membership_id>/remove/              POST        Remove group member
-/groups/<id>/milestone/                             GET, POST   Create milestone (projects)
-/groups/milestone/<milestone_id>/edit/              GET, POST   Edit milestone
-/groups/<id>/outcome/                               GET, POST   Record outcome (projects)
 /groups/<id>/attendance/                            GET         Attendance report
 ```
 
@@ -1398,7 +1390,6 @@ These commands are run manually during deployment, maintenance, or development.
 | `migrate_phone_field` | `clients` | One-time migration helper for phone field encryption changes. |
 | `update_demo_client_fields` | `clients` | Update demo client records with fresh test data. |
 | `check_document_url` | `admin_settings` | Verify that the document storage URL template is correctly configured. |
-| `diagnose_charts` | `admin_settings` | Debug helper for Chart.js metric visualisation issues. |
 | `apply_setup` | `admin_settings` | Configure a new instance from a YAML/JSON configuration file. |
 | `send_reminders` | `communications` | Send SMS/email reminders for meetings in the next 36 hours. |
 | `send_export_summary` | `reports` | Email admins a digest of all export activity for privacy oversight. |

@@ -55,8 +55,6 @@ from apps.groups.models import (
     GroupSession,
     GroupSessionAttendance,
     GroupSessionHighlight,
-    ProjectMilestone,
-    ProjectOutcome,
 )
 from apps.notes.models import (
     MetricValue, ProgressNote, ProgressNoteTarget,
@@ -2820,13 +2818,13 @@ class Command(BaseCommand):
                 h2.save()
 
         # -------------------------------------------------------
-        # Group 3: Community Mural Project (project)
+        # Group 3: Community Mural Project
         # Under Youth Drop-In, facilitated by Noor
         # -------------------------------------------------------
         mural, created = Group.objects.get_or_create(
             name="Community Mural Project",
             defaults={
-                "group_type": "project",
+                "group_type": "group",
                 "program": youth_program,
                 "description": (
                     "Youth design and paint a mural for the community centre hallway. "
@@ -2895,61 +2893,6 @@ class Command(BaseCommand):
                             membership=membership,
                             defaults={"present": True},
                         )
-
-            # Milestones
-            milestones = [
-                {
-                    "title": "Theme chosen and design approved",
-                    "status": "complete",
-                    "due_date": (now - timedelta(days=55)).date(),
-                    "completed_date": (now - timedelta(days=56)).date(),
-                    "notes": "Youth voted on 'belonging' as the theme. Design sketched and approved by centre director.",
-                },
-                {
-                    "title": "Background painted",
-                    "status": "complete",
-                    "due_date": (now - timedelta(days=30)).date(),
-                    "completed_date": (now - timedelta(days=28)).date(),
-                    "notes": "Base colours and sky gradient complete. Looking great.",
-                },
-                {
-                    "title": "Mural complete and unveiled",
-                    "status": "in_progress",
-                    "due_date": (now + timedelta(days=14)).date(),
-                    "completed_date": None,
-                    "notes": "Detail work in progress. Planning an unveiling event with families.",
-                },
-            ]
-            for idx, ms in enumerate(milestones):
-                ProjectMilestone.objects.get_or_create(
-                    group=mural,
-                    title=ms["title"],
-                    defaults={
-                        "status": ms["status"],
-                        "due_date": ms["due_date"],
-                        "completed_date": ms["completed_date"],
-                        "notes": ms["notes"],
-                        "sort_order": idx,
-                    },
-                )
-
-            # Outcomes
-            ProjectOutcome.objects.get_or_create(
-                group=mural,
-                outcome_date=(now - timedelta(days=20)).date(),
-                defaults={
-                    "description": (
-                        "Both youth attended all 4 sessions. Jayden said "
-                        "'I've never made something this big before.' "
-                        "Visible pride and ownership."
-                    ),
-                    "evidence": (
-                        "Attendance records. Facilitator observation. "
-                        "Photos of work in progress."
-                    ),
-                    "created_by": worker2,
-                },
-            )
 
         self.stdout.write("  Demo groups seeded.")
 

@@ -2,7 +2,7 @@
 from programs they aren't assigned to by manipulating URL IDs.
 from apps.auth_app.constants import ROLE_STAFF
 
-Covers group views (membership_remove, milestone_create/edit, outcome_create)
+Covers group views (membership_remove)
 and plans views (target_history).
 """
 from django.test import TestCase, override_settings
@@ -15,8 +15,6 @@ from apps.clients.models import ClientFile, ClientProgramEnrolment
 from apps.groups.models import (
     Group,
     GroupMembership,
-    ProjectMilestone,
-    ProjectOutcome,
 )
 from apps.plans.models import PlanSection, PlanTarget, PlanTargetRevision
 from apps.programs.models import Program, UserProgramRole
@@ -49,18 +47,15 @@ class CrossProgramSecurityTest(TestCase):
 
         # Group in Program A (accessible)
         cls.group_a = Group.objects.create(
-            name="Housing Workshop", program=cls.program_a, group_type="project",
+            name="Housing Workshop", program=cls.program_a, group_type="group",
         )
 
         # Group in Program B (should be blocked)
         cls.group_b = Group.objects.create(
-            name="Youth Coding Club", program=cls.program_b, group_type="project",
+            name="Youth Coding Club", program=cls.program_b, group_type="group",
         )
         cls.membership_b = GroupMembership.objects.create(
             group=cls.group_b, member_name="Test Member",
-        )
-        cls.milestone_b = ProjectMilestone.objects.create(
-            group=cls.group_b, title="Launch Day",
         )
 
         # Client in Program B with plan data (should be blocked)
@@ -100,32 +95,6 @@ class CrossProgramSecurityTest(TestCase):
         # Membership should still be active
         self.membership_b.refresh_from_db()
         self.assertEqual(self.membership_b.status, "active")
-
-    def test_milestone_create_blocked_cross_program(self):
-        """Staff in Program A cannot create a milestone in Program B's group."""
-        resp = self.client.post(
-            f"/groups/{self.group_b.pk}/milestone/",
-            {"title": "Hacked Milestone", "status": "not_started"},
-        )
-        self.assertEqual(resp.status_code, 403)
-
-    def test_milestone_edit_blocked_cross_program(self):
-        """Staff in Program A cannot edit a milestone in Program B's group."""
-        resp = self.client.get(
-            f"/groups/milestone/{self.milestone_b.pk}/edit/",
-        )
-        self.assertEqual(resp.status_code, 403)
-
-    def test_outcome_create_blocked_cross_program(self):
-        """Staff in Program A cannot record an outcome in Program B's group."""
-        resp = self.client.post(
-            f"/groups/{self.group_b.pk}/outcome/",
-            {
-                "outcome_date": "2026-01-15",
-                "description": "Hacked outcome",
-            },
-        )
-        self.assertEqual(resp.status_code, 403)
 
     def test_target_history_blocked_cross_program(self):
         """Staff in Program A cannot view target history for Program B client."""

@@ -1,7 +1,9 @@
 """Admin settings views: dashboard, terminology, features, instance settings."""
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone as tz
 from django.utils.translation import gettext as _, gettext_lazy as _lazy
@@ -9,7 +11,7 @@ from django.utils.translation import gettext as _, gettext_lazy as _lazy
 from apps.auth_app.decorators import admin_required, demo_read_only
 
 from .forms import (
-    BackupReminderForm, DemoDataForm, FeatureToggleForm, InstanceSettingsForm,
+    DemoDataForm, FeatureToggleForm, InstanceSettingsForm,
     MessagingSettingsForm, OrganizationProfileForm, TerminologyForm,
 )
 from .models import (
@@ -25,7 +27,7 @@ from .models import (
 def dashboard(request):
     from apps.auth_app.models import Invite, User
     from apps.clients.models import ErasureRequest
-    from apps.notes.models import PlausibilityOverrideLog, ProgressNoteTemplate
+    from apps.notes.models import ProgressNoteTemplate
     from apps.plans.models import MetricDefinition, PlanTemplate
 
     # State indicators for dashboard cards
@@ -99,22 +101,6 @@ def dashboard(request):
     org_profile = OrganizationProfile.objects.first()
     org_name = (org_profile.operating_name or org_profile.legal_name) if org_profile else ""
 
-    # Plausibility tuning card — count metrics with high override rate (>80%)
-    from datetime import timedelta
-    cutoff = tz.now() - timedelta(days=90)
-    override_stats = (
-        PlausibilityOverrideLog.objects.filter(created_at__gte=cutoff)
-        .values("metric_definition_id")
-        .annotate(
-            total=Count("id"),
-            confirmed=Count("id", filter=Q(action="confirmed")),
-        )
-    )
-    high_override_count = sum(
-        1 for row in override_stats
-        if row["total"] >= 3 and row["confirmed"] / row["total"] > 0.8
-    )
-
     return render(request, "admin_settings/dashboard.html", {
         "enabled_features": enabled_features,
         "total_features": total_features,
@@ -138,7 +124,7 @@ def dashboard(request):
         "custom_metrics": custom_metrics,
         "plan_template_count": plan_template_count,
         "org_name": org_name,
-        "high_override_count": high_override_count,
+        "demo_mode": settings.DEMO_MODE,
     })
 
 
@@ -316,30 +302,6 @@ DEFAULT_FEATURES = {
         "depends_on": [],
         "used_by": [],
     },
-    "client_programs_tab": {
-        "label": _lazy("Client Programs Tab"),
-        "description": _lazy("Split the participant detail view into separate Profile and Programs tabs for agencies that want enrolment details separated from the core profile."),
-        "when_on": [_lazy("The Info tab is relabelled to Profile"), _lazy("A dedicated Programs tab appears on participant records"), _lazy("Program enrolments and episode details move into the Programs tab")],
-        "when_off": [_lazy("Participant records keep the existing Info tab layout"), _lazy("Program enrolments remain embedded in the Info tab")],
-        "depends_on": ["programs"],
-        "used_by": [],
-    },
-    "group_relationship_column": {
-        "label": _lazy("Group Relationship Column"),
-        "description": _lazy("Show relationship information from Circles in group rosters when that context is available to the current user."),
-        "when_on": [_lazy("Group rosters show a Relationship column"), _lazy("Relationship labels come from visible Circle memberships only")],
-        "when_off": [_lazy("Group rosters keep the existing columns"), _lazy("No relationship data is shown in group rosters")],
-        "depends_on": ["groups", "circles"],
-        "used_by": [],
-    },
-    "attendance_navigation": {
-        "label": _lazy("Attendance Navigation"),
-        "description": _lazy("Add a dedicated Attendance menu item that routes staff to session logging and attendance reports without changing the default Groups workflow for other tenants."),
-        "when_on": [_lazy("Attendance appears as its own navigation item"), _lazy("Staff can open a dedicated attendance hub with session and report actions")],
-        "when_off": [_lazy("Attendance remains accessed through group detail pages"), _lazy("The existing Groups navigation stays unchanged")],
-        "depends_on": ["groups"],
-        "used_by": [],
-    },
     "quick_notes": {
         "label": _lazy("Quick Notes"),
         "description": _lazy("Lightweight contact logging for phone calls, texts, emails, and brief interactions."),
@@ -353,30 +315,6 @@ DEFAULT_FEATURES = {
         "description": _lazy("Progress visualisation charts on participant files showing metric trends over time."),
         "when_on": [_lazy("Analysis tab with charts appears on participant files")],
         "when_off": [_lazy("Analysis tab is hidden"), _lazy("Metric data is still recorded in notes")],
-        "depends_on": [],
-        "used_by": [],
-    },
-    "shift_summaries": {
-        "label": _lazy("Shift Summaries"),
-        "description": _lazy("End-of-shift summary generation for team handoffs."),
-        "when_on": [_lazy("Shift summary feature is available")],
-        "when_off": [_lazy("Shift summary feature is hidden")],
-        "depends_on": [],
-        "used_by": [],
-    },
-    "client_avatar": {
-        "label": _lazy("Participant Avatars"),
-        "description": _lazy("Display participant initials or photos as avatars in lists and file headers."),
-        "when_on": [_lazy("Avatar circles appear next to participant names")],
-        "when_off": [_lazy("Avatars are hidden")],
-        "depends_on": [],
-        "used_by": [],
-    },
-    "plan_export_to_word": {
-        "label": _lazy("Plan Export to Word"),
-        "description": _lazy("Export participant outcome plans as formatted Word documents."),
-        "when_on": [_lazy("Export to Word button appears on plan pages")],
-        "when_off": [_lazy("Export button is hidden")],
         "depends_on": [],
         "used_by": [],
     },
@@ -408,14 +346,6 @@ DEFAULT_FEATURES = {
         "when_on": [_lazy("Participants see a Resources page in their portal with helpful links"), _lazy("Staff can manage resource links per program and per participant")],
         "when_off": [_lazy("Resources page is hidden from the portal"), _lazy("Existing resource links are preserved")],
         "depends_on": ["participant_portal"],
-        "used_by": [],
-    },
-    "financial_coaching_summary": {
-        "label": _lazy("Financial Coaching Summary"),
-        "description": _lazy("Show a Financial Snapshot section on the participant profile with key financial coaching fields at a glance."),
-        "when_on": [_lazy("Coaches see a Financial Snapshot section on the Info tab with tax filing status, bank account, and benefits info"), _lazy("Financial fields are surfaced for quick reference without scrolling through all sections")],
-        "when_off": [_lazy("Financial Snapshot section is hidden — financial data is still available in custom field groups")],
-        "depends_on": ["custom_fields"],
         "used_by": [],
     },
 }
@@ -611,134 +541,15 @@ def messaging_settings(request):
     })
 
 
-# --- Chart Diagnostics ---
-
-@login_required
-@admin_required
-def diagnose_charts(request):
-    """Diagnostic view to check why charts might be empty."""
-    from apps.clients.models import ClientFile
-    from apps.notes.models import MetricValue, ProgressNote, ProgressNoteTarget
-    from apps.plans.models import MetricDefinition, PlanTarget, PlanTargetMetric
-
-    record_id = request.GET.get("client", "DEMO-001")
-
-    # Gather diagnostic data
-    lib_metrics = MetricDefinition.objects.filter(is_library=True).count()
-    total_ptm = PlanTargetMetric.objects.count()
-
-    client = ClientFile.objects.filter(record_id=record_id).first()
-    client_data = None
-    chart_simulation = []
-
-    if client:
-        targets = PlanTarget.objects.filter(client_file=client, status__in=PlanTarget.ACTIVE_STATUSES)
-        target_data = []
-        for t in targets:
-            ptm_count = PlanTargetMetric.objects.filter(plan_target=t).count()
-            target_data.append({"name": t.name, "metric_count": ptm_count})
-
-        full_notes = ProgressNote.objects.filter(
-            client_file=client, note_type="full", status="default"
-        ).count()
-        quick_notes = ProgressNote.objects.filter(
-            client_file=client, note_type="quick", status="default"
-        ).count()
-        pnt_count = ProgressNoteTarget.objects.filter(
-            progress_note__client_file=client
-        ).count()
-        mv_count = MetricValue.objects.filter(
-            progress_note_target__progress_note__client_file=client
-        ).count()
-
-        # Simulate exactly what the analysis view does
-        for target in targets:
-            ptm_links = PlanTargetMetric.objects.filter(
-                plan_target=target
-            ).select_related("metric_def")
-
-            for ptm in ptm_links:
-                metric_def = ptm.metric_def
-                values = MetricValue.objects.filter(
-                    metric_def=metric_def,
-                    progress_note_target__plan_target=target,
-                    progress_note_target__progress_note__client_file=client,
-                    progress_note_target__progress_note__status="default",
-                )
-                value_count = values.count()
-                numeric_count = sum(
-                    1 for v in values if _is_numeric(v.value)
-                )
-                chart_simulation.append({
-                    "target": target.name,
-                    "metric": metric_def.name,
-                    "values_found": value_count,
-                    "numeric_values": numeric_count,
-                    "would_show": numeric_count > 0,
-                })
-
-        client_data = {
-            "record_id": record_id,
-            "targets": target_data,
-            "target_count": targets.count(),
-            "full_notes": full_notes,
-            "quick_notes": quick_notes,
-            "pnt_count": pnt_count,
-            "mv_count": mv_count,
-        }
-
-    # Count charts that would display
-    charts_would_show = sum(1 for c in chart_simulation if c["would_show"])
-
-    # Determine diagnosis
-    diagnosis = None
-    diagnosis_type = "info"
-    if lib_metrics == 0:
-        diagnosis = _("NO LIBRARY METRICS! Run: python manage.py seed")
-        diagnosis_type = "error"
-    elif total_ptm == 0:
-        diagnosis = _("NO METRICS LINKED TO TARGETS! Run: python manage.py seed")
-        diagnosis_type = "error"
-    elif client_data and client_data["pnt_count"] == 0:
-        diagnosis = _("No progress notes linked to targets. Full notes must record data against plan targets.")
-        diagnosis_type = "warning"
-    elif client_data and client_data["mv_count"] == 0:
-        diagnosis = _("No metric values recorded. Enter values when creating full notes.")
-        diagnosis_type = "warning"
-    elif charts_would_show == 0 and client_data and client_data["mv_count"] > 0:
-        diagnosis = _("BUG: %(count)s metric values exist but NO charts would display! Check chart simulation below.") % {"count": client_data['mv_count']}
-        diagnosis_type = "error"
-    elif charts_would_show > 0:
-        diagnosis = _("Data looks good! %(count)s charts should display.") % {"count": charts_would_show}
-        diagnosis_type = "success"
-
-    return render(request, "admin_settings/diagnose_charts.html", {
-        "lib_metrics": lib_metrics,
-        "total_ptm": total_ptm,
-        "client_data": client_data,
-        "record_id": record_id,
-        "diagnosis": diagnosis,
-        "diagnosis_type": diagnosis_type,
-        "chart_simulation": chart_simulation,
-        "charts_would_show": charts_would_show,
-    })
-
-
-def _is_numeric(value):
-    """Check if a value can be converted to float."""
-    try:
-        float(value)
-        return True
-    except (ValueError, TypeError):
-        return False
-
-
 # --- Demo Account Directory ---
 
 @login_required
 @admin_required
 def demo_directory(request):
-    """List all demo users and demo clients in one place."""
+    """List all demo users and demo clients. Exists only on a demo site."""
+    if not settings.DEMO_MODE:
+        raise Http404
+
     from apps.auth_app.models import User
     from apps.clients.models import ClientFile, ClientProgramEnrolment
     from apps.programs.models import UserProgramRole
@@ -791,15 +602,15 @@ def demo_directory(request):
 @login_required
 @admin_required
 def demo_data_management(request):
-    """Manage configuration-aware demo data generation."""
-    from django.conf import settings as django_settings
+    """Manage demo data generation. Exists only on a demo site."""
+    if not settings.DEMO_MODE:
+        raise Http404
 
     from apps.auth_app.models import User
     from apps.clients.models import ClientFile
     from apps.notes.models import ProgressNote
     from apps.programs.models import Program
 
-    demo_mode = django_settings.DEMO_MODE
     demo_client_count = ClientFile.objects.filter(is_demo=True).count()
     demo_user_count = User.objects.filter(is_demo=True).count()
     demo_note_count = ProgressNote.objects.filter(
@@ -813,10 +624,6 @@ def demo_data_management(request):
     ).values_list("setting_value", flat=True).first()
 
     if request.method == "POST":
-        if not demo_mode:
-            messages.error(request, _("Demo mode is not enabled."))
-            return redirect("admin_settings:demo_data_management")
-
         action = request.POST.get("action")
 
         if action == "generate":
@@ -871,7 +678,6 @@ def demo_data_management(request):
             return redirect("admin_settings:demo_data_management")
 
     return render(request, "admin_settings/demo_data.html", {
-        "demo_mode": demo_mode,
         "demo_client_count": demo_client_count,
         "demo_user_count": demo_user_count,
         "demo_note_count": demo_note_count,
@@ -901,147 +707,6 @@ def organization_profile(request):
     return render(request, "admin_settings/organization_profile.html", {
         "form": form,
         "profile": profile,
-    })
-
-
-# --- Backup & Export Settings ---
-
-@login_required
-@admin_required
-@demo_read_only
-def backup_settings(request):
-    """Configure backup reminder settings on OrganizationProfile."""
-    from .forms import BackupReminderForm
-
-    profile = OrganizationProfile.get_solo()
-
-    if request.method == "POST":
-        form = BackupReminderForm(request.POST, instance=profile)
-        if form.is_valid():
-            form.save()
-            messages.success(request, _("Backup reminder settings updated."))
-            return redirect("admin_settings:backup_settings")
-    else:
-        form = BackupReminderForm(instance=profile)
-
-    return render(request, "admin_settings/backup_settings.html", {
-        "form": form,
-        "profile": profile,
-    })
-
-
-# --- Plausibility Threshold Tuning Dashboard (DQ1) ---
-
-@login_required
-@admin_required
-def plausibility_tuning_dashboard(request):
-    """Dashboard showing plausibility override rates per metric to help admins tune thresholds."""
-    from datetime import timedelta
-
-    from django.db.models import Avg, Count, Q
-
-    from apps.notes.models import PlausibilityOverrideLog
-    from apps.plans.models import MetricDefinition
-    from apps.programs.models import Program
-
-    # Date range filter
-    days_param = request.GET.get("days", "90")
-    try:
-        days = int(days_param)
-    except (ValueError, TypeError):
-        days = 90
-
-    date_filter = Q()
-    if days > 0:
-        cutoff = tz.now() - timedelta(days=days)
-        date_filter = Q(created_at__gte=cutoff)
-
-    # Program filter
-    program_id = request.GET.get("program", "")
-    program_filter = Q()
-    if program_id:
-        try:
-            program_filter = Q(metric_definition__owning_program_id=int(program_id))
-        except (ValueError, TypeError):
-            pass
-
-    # Query override logs grouped by metric_definition
-    metrics_data = (
-        PlausibilityOverrideLog.objects
-        .filter(date_filter & program_filter)
-        .values(
-            "metric_definition_id",
-            "metric_definition__name",
-            "metric_definition__warn_min",
-            "metric_definition__warn_max",
-            "metric_definition__owning_program__name",
-        )
-        .annotate(
-            total_warnings=Count("id"),
-            confirmed_count=Count("id", filter=Q(action="confirmed")),
-            corrected_count=Count("id", filter=Q(action="corrected")),
-            avg_confirmed_value=Avg(
-                "entered_value",
-                filter=Q(action="confirmed"),
-            ),
-        )
-        .order_by("-total_warnings")
-    )
-
-    # Calculate override rate and status for each metric
-    metric_rows = []
-    for row in metrics_data:
-        total = row["total_warnings"]
-        confirmed = row["confirmed_count"]
-        corrected = row["corrected_count"]
-        override_rate = (confirmed / total * 100) if total > 0 else 0
-
-        # Colour coding: green (<30%), yellow (30-80%), red (>80%)
-        if override_rate < 30:
-            status = "green"
-            status_label = _("Threshold working well")
-            recommendation = _("Thresholds are appropriately set. Most flagged values are being corrected.")
-        elif override_rate <= 80:
-            status = "yellow"
-            status_label = _("Consider reviewing threshold")
-            recommendation = _("A moderate number of warnings are being confirmed. Consider widening thresholds slightly.")
-        else:
-            status = "red"
-            status_label = _("Threshold likely too tight")
-            recommendation = _("Most flagged values are confirmed as correct. Thresholds are likely too restrictive and should be widened.")
-
-        metric_rows.append({
-            "metric_name": row["metric_definition__name"],
-            "program_name": row["metric_definition__owning_program__name"] or _("Global"),
-            "warn_min": row["metric_definition__warn_min"],
-            "warn_max": row["metric_definition__warn_max"],
-            "total_warnings": total,
-            "confirmed_count": confirmed,
-            "corrected_count": corrected,
-            "override_rate": round(override_rate, 1),
-            "avg_confirmed_value": round(row["avg_confirmed_value"], 2) if row["avg_confirmed_value"] is not None else None,
-            "status": status,
-            "status_label": status_label,
-            "recommendation": recommendation,
-        })
-
-    # Available programs for filter dropdown
-    programs = Program.objects.filter(status="active").order_by("name")
-
-    # Date range options
-    date_ranges = [
-        {"value": "30", "label": _("Last 30 days")},
-        {"value": "90", "label": _("Last 90 days")},
-        {"value": "365", "label": _("Last year")},
-        {"value": "0", "label": _("All time")},
-    ]
-
-    return render(request, "admin_settings/dq_tuning.html", {
-        "metric_rows": metric_rows,
-        "programs": programs,
-        "selected_days": days_param,
-        "selected_program": program_id,
-        "date_ranges": date_ranges,
     })
 
 

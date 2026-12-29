@@ -1,7 +1,6 @@
 from django.urls import path
 
 from . import views
-from . import config_generator_views
 from . import field_access_views
 from . import partner_views
 from . import report_template_views
@@ -21,13 +20,9 @@ urlpatterns = [
     path("instance/", views.instance_settings, name="instance_settings"),
     path("organization/", views.organization_profile, name="organization_profile"),
     path("messaging/", views.messaging_settings, name="messaging_settings"),
-    path("backup/", views.backup_settings, name="backup_settings"),
     path("field-access/", field_access_views.field_access, name="field_access"),
-    path("diagnose-charts/", views.diagnose_charts, name="diagnose_charts"),
-    path("plausibility-tuning/", views.plausibility_tuning_dashboard, name="plausibility_tuning"),
     path("demo-directory/", views.demo_directory, name="demo_directory"),
     path("demo-data/", views.demo_data_management, name="demo_data_management"),
-    path("config-generator/", config_generator_views.config_generator, name="config_generator"),
     # Access grants admin (Tier 3 only)
     path("access-grants/", access_grant_views.access_grant_admin_list, name="access_grant_admin_list"),
     path("access-grant-reasons/", access_grant_views.access_grant_reasons_admin, name="access_grant_reasons"),

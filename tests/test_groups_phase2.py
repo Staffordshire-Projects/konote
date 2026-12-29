@@ -374,14 +374,13 @@ class SessionLogHappyPathTest(TestCase):
 from apps.groups.forms import (
     GroupForm,
     MembershipAddForm,
-    ProjectOutcomeForm,
     SessionLogForm,
 )
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class GroupFormValidationTest(TestCase):
-    """Validate group-related form classes: membership, session log, outcome, and group form."""
+    """Validate group-related form classes: membership, session log and group form."""
 
     def setUp(self):
         enc_module._fernet = None
@@ -465,16 +464,3 @@ class GroupFormValidationTest(TestCase):
         form = SessionLogForm(data={})
         self.assertFalse(form.is_valid())
         self.assertIn("session_date", form.errors)
-
-    # ------------------------------------------------------------------
-    # ProjectOutcomeForm
-    # ------------------------------------------------------------------
-
-    def test_project_outcome_form_requires_description(self):
-        """ProjectOutcomeForm without description is invalid."""
-        form = ProjectOutcomeForm(data={
-            "outcome_date": "2026-03-01",
-            "description": "",
-        })
-        self.assertFalse(form.is_valid())
-        self.assertIn("description", form.errors)

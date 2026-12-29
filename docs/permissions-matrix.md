@@ -43,7 +43,6 @@
 | Edit group config | — | — | Yes | — | — |
 | Create new groups | — | Scoped | Yes | — | — |
 | Add/remove group members | — | Scoped | Yes | — | — |
-| Manage project milestones/outcomes | — | Scoped | Yes | — | — |
 | View group attendance reports | — | Scoped | Yes | — | — |
 | **Progress Notes** | | | | | |
 | Read progress notes | — | Scoped | Gated | — | — |
