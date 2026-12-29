@@ -10,7 +10,6 @@ from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, HttpResponseForbidden
-from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -172,17 +171,12 @@ def plan_view(request, client_id):
         for r in UserProgramRole.objects.filter(user=request.user, status="active")
     )
 
-    # Check if AI Goal Builder is available
-    from konote.ai_views import _ai_participant_data_enabled
-    ai_enabled = can_edit and _ai_participant_data_enabled()
-
     context = {
         "client": client,
         "active_sections": active_sections,
         "inactive_sections": inactive_sections,
         "can_edit": can_edit,
         "can_apply_template": can_apply_template,
-        "ai_enabled": ai_enabled,
         "active_tab": "plan",
         "show_grouping": program_ctx["show_grouping"],
         "show_program_ui": program_ctx["show_program_ui"],
@@ -504,7 +498,6 @@ def _create_goal(*, client_file, user, name, description="", client_goal="",
                  section=None, new_section_name="", program=None, metric_ids=None):
     """Atomically create section (if new) + target + revision + metric assignments.
 
-    Called by both goal_create view and goal_builder_save in ai_views.py.
     Returns the created PlanTarget.
     """
     with transaction.atomic():
@@ -736,27 +729,12 @@ def goal_create(request, client_id):
         except (ValueError, TypeError):
             pass
 
-    # Check if AI Goal Builder is available
-    from konote.ai_views import _ai_participant_data_enabled
-    from konote.ai import is_ai_available
-    ai_enabled = _can_edit_plan(request.user, client) and _ai_participant_data_enabled()
-
-    # Nudge admins when AI could be enabled but isn't configured
-    ai_nudge_admin = (
-        not ai_enabled
-        and request.user.is_admin
-        and not is_ai_available()
-    )
-
     breadcrumbs = [
         {"url": reverse("clients:client_list"), "label": request.get_term("client_plural")},
         {"url": reverse("clients:client_detail", kwargs={"client_id": client.pk}), "label": f"{client.display_name} {client.last_name}"},
         {"url": reverse("plans:plan_view", kwargs={"client_id": client.pk}), "label": _("Plan")},
         {"url": "", "label": _("Add a %(target)s") % {"target": request.get_term("target")}},
     ]
-    # R11: Show quick picks first if 3+ common goals exist
-    quick_pick_first = len(common_goals) >= 3
-
     context = {
         "form": form,
         "client": client,
@@ -767,164 +745,8 @@ def goal_create(request, client_id):
         "metrics_by_category": metrics_by_category,
         "common_goals": common_goals,
         "selected_metric_ids": selected_metric_ids,
-        "ai_enabled": ai_enabled,
-        "ai_nudge_admin": ai_nudge_admin,
-        "participant_words": request.POST.get("participant_words", ""),
-        "quick_pick_first": quick_pick_first,
     }
     return render(request, "plans/goal_form.html", context)
-
-
-@login_required
-@require_POST
-@requires_permission("plan.edit", _get_program_from_client)
-def goal_create_from_suggestion(request, client_id):
-    """Save a goal directly from an AI suggestion — HTMX POST endpoint.
-
-    Retrieves the validated suggestion from the session (stored by suggest_target_view),
-    resolves section using priority chain, creates goal + metrics atomically.
-    Returns HX-Redirect on success, error partial on failure.
-    """
-    client = get_client_or_403(request, client_id)
-    if client is None:
-        return HttpResponseForbidden("You do not have access to this client.")
-    if not _can_edit_plan(request.user, client):
-        raise PermissionDenied(_("You don't have permission to edit this plan."))
-
-    suggestion_key = request.POST.get("suggestion_key", "")
-    if suggestion_key and not suggestion_key.startswith("goal_suggestion_"):
-        suggestion_key = ""
-    suggestion = request.session.pop(suggestion_key, None) if suggestion_key else None
-
-    if not suggestion or not isinstance(suggestion, dict) or not suggestion.get("name", "").strip():
-        return render(request, "plans/_goal_save_error.html", {
-            "error": _("Suggestion expired or was already used. Please try again."),
-            "client": client,
-        })
-
-    # Program the user is working in
-    program = get_working_program(request, client, "plan.edit")
-    program_ids = get_user_program_ids(
-        request.user, getattr(request, "active_program_ids", None),
-    )
-
-    # --- Wrap all DB writes in a transaction so failures don't leave orphans ---
-    with transaction.atomic():
-        # --- Section resolution priority chain (R2) ---
-        section = None
-        suggested_section = (suggestion.get("suggested_section") or "").strip()
-
-        if suggested_section:
-            # Priority 1: Match existing section on THIS participant (case-insensitive)
-            section = PlanSection.objects.filter(
-                in_programs(program_ids, "program"),
-                client_file=client, status="default",
-                name__iexact=suggested_section,
-            ).first()
-
-            # Priority 2: Match section used by OTHER participants in same program
-            if section is None and program:
-                program_section_name = (
-                    PlanSection.objects.filter(
-                        program=program, status="default",
-                    )
-                    .filter(name__iexact=suggested_section)
-                    .values_list("name", flat=True)
-                    .first()
-                )
-                if program_section_name:
-                    section = PlanSection.objects.create(
-                        client_file=client,
-                        name=program_section_name,
-                        program=program,
-                    )
-
-            # Priority 3: Create new section with AI's suggested name
-            if section is None:
-                section = PlanSection.objects.create(
-                    client_file=client,
-                    name=suggested_section,
-                    program=program,
-                )
-
-        # Priority 4: Fall back to "General"
-        if section is None:
-            section = PlanSection.objects.create(
-                client_file=client,
-                name="General",
-                program=program,
-            )
-
-        # --- Resolve metrics (single query instead of N+1) ---
-        requested_metric_ids = [
-            m["metric_id"] for m in suggestion.get("metrics", [])
-            if m.get("metric_id")
-        ]
-        metric_ids = list(
-            MetricDefinition.objects.filter(
-                pk__in=requested_metric_ids, is_enabled=True, status="active",
-            ).values_list("pk", flat=True)
-        ) if requested_metric_ids else []
-
-        # --- Custom metric (R5: included by default) ---
-        skip_custom = request.POST.get("skip_custom_metric") == "true"
-        custom = suggestion.get("custom_metric")
-        if custom and not skip_custom:
-            custom_metric = MetricDefinition.objects.create(
-                name=custom.get("name", "Custom metric")[:255],
-                definition=custom.get("definition", ""),
-                min_value=custom.get("min_value", 1),
-                max_value=custom.get("max_value", 5),
-                unit=custom.get("unit", "score"),
-                is_library=False,
-                owning_program=program,
-                category="custom",
-            )
-            metric_ids.append(custom_metric.pk)
-
-        # --- Create goal ---
-        try:
-            target = _create_goal(
-                client_file=client,
-                user=request.user,
-                name=suggestion.get("name", ""),
-                description=suggestion.get("description", ""),
-                client_goal=suggestion.get("client_goal", ""),
-                section=section,
-                program=program,
-                metric_ids=metric_ids,
-            )
-        except ValueError as e:
-            return render(request, "plans/_goal_save_error.html", {
-                "error": str(e),
-                "client": client,
-            })
-
-    # --- Success message (R5: include metric names) ---
-    goal_name = suggestion.get("name", "Goal")
-    metric_names = []
-    for m in suggestion.get("metrics", []):
-        if m.get("name"):
-            metric_names.append(m["name"])
-    if custom and not skip_custom:
-        metric_names.append(custom.get("name", "Custom metric"))
-
-    if metric_names:
-        msg = _("Goal added: '%(name)s' with metric%(plural)s %(metrics)s.") % {
-            "name": goal_name,
-            "plural": "s" if len(metric_names) > 1 else "",
-            "metrics": ", ".join(f"'{n}'" for n in metric_names),
-        }
-    else:
-        msg = _("Goal added: '%(name)s'.") % {"name": goal_name}
-
-    messages.success(request, msg)
-
-    # Return HX-Redirect for HTMX
-    redirect_url = reverse("plans:plan_view", kwargs={"client_id": client.pk})
-    response = HttpResponse(status=204)
-    response["HX-Redirect"] = redirect_url
-    return response
 
 
 @login_required
@@ -1199,34 +1021,6 @@ def metric_create(request):
                     metric.owning_program_id = next(iter(pm_program_ids))
             metric.save()
 
-            # Auto-generate rationale entry for new custom metrics
-            from konote.ai import default_metric_rationale, generate_metric_rationale
-
-            scale_range = ""
-            if metric.min_value is not None and metric.max_value is not None:
-                scale_range = f"{metric.min_value}–{metric.max_value}"
-
-            result = generate_metric_rationale(
-                name=metric.name,
-                definition=metric.definition or "",
-                category=metric.get_category_display(),
-                metric_type=metric.get_metric_type_display(),
-                scale_range=scale_range,
-            )
-            if result is None:
-                result = default_metric_rationale(
-                    name=metric.name,
-                    category=metric.get_category_display(),
-                    metric_type=metric.get_metric_type_display(),
-                    date_str=datetime.date.today().isoformat(),
-                )
-            metric.append_rationale(
-                note=result["note"],
-                note_fr=result.get("note_fr", ""),
-                author="System",
-            )
-            metric.save(update_fields=["rationale_log"])
-
             messages.success(request, _("Metric created."))
             return redirect("metrics:metric_library")
     else:
@@ -1266,89 +1060,6 @@ def metric_edit(request, metric_id):
 # ---------------------------------------------------------------------------
 # Metric rationale log (HTMX endpoints)
 # ---------------------------------------------------------------------------
-
-
-@require_POST
-@login_required
-@requires_permission("metric.manage", allow_admin=True)
-def metric_rationale_add(request, metric_id):
-    """HTMX POST: append a rationale note to a metric."""
-    metric = get_object_or_404(MetricDefinition, pk=metric_id)
-    if not _can_edit_metric(request.user, metric):
-        return HttpResponseForbidden(_("Access denied."))
-
-    note = request.POST.get("note", "").strip()
-    if note:
-        author = getattr(request.user, "display_name", str(request.user))
-        metric.append_rationale(note=note, author=author)
-        metric.save(update_fields=["rationale_log"])
-
-        AuditLog.objects.using("audit").create(
-            event_timestamp=timezone.now(),
-            user_id=request.user.pk,
-            user_display=author,
-            action="update",
-            resource_type="MetricDefinition",
-            resource_id=str(metric.pk),
-            ip_address=get_client_ip(request),
-            is_demo_context=getattr(request.user, "is_demo", False),
-            metadata={"detail": f"Added rationale note to '{metric.name}'"},
-        )
-
-    return render(request, "plans/includes/metric_rationale.html", {"metric": metric})
-
-
-@require_POST
-@login_required
-@requires_permission("metric.manage", allow_admin=True)
-def metric_rationale_generate(request, metric_id):
-    """HTMX POST: auto-generate a rationale entry using AI (with template fallback)."""
-    metric = get_object_or_404(MetricDefinition, pk=metric_id)
-    if not _can_edit_metric(request.user, metric):
-        return HttpResponseForbidden(_("Access denied."))
-
-    from konote.ai import default_metric_rationale, generate_metric_rationale
-
-    scale_range = ""
-    if metric.min_value is not None and metric.max_value is not None:
-        scale_range = f"{metric.min_value}–{metric.max_value}"
-
-    result = generate_metric_rationale(
-        name=metric.name,
-        definition=metric.definition or "",
-        category=metric.get_category_display(),
-        metric_type=metric.get_metric_type_display(),
-        scale_range=scale_range,
-    )
-    if result is None:
-        result = default_metric_rationale(
-            name=metric.name,
-            category=metric.get_category_display(),
-            metric_type=metric.get_metric_type_display(),
-            date_str=datetime.date.today().isoformat(),
-        )
-
-    source = "AI" if result.get("note_fr") else "template"
-    metric.append_rationale(
-        note=result["note"],
-        note_fr=result.get("note_fr", ""),
-        author="AI",
-    )
-    metric.save(update_fields=["rationale_log"])
-
-    AuditLog.objects.using("audit").create(
-        event_timestamp=timezone.now(),
-        user_id=request.user.pk,
-        user_display=getattr(request.user, "display_name", str(request.user)),
-        action="update",
-        resource_type="MetricDefinition",
-        resource_id=str(metric.pk),
-        ip_address=get_client_ip(request),
-        is_demo_context=getattr(request.user, "is_demo", False),
-        metadata={"detail": f"Auto-generated rationale ({source}) for '{metric.name}'"},
-    )
-
-    return render(request, "plans/includes/metric_rationale.html", {"metric": metric})
 
 
 # ---------------------------------------------------------------------------

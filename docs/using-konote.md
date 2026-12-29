@@ -516,14 +516,6 @@ You can also see insights for one person:
 
 This shows their personal trend and quotes over time.
 
-### AI report summaries (if enabled)
-
-If your admin has turned on AI assistance, you'll see a **Draft report summary** button. This generates a narrative paragraph you can use as a starting point for reports.
-
-**Always review the draft.** It's a first pass, not a finished product. KoNote removes known names, phone numbers and similar details before it sends anything, but other identifying details in a note can remain.
-
----
-
 ## Transferring a Client Between Programs
 
 If a client needs to move between programs — for example, graduating from one service and starting another — you can transfer them without creating a new record.

@@ -68,10 +68,6 @@ If no email server is configured, production settings use `konote.email_backends
 
 Individual (client-level) rows are only included for programs the person manages. Exports that contain client data can only be downloaded by the person who created them, while they are still a program manager. Administrators can manage and revoke all export links, and download aggregate exports, but not other people's client-level exports.
 
-### AI Features
-
-Any AI feature that sends text about a specific participant (Goal Builder, target suggestions from participant words, outcome insights) needs the **participant data** AI switch, which is off by default. The tools-only switch covers features that send no participant information.
-
 ### Audit Logging
 
 **Separate database:** Audit logs are stored in a dedicated PostgreSQL database. Set `AUDIT_APP_DB_PASSWORD` so the running app connects as a restricted account (`AUDIT_APP_DB_USER`, default `konote_audit_app`) that can only INSERT and SELECT. At startup, `lockdown_audit_db` runs as the database owner, creates or updates that account and applies the grants. Without `AUDIT_APP_DB_PASSWORD` the app connects as the owner, and the startup log warns that the audit log is not tamper-proof.

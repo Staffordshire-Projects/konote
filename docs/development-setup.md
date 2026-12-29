@@ -222,14 +222,6 @@ Browser tests require Playwright and Chromium. Scenario-evaluation tests also
 require the separate holdout scenario repository. There is currently no
 configured formatter, linter, or static type-checker in CI.
 
-## AI During Development
-
-AI is optional. Without `OPENROUTER_API_KEY`, the application runs normally
-and tools-only AI cannot make external requests. Participant-data AI remains
-disabled unless an administrator separately enables it. See the
-[AI Provider Configuration Guide](ai-provider-guide.md) for provider, privacy,
-fallback, and data-residency details.
-
 ## Troubleshooting
 
 - `relation "users" does not exist`: run `migrate_default` before creating a

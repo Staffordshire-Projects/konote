@@ -1,5 +1,7 @@
 # Self-Hosted LLM Infrastructure — Design Rationale Record
 
+> **No longer in effect.** KoNote has had no AI features since December 2026. This record is kept in case they return.
+
 Task ID: AI-SELFHOST1
 Date: 2026-03-03
 Status: Approved — design complete, deployment is ops work

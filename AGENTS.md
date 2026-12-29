@@ -88,7 +88,6 @@ GK is the subject matter expert for evaluation, nonprofit data modelling, and pr
 | **New data entities** (models representing real-world concepts) | Yes | Circle, Survey, any new entity type |
 | **Changes to outcome models** (PlanTarget, MetricDefinition, ProgressNote structure) | Yes | Adding fields that affect how outcomes are tracked or reported |
 | **Metric definitions and measurement methodology** | Yes | What gets measured, scale definitions, plausibility thresholds |
-| **AI workflow design** (prompts, scoring logic, suggestion algorithms) | Yes | Goal builder prompts, report summary logic, suggestion themes |
 | **Evaluation principles** (feedback-informed practice, strengths-based language) | Yes | Alliance rating approach, two-lens note design, template wording |
 | UI changes, bug fixes, infrastructure, deployment, testing | No | |
 | Translations, documentation, admin UI improvements | No | |
@@ -254,7 +253,7 @@ Current DRRs (all in `tasks/design-rationale/` — see `README.md` there for the
 
 **Implementation Decisions — read before modifying related features:**
 - `access-tiers.md` — Three permission tiers, PERM-P5/P6/P8, demographic visibility
-- `ai-feature-toggles.md` — Two-tier AI split (tools-only vs. participant data)
+- `ai-feature-toggles.md` — No longer in effect; KoNote has no AI features
 - `bilingual-requirements.md` — EN/FR translation, legal obligations
 - `cids-batch-classification-workflow.md` — Batch AI classification for reporting taxonomies
 - `cids-metadata-assignment.md` — When metadata gets assigned (creation vs. deferred)

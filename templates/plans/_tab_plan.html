@@ -4,7 +4,7 @@
 {# ── Action bar (editors only) ── #}
 {% if can_edit and active_service_model != "group" %}
 <div class="action-bar">
-    {# Primary action: Add a Goal (always links to goal_create — AI built into that page) #}
+    {# Primary action: Add a Goal (always links to goal_create) #}
     <a href="{% url 'plans:goal_create' client_id=client.pk %}" role="button">
         {% blocktrans with target=term.target|default:"Goal" %}Add a {{ target }}{% endblocktrans %}
     </a>

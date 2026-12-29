@@ -393,17 +393,6 @@ def program_insights(request):
             **interp,
         })
 
-    # Check if AI is available for the template
-    from konote.ai import is_ai_available
-    from apps.admin_settings.models import FeatureToggle
-    flags = FeatureToggle.get_all_flags()
-    ai_enabled = (
-        is_ai_available()
-        and flags.get("ai_assist_tools_only", True)
-        and flags.get("ai_assist_participant_data", False)
-    )
-    context["ai_enabled"] = ai_enabled
-
     if request.headers.get("HX-Request"):
         return render(request, "reports/_insights_basic.html", context)
     return render(request, "reports/insights.html", context)
@@ -519,16 +508,6 @@ def client_insights_partial(request, client_id):
         program_ids=user_program_ids,
     )
 
-    # Check AI availability
-    from konote.ai import is_ai_available
-    from apps.admin_settings.models import FeatureToggle
-    flags = FeatureToggle.get_all_flags()
-    ai_enabled = (
-        is_ai_available()
-        and flags.get("ai_assist_tools_only", True)
-        and flags.get("ai_assist_participant_data", False)
-    )
-
     # Separate suggestions from other quotes
     suggestions = []
     other_quotes = []
@@ -564,7 +543,6 @@ def client_insights_partial(request, client_id):
         "summary_line": summary_line,
         "data_tier": data_tier,
         "chart_data_json": structured["descriptor_trend"],
-        "ai_enabled": ai_enabled,
         "has_mixed_languages": has_mixed_languages,
         "scope": "client",
         **interp,

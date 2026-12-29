@@ -49,7 +49,7 @@ Steps 1-3 can be done in parallel. Steps 5-7 can be done in parallel once Progra
 | # | Document | What It Covers | Decisions |
 |---|----------|---------------|-----------|
 | [01](01-terminology.md) | Terminology | What the agency calls participants, plans, notes, goals, programs | 5-7 term choices |
-| [02](02-features.md) | Features & Modules | Which KoNote modules to turn on/off — portal, messaging, AI, surveys, bilingual | ~10 on/off toggles |
+| [02](02-features.md) | Features & Modules | Which KoNote modules to turn on/off — portal, messaging, surveys, bilingual | ~10 on/off toggles |
 | [03](03-roles-permissions.md) | Roles & Permissions | Who can see what, who can do what, privacy rules | ~15 access decisions |
 | [04](04-programs.md) | Programs | Service lines, confidentiality flags, staff assignments | Per-program setup |
 | [05](05-surveys-metrics.md) | Surveys & Metrics | Which outcomes to track, assessment tools, custom metrics | Enable/disable from library + custom |

@@ -456,15 +456,6 @@ You'll see:
 
 **Privacy protection:** At program level, participant quotes only appear when 15 or more participants have notes in the selected period. This prevents anyone from being identified from their words.
 
-#### AI Report Summaries (Optional)
-
-If your administrator has enabled AI assistance, you can click **Draft report summary** to generate a narrative draft. This uses AI to summarise the patterns into a paragraph you can include in reports.
-
-**Important:**
-- Always review and edit the draft before using it — AI summaries are starting points, not final text
-- The draft is labelled "AI-Generated" so it's clear it needs human review
-- No participant names are sent to the AI — all identifying information is removed first
-
 ### Client-Level Insights
 
 You can also see insights for an individual participant:

@@ -346,13 +346,6 @@ DEMO_MODE=false
 # EMAIL_HOST_USER=resend
 # EMAIL_HOST_PASSWORD=re_your_resend_api_key
 # DEFAULT_FROM_EMAIL=KoNote <noreply@yourdomain.ca>
-
-# ==============================================================================
-# AI FEATURES (OPTIONAL)
-# ==============================================================================
-
-# Uncomment to enable AI Goal Builder (requires OpenRouter account)
-# OPENROUTER_API_KEY=sk-or-...
 ```
 
 Save the file: press **Ctrl+O**, then **Enter**, then **Ctrl+X** to exit nano.

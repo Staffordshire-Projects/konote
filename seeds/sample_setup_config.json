@@ -32,7 +32,6 @@
     "groups": true,
     "shift_summaries": false,
     "client_avatar": false,
-    "ai_assist": false,
     "participant_portal": false,
     "messaging_sms": false,
     "messaging_email": true

@@ -88,7 +88,7 @@ Every page or file that shows a client, every change, every export and every sig
 
 ### Q11. Is personal information transferred outside Canada?
 
-**A:** [This depends on your hosting provider. OVHcloud VPS with a Canadian data centre keeps data in Canada. Document your specific hosting arrangement here.] KoNote's encryption does not change this answer, because the server that runs KoNote must hold the key. If email, text messages or AI features are turned on, those services also receive some information; list them and where they are. Agencies subject to PHIPA or handling particularly sensitive data should consider hosting within Canada to avoid CLOUD Act implications.
+**A:** [This depends on your hosting provider. OVHcloud VPS with a Canadian data centre keeps data in Canada. Document your specific hosting arrangement here.] KoNote's encryption does not change this answer, because the server that runs KoNote must hold the key. If email or text messages are turned on, those services also receive some information; list them and where they are. Agencies subject to PHIPA or handling particularly sensitive data should consider hosting within Canada to avoid CLOUD Act implications.
 
 ---
 

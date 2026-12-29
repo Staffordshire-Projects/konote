@@ -354,12 +354,6 @@ input[type="color"] { height: 2.5rem; padding: 0.25rem; cursor: pointer; }
   </fieldset>
 
   <fieldset>
-    <legend>AI Features (Optional)</legend>
-    <label>OpenRouter API Key <input type="password" id="openrouter_api_key" placeholder="sk-or-..."></label>
-    <p class="help-text">Enables AI Goal Builder, metric suggestions, and narrative generation. Also enable the AI feature toggle.</p>
-  </fieldset>
-
-  <fieldset>
     <legend>ODK Central (Optional)</legend>
     <label>ODK Central URL <input type="url" id="odk_central_url" placeholder="https://odk.example.ca"></label>
     <p class="help-text">Required if you enable the Field Collection feature toggle.</p>
@@ -517,8 +511,6 @@ const DEFAULT_FEATURES = {
   portal_journal: { label: "Portal Journal", description: "Private journal feature in the participant portal.", default_on: true, depends_on: ["participant_portal"], config: [] },
   portal_messaging: { label: "Portal Messaging", description: "Secure messaging between participants and workers.", default_on: true, depends_on: ["participant_portal"], config: [] },
   surveys: { label: "Surveys", description: "Structured feedback forms with trigger rules and scoring.", default_on: false, depends_on: [], config: [] },
-  ai_assist_tools_only: { label: "AI Tools (no participant data)", description: "AI helps write SMART outcomes, suggest metrics. No PII sent to AI.", default_on: true, depends_on: [], config: ["OPENROUTER_API_KEY"] },
-  ai_assist_participant_data: { label: "AI Participant Insights", description: "AI summarises themes from de-identified feedback.", default_on: false, depends_on: ["ai_assist_tools_only"], config: ["OPENROUTER_API_KEY"] },
   groups: { label: "Groups", description: "Group sessions and attendance tracking.", default_on: false, depends_on: [], config: [] },
   quick_notes: { label: "Quick Notes", description: "Lightweight contact logging for phone calls and brief interactions.", default_on: false, depends_on: [], config: [] },
   analysis_charts: { label: "Analysis Charts", description: "Progress visualisation charts on participant files.", default_on: false, depends_on: [], config: [] },
@@ -1129,13 +1121,6 @@ function generateEnv() {
     lines.push('TWILIO_ACCOUNT_SID=' + v('twilio_sid'));
     lines.push('TWILIO_AUTH_TOKEN=' + v('twilio_token'));
     lines.push('TWILIO_FROM_NUMBER=' + v('twilio_from'));
-  }
-
-  // AI
-  if (v('openrouter_api_key')) {
-    lines.push('');
-    lines.push('# AI Features');
-    lines.push('OPENROUTER_API_KEY=' + v('openrouter_api_key'));
   }
 
   // ODK

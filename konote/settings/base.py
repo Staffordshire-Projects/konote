@@ -439,22 +439,6 @@ AZURE_CLIENT_SECRET = os.environ.get("AZURE_CLIENT_SECRET", "")
 AZURE_TENANT_ID = os.environ.get("AZURE_TENANT_ID", "")
 AZURE_REDIRECT_URI = os.environ.get("AZURE_REDIRECT_URI", "")
 
-# OpenRouter AI (optional — features hidden when key is empty)
-OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "anthropic/claude-sonnet-4-20250514")
-OPENROUTER_SITE_URL = os.environ.get("OPENROUTER_SITE_URL", "https://konote.app")
-
-# Participant-data insights provider (optional).
-# If unset, de-identified outcome insights fall back to OpenRouter.
-INSIGHTS_API_BASE = os.environ.get("INSIGHTS_API_BASE", "")
-INSIGHTS_API_KEY = os.environ.get("INSIGHTS_API_KEY", "")
-INSIGHTS_MODEL = os.environ.get("INSIGHTS_MODEL", "llama3")
-INSIGHTS_ALLOWED_HOSTS = [
-    host.strip().lower()
-    for host in os.environ.get("INSIGHTS_ALLOWED_HOSTS", "").split(",")
-    if host.strip()
-]
-
 # Logging — errors to stderr so they appear in Docker / container logs
 LOGGING = {
     "version": 1,

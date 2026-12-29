@@ -1,5 +1,7 @@
 # AI Feature Toggle Split — Design Rationale Record
 
+> **No longer in effect.** KoNote has had no AI features since December 2026. This record is kept in case they return.
+
 Task ID: AI-TOGGLE1
 Date: 2026-02-25
 Status: Implemented — two-tier toggle split shipped (migration 0006, admin UI, seed command)

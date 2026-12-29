@@ -7,7 +7,6 @@ import logging
 import re
 
 from django.conf import settings
-from django.db import transaction
 
 logger = logging.getLogger(__name__)
 
@@ -41,24 +40,15 @@ def _extract_content_words(text):
 def _check_privacy_gate(program):
     """Return True if theme operations are allowed for this program.
 
-    Graduated threshold:
-    - Self-hosted LLM (INSIGHTS_API_BASE set): N >= 5
-    - External provider (OpenRouter): N >= 15
+    The program needs at least MIN_PARTICIPANTS_FOR_QUOTES participants.
     """
     if getattr(settings, "DEMO_MODE", False):
         return True
 
     from apps.clients.models import ClientProgramEnrolment
-    from apps.reports.insights import (
-        MIN_PARTICIPANTS_FOR_QUOTES,
-        MIN_PARTICIPANTS_FOR_THEME_PROCESSING,
-    )
+    from apps.reports.insights import MIN_PARTICIPANTS_FOR_QUOTES
 
-    is_self_hosted = bool(getattr(settings, "INSIGHTS_API_BASE", ""))
-    threshold = (
-        MIN_PARTICIPANTS_FOR_THEME_PROCESSING if is_self_hosted
-        else MIN_PARTICIPANTS_FOR_QUOTES
-    )
+    threshold = MIN_PARTICIPANTS_FOR_QUOTES
 
     participant_count = (
         ClientProgramEnrolment.objects.filter(
@@ -70,8 +60,8 @@ def _check_privacy_gate(program):
     )
     if participant_count < threshold:
         logger.info(
-            "Theme privacy gate: program %s has %d participants (minimum %d, self_hosted=%s)",
-            program.name, participant_count, threshold, is_self_hosted,
+            "Theme privacy gate: program %s has %d participants (minimum %d)",
+            program.name, participant_count, threshold,
         )
         return False
     return True
@@ -147,88 +137,6 @@ def try_auto_link_suggestion(note):
 
 
 # ── Tier 2: AI-powered theme identification ─────────────────────────
-
-def process_ai_themes(ai_themes, quote_source_map, program):
-    """Create or update SuggestionTheme records from AI response.
-
-    Called after Outcome Insights generation. Uses the ephemeral
-    quote_source_map (scrubbed_text → note_id) to link themes back
-    to source ProgressNote records. The map is never persisted.
-
-    Args:
-        ai_themes: list of dicts from AI response, each with:
-            name, description, category, keywords, supporting_quotes
-        quote_source_map: dict {scrubbed_text: note_id} — ephemeral.
-        program: Program instance.
-    """
-    from .models import SuggestionLink, SuggestionTheme, recalculate_theme_priority
-
-    if not _check_privacy_gate(program):
-        return
-
-    # Only theme program-design suggestions, not operational ones.
-    design_themes = [
-        t for t in ai_themes
-        if isinstance(t, dict) and t.get("category") == "program_design"
-    ]
-
-    if not design_themes:
-        return
-
-    with transaction.atomic():
-        for ai_theme in design_themes:
-            # Normalise: strip + collapse internal whitespace
-            theme_name = " ".join(str(ai_theme.get("name", "")).split())[:200]
-            if not theme_name:
-                continue
-
-            # Try case-insensitive match against existing themes.
-            theme = (
-                SuggestionTheme.objects.filter(
-                    program=program,
-                    name__iexact=theme_name,
-                ).first()
-            )
-
-            if theme is None:
-                theme = SuggestionTheme.objects.create(
-                    program=program,
-                    name=theme_name,
-                    description=str(ai_theme.get("description", ""))[:500],
-                    source="ai_generated",
-                    created_by=None,
-                    keywords=", ".join(ai_theme.get("keywords", []))[:500],
-                )
-            else:
-                # Reopen addressed themes — AI found new suggestions for this
-                # category, so it's still active.
-                if theme.status == "addressed":
-                    logger.info(
-                        "Reopening addressed theme '%s' (pk=%d) — AI found new suggestions",
-                        theme.name, theme.pk,
-                    )
-                    theme.status = "open"
-                    theme.was_reopened = True
-                    theme.save(update_fields=["status", "was_reopened", "updated_at"])
-
-                # Update keywords if theme has none and AI provided them.
-                if not theme.keywords and ai_theme.get("keywords"):
-                    theme.keywords = ", ".join(ai_theme["keywords"])[:500]
-                    theme.save(update_fields=["keywords", "updated_at"])
-
-            # Link supporting quotes via quote_source_map.
-            for quote_text in ai_theme.get("supporting_quotes", []):
-                if not isinstance(quote_text, str):
-                    continue
-                note_id = _find_note_id(quote_text, quote_source_map)
-                if note_id:
-                    SuggestionLink.objects.get_or_create(
-                        theme=theme,
-                        progress_note_id=note_id,
-                        defaults={"auto_linked": True, "linked_by": None},
-                    )
-
-            recalculate_theme_priority(theme)
 
 
 def _find_note_id(quote_text, quote_source_map):

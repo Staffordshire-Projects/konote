@@ -248,13 +248,6 @@ class ClientAccessBlockEnforcementTest(_Base):
         self.assertEqual(resp.status_code, 403)
         self.assertFalse(StaffAssistedLoginToken.objects.exists())
 
-    def test_blocked_worker_cannot_open_goal_builder(self):
-        self._block()
-        with mock.patch("konote.ai_views._ai_tools_enabled", return_value=True):
-            resp = self.client.get(f"/ai/goal-builder/{self.client_file.pk}/")
-        self.assertEqual(resp.status_code, 403)
-        self.assertNotContains(resp, "Jane", status_code=403)
-
     def test_blocked_worker_cannot_edit_plan_target(self):
         self._block()
         resp = self.client.get(f"/plans/targets/{self.target.pk}/edit/")
