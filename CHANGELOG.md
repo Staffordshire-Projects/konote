@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.0.0] — 2026-12-28
+
+The first numbered release. The numbers further down this page were used during development only, and nothing was published under them.
+
+**Do not use this release for real client information yet.** It has not been through an outside security test. Use it to try the installation and KoNote itself with made-up people.
+
 ### Fixed
 
 **Who sees what**
@@ -188,7 +196,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [2.2.0] — 2026-02-18
+## Development version 2.2.0 — 2026-02-18 (never published)
 
 ### Added
 
@@ -263,7 +271,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [2.1.0] — 2026-02-13
+## Development version 2.1.0 — 2026-02-13 (never published)
 
 ### Added
 
@@ -331,7 +339,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [2.0.0] — 2026-02-05
+## Development version 2.0.0 — 2026-02-05 (never published)
 
 ### Added
 
@@ -428,7 +436,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [1.0.0] — 2025-12-01
+## Development version 1.0.0 — 2025-12-01 (never published)
 
 ### Added
 
