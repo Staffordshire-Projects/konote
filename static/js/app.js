@@ -864,326 +864,6 @@ document.addEventListener("click", function (event) {
     });
 })();
 
-// --- Note Auto-Save / Draft Recovery ---
-// Saves form data to localStorage as user types, restores on page load
-(function () {
-    var AUTOSAVE_DELAY = 1000; // Save 1 second after user stops typing
-    var STORAGE_PREFIX = "KoNote_draft_";
-
-    // Debounce helper
-    function debounce(fn, delay) {
-        var timer = null;
-        return function () {
-            var context = this;
-            var args = arguments;
-            clearTimeout(timer);
-            timer = setTimeout(function () {
-                fn.apply(context, args);
-            }, delay);
-        };
-    }
-
-    // Get storage key for a form
-    function getStorageKey(form) {
-        var clientId = form.getAttribute("data-client-id");
-        var formType = form.getAttribute("data-form-type") || "note";
-        if (!clientId) return null;
-        return STORAGE_PREFIX + formType + "_" + clientId;
-    }
-
-    // Collect form data into an object
-    function collectFormData(form) {
-        var data = {};
-        var inputs = form.querySelectorAll("input, textarea, select");
-        inputs.forEach(function (el) {
-            // Skip CSRF token, submit buttons, and consent checkbox
-            if (el.name === "csrfmiddlewaretoken" || el.type === "submit") return;
-            if (el.name === "consent_confirmed") return; // Don't save consent - must be re-confirmed
-
-            if (el.type === "checkbox") {
-                // For checkboxes, store checked state with unique key
-                var key = el.name || el.getAttribute("data-target-id");
-                if (el.classList.contains("target-selector")) {
-                    key = "target_selector_" + el.getAttribute("data-target-id");
-                }
-                data[key] = el.checked;
-            } else if (el.type === "radio") {
-                if (el.checked) {
-                    data[el.name] = el.value;
-                }
-            } else {
-                data[el.name] = el.value;
-            }
-        });
-        return data;
-    }
-
-    // Restore form data from saved object
-    function restoreFormData(form, data) {
-        var inputs = form.querySelectorAll("input, textarea, select");
-        inputs.forEach(function (el) {
-            if (el.name === "csrfmiddlewaretoken" || el.type === "submit") return;
-            if (el.name === "consent_confirmed") return;
-
-            if (el.type === "checkbox") {
-                var key = el.name || el.getAttribute("data-target-id");
-                if (el.classList.contains("target-selector")) {
-                    key = "target_selector_" + el.getAttribute("data-target-id");
-                }
-                if (data.hasOwnProperty(key)) {
-                    el.checked = data[key];
-                    // Trigger change event for target selectors to show/hide details
-                    if (el.classList.contains("target-selector")) {
-                        el.dispatchEvent(new Event("change"));
-                    }
-                }
-            } else if (el.type === "radio") {
-                if (data[el.name] === el.value) {
-                    el.checked = true;
-                }
-            } else if (data.hasOwnProperty(el.name)) {
-                el.value = data[el.name];
-            }
-        });
-    }
-
-    // Check if form data has meaningful content worth saving
-    function hasContent(data) {
-        for (var key in data) {
-            if (!data.hasOwnProperty(key)) continue;
-            var val = data[key];
-            // Check for non-empty text values (ignore dates/dropdowns set to defaults)
-            if (typeof val === "string" && val.trim() !== "" && key !== "session_date" && key !== "template") {
-                return true;
-            }
-            // Check for checked target selectors
-            if (key.startsWith("target_selector_") && val === true) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // Save draft to localStorage
-    function saveDraft(form) {
-        var key = getStorageKey(form);
-        if (!key) return;
-
-        var data = collectFormData(form);
-        if (hasContent(data)) {
-            data._savedAt = new Date().toISOString();
-            try {
-                localStorage.setItem(key, JSON.stringify(data));
-            } catch (e) {
-                // localStorage might be full or disabled - fail silently
-                console.warn("Could not save draft:", e);
-            }
-        }
-    }
-
-    // Load draft from localStorage
-    function loadDraft(form) {
-        var key = getStorageKey(form);
-        if (!key) return null;
-
-        try {
-            var stored = localStorage.getItem(key);
-            if (stored) {
-                return JSON.parse(stored);
-            }
-        } catch (e) {
-            console.warn("Could not load draft:", e);
-        }
-        return null;
-    }
-
-    // Clear draft from localStorage
-    function clearDraft(form) {
-        var key = getStorageKey(form);
-        if (!key) return;
-        try {
-            localStorage.removeItem(key);
-        } catch (e) {
-            // Ignore errors
-        }
-    }
-
-    // Format saved time for display
-    function formatSavedTime(isoString) {
-        try {
-            var date = new Date(isoString);
-            var now = new Date();
-            var diffMs = now - date;
-            var diffMins = Math.floor(diffMs / 60000);
-
-            if (diffMins < 1) return t("justNow", "just now");
-            if (diffMins === 1) return t("oneMinuteAgo", "1 minute ago");
-            if (diffMins < 60) return t("minutesAgo", "{n} minutes ago").replace("{n}", diffMins);
-
-            var diffHours = Math.floor(diffMins / 60);
-            if (diffHours === 1) return t("oneHourAgo", "1 hour ago");
-            if (diffHours < 24) return t("hoursAgo", "{n} hours ago").replace("{n}", diffHours);
-
-            // Show date for older drafts
-            return date.toLocaleDateString();
-        } catch (e) {
-            return t("earlier", "earlier");
-        }
-    }
-
-    // Create and show the draft recovery banner
-    function showRecoveryBanner(form, draft) {
-        var savedTime = draft._savedAt ? formatSavedTime(draft._savedAt) : t("earlier", "earlier");
-
-        var banner = document.createElement("article");
-        banner.className = "draft-recovery-banner";
-        banner.setAttribute("role", "alert");
-
-        var p = document.createElement("p");
-        var strong = document.createElement("strong");
-        strong.textContent = t("draftFound", "Draft found");
-        p.appendChild(strong);
-        p.appendChild(document.createTextNode(" \u2014 " + t("unsavedWork", "You have unsaved work from {time}.").replace("{time}", savedTime)));
-
-        var div = document.createElement("div");
-        div.setAttribute("role", "group");
-
-        var btnRestore = document.createElement("button");
-        btnRestore.type = "button";
-        btnRestore.className = "draft-restore";
-        btnRestore.textContent = t("restoreDraft", "Restore draft");
-
-        var btnDiscard = document.createElement("button");
-        btnDiscard.type = "button";
-        btnDiscard.className = "draft-discard outline secondary";
-        btnDiscard.textContent = t("discard", "Discard");
-
-        div.appendChild(btnRestore);
-        div.appendChild(btnDiscard);
-
-        banner.appendChild(p);
-        banner.appendChild(div);
-
-        // Insert banner before the form
-        form.parentNode.insertBefore(banner, form);
-
-        // Handle restore
-        banner.querySelector(".draft-restore").addEventListener("click", function () {
-            restoreFormData(form, draft);
-            banner.remove();
-            showToast(t("draftRestored", "Draft restored"), false);
-        });
-
-        // Handle discard
-        banner.querySelector(".draft-discard").addEventListener("click", function () {
-            clearDraft(form);
-            banner.remove();
-        });
-    }
-
-    // Show autosave indicator
-    function showAutosaveIndicator(status) {
-        var indicator = document.getElementById("autosave-status");
-        if (!indicator) return;
-
-        var statusText = indicator.querySelector(".status-text");
-        indicator.hidden = false;
-        indicator.classList.remove("saving", "saved");
-
-        if (status === "saving") {
-            indicator.classList.add("saving");
-            if (statusText) statusText.textContent = t("saving", "Saving…");
-        } else if (status === "saved") {
-            indicator.classList.add("saved");
-            if (statusText) statusText.textContent = t("draftSaved", "Draft saved locally");
-            // Hide after 2 seconds
-            setTimeout(function() {
-                indicator.hidden = true;
-            }, 2000);
-        }
-    }
-
-    // Initialize auto-save on a form (updated with visual feedback)
-    function initAutoSave(form) {
-        var key = getStorageKey(form);
-        if (!key) return; // Form doesn't have required data attributes
-
-        // Check for existing draft and show recovery banner
-        var draft = loadDraft(form);
-        if (draft && hasContent(draft)) {
-            showRecoveryBanner(form, draft);
-        }
-
-        // Set up auto-save on input with visual feedback
-        var debouncedSave = debounce(function () {
-            showAutosaveIndicator("saving");
-            saveDraft(form);
-            setTimeout(function() {
-                showAutosaveIndicator("saved");
-            }, 300);
-        }, AUTOSAVE_DELAY);
-
-        form.addEventListener("input", debouncedSave);
-        form.addEventListener("change", debouncedSave);
-
-        // Clear draft on successful form submission
-        form.addEventListener("submit", function () {
-            clearDraft(form);
-        });
-    }
-
-    // Find and initialize all auto-save forms
-    function setupAutoSave() {
-        var forms = document.querySelectorAll("form[data-autosave]");
-        forms.forEach(initAutoSave);
-    }
-
-    // Run on page load
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", setupAutoSave);
-    } else {
-        setupAutoSave();
-    }
-})();
-
-// --- Unsaved Changes Warning ---
-(function() {
-    var formDirty = false;
-
-    function markFormDirty() {
-        formDirty = true;
-    }
-
-    function markFormClean() {
-        formDirty = false;
-    }
-
-    function setupUnsavedWarning() {
-        // Track changes on forms with data-autosave attribute
-        var forms = document.querySelectorAll("form[data-autosave]");
-        forms.forEach(function(form) {
-            form.addEventListener("input", markFormDirty);
-            form.addEventListener("change", markFormDirty);
-            form.addEventListener("submit", markFormClean);
-        });
-
-        // Warn before leaving page with unsaved changes
-        window.addEventListener("beforeunload", function(e) {
-            if (formDirty) {
-                e.preventDefault();
-                e.returnValue = ""; // Required for Chrome
-                return t("unsavedWarning", "You have unsaved changes. Are you sure you want to leave?");
-            }
-        });
-    }
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", setupUnsavedWarning);
-    } else {
-        setupUnsavedWarning();
-    }
-})();
-
 // --- Modal Focus Trap (A11Y-2 — WCAG 2.4.3) ---
 // Traps keyboard focus inside modal dialogs so Tab/Shift+Tab cycle within the modal
 (function() {
@@ -1423,6 +1103,10 @@ document.addEventListener("click", function (event) {
         var timeoutMinutes = parseInt(timerEl.getAttribute("data-timeout"), 10) || 30;
         var warnTemplate = timerEl.getAttribute("data-warn") || "Your login expires in {mins} minute(s)";
         var urgentTemplate = timerEl.getAttribute("data-urgent") || "You'll be logged out in {mins} minute(s)";
+        var PING_EVERY = 5 * 60 * 1000;
+        var ACTIVITY_KEY = "konote_last_activity"; // a time, shared by all tabs
+        var lastActivity = Date.now();
+        var lastPing = Date.now(); // loading this page counted as contact
         var remainingSeconds = timeoutMinutes * 60;
 
         function formatMessage(template, mins) {
@@ -1452,7 +1136,12 @@ document.addEventListener("click", function (event) {
         }
 
         function tick() {
-            remainingSeconds--;
+            // Work in another tab counts. Using the clock also covers a computer
+            // that was asleep.
+            try {
+                lastActivity = Math.max(lastActivity, Number(localStorage.getItem(ACTIVITY_KEY)) || 0);
+            } catch (e) { /* storage is off */ }
+            remainingSeconds = timeoutMinutes * 60 - Math.floor((Date.now() - lastActivity) / 1000);
             if (remainingSeconds <= 0) {
                 // Session expired — POST to logout (not reload, which would renew the session)
                 var form = document.createElement("form");
@@ -1475,8 +1164,18 @@ document.addEventListener("click", function (event) {
 
         // Reset timer on user activity
         function resetTimer() {
+            lastActivity = Date.now();
+            try { localStorage.setItem(ACTIVITY_KEY, lastActivity); } catch (e) { /* storage is off */ }
             remainingSeconds = timeoutMinutes * 60;
+            // Typing does not reach the server by itself. Tell it now and then,
+            // or it ends the login while someone is still writing.
+            if (lastActivity - lastPing > PING_EVERY) pingServer();
             updateDisplay();
+        }
+
+        function pingServer() {
+            lastPing = Date.now();
+            fetch("/auth/ping/", { method: "GET", credentials: "same-origin" }).catch(function() {});
         }
 
         // Track user activity to reset timer
@@ -1491,8 +1190,7 @@ document.addEventListener("click", function (event) {
         if (extendBtn) {
             extendBtn.addEventListener("click", function() {
                 resetTimer();
-                // Ping the server so the session sliding window resets
-                fetch("/auth/ping/", { method: "GET", credentials: "same-origin" }).catch(function() {});
+                pingServer();
             });
         }
 
@@ -1504,6 +1202,8 @@ document.addEventListener("click", function (event) {
                 timer = setTimeout(fn, delay);
             };
         }
+
+        resetTimer();
 
         // Initial display (hidden — plenty of time)
         updateDisplay();

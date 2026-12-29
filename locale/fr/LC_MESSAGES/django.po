@@ -25274,3 +25274,61 @@ msgstr "Dossiers affichés"
 
 msgid "Record ID or file number"
 msgstr "Identifiant ou numéro de dossier"
+
+msgid "Draft kept. Press Save when the note is finished."
+msgstr ""
+"Brouillon conservé. Appuyez sur Enregistrer lorsque la note est terminée."
+
+msgid ""
+"Not saved: KoNote cannot be reached. Keep this page open. Your text is still"
+" here."
+msgstr ""
+"Non enregistré : KoNote est inaccessible. Gardez cette page ouverte. Votre "
+"texte est toujours ici."
+
+msgid ""
+"Not saved: you have been signed out. Keep this page open and sign in from a "
+"new tab. Then press Save again."
+msgstr ""
+"Non enregistré : votre session est terminée. Gardez cette page ouverte et "
+"connectez-vous dans un nouvel onglet. Appuyez ensuite de nouveau sur "
+"Enregistrer."
+
+msgid ""
+"Not saved: someone else is signed in to KoNote in this browser. Copy your "
+"text before you close this page."
+msgstr ""
+"Non enregistré : une autre personne est connectée à KoNote dans ce "
+"navigateur. Copiez votre texte avant de fermer cette page."
+
+msgid ""
+"Not saved: there is no connection. Keep this page open and try again when "
+"you are connected."
+msgstr ""
+"Non enregistré : il n’y a pas de connexion. Gardez cette page ouverte et "
+"réessayez une fois la connexion rétablie."
+
+msgid ""
+"You appear to be offline. Keep this page open until you are connected again."
+msgstr ""
+"Vous semblez être hors ligne. Gardez cette page ouverte jusqu’au retour de "
+"la connexion."
+
+msgid "Delete this draft? This cannot be undone."
+msgstr "Supprimer ce brouillon? Cette action est irréversible."
+
+msgid "Unfinished notes"
+msgstr "Notes inachevées"
+
+msgid ""
+"These were not saved. Open one to finish it or discard it. They are deleted "
+"after 7 days."
+msgstr ""
+"Ces notes n’ont pas été enregistrées. Ouvrez-en une pour la terminer ou la "
+"supprimer. Elles sont effacées après 7 jours."
+
+msgid "Full note"
+msgstr "Note complète"
+
+msgid "Quick note"
+msgstr "Note rapide"

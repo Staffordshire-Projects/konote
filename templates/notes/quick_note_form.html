@@ -10,7 +10,8 @@
     <p>{{ client.display_name }} {{ client.last_name }}</p>
 </hgroup>
 
-<form method="post" data-autosave data-client-id="{{ client.pk }}" data-form-type="quick">
+<form method="post" data-autosave="{% url 'notes:draft_quick' client_id=client.pk %}" data-user="{{ request.user.pk }}">
+    {% if draft %}{{ draft|json_script:"saved-draft" }}{% endif %}
     {% csrf_token %}
 
     <!-- Non-field errors (e.g. cross-field validation) -->
@@ -32,6 +33,15 @@
         {{ form.interaction_type.errors }}
     </div>
     {% endif %}
+
+    {# Required for calls, texts and emails. main.css shows it for those only. #}
+    <div class="quick-note-outcome">
+        <label for="{{ form.outcome.id_for_label }}">{% trans "Outcome" %} <abbr class="required-indicator" title="{% trans 'Required' %}">*</abbr></label>
+        {{ form.outcome }}
+        {% if form.outcome.errors %}
+        <div role="alert"><small class="error">{{ form.outcome.errors.0 }}</small></div>
+        {% endif %}
+    </div>
 
     <label for="{{ form.notes_text.id_for_label }}">{{ term.progress_note|default:"Note" }}</label>
     {{ form.notes_text }}
@@ -60,9 +70,7 @@
     <!-- Sticky footer with save -->
     <div class="sticky-form-footer" role="region" aria-label="{% trans 'Save' %}">
         <div class="sticky-form-footer-inner">
-            <span class="autosave-indicator" id="autosave-status" hidden aria-live="polite" role="status">
-                <span class="status-text">{% trans "Draft saved locally" %}</span>
-            </span>
+            <span class="autosave-indicator" id="autosave-status" aria-live="polite" role="status"><span class="status-text"></span></span>
             <div class="button-group">
                 <a href="{% url 'notes:note_list' client_id=client.pk %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
                 <button type="submit">{% blocktrans with note=term.quick_note|default:"Quick Note" %}Save {{ note }}{% endblocktrans %}</button>

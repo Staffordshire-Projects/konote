@@ -1,9 +1,12 @@
 """Progress notes and metric value recording."""
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
@@ -748,6 +751,36 @@ class PlausibilityOverrideLog(models.Model):
 
     def __str__(self):
         return f"{self.metric_definition} — {self.get_action_display()} ({self.entered_value})"
+
+
+class NoteDraft(models.Model):
+    """What a worker has typed in a note form but not saved yet.
+
+    Kept here, encrypted, instead of in the browser: a shared computer must
+    hold nothing after sign-out, and a note must survive an expired sign-in.
+    Only its author ever sees it. It is not part of the client's file.
+    """
+
+    KEEP_DAYS = 7
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="note_drafts")
+    client_file = models.ForeignKey("clients.ClientFile", on_delete=models.CASCADE, related_name="note_drafts")
+    kind = models.CharField(max_length=10, choices=[("full", _("Full note")), ("quick", _("Quick note"))])
+    data = EncryptedTextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = "notes"
+        db_table = "note_drafts"
+        ordering = ["-updated_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "client_file", "kind"], name="one_draft_per_note_form"),
+        ]
+
+    @classmethod
+    def current(cls):
+        """Drafts that are not too old to offer."""
+        return cls.objects.filter(updated_at__gte=timezone.now() - timedelta(days=cls.KEEP_DAYS))
 
 
 @receiver(post_delete, sender=SuggestionLink)

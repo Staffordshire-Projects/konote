@@ -3,8 +3,8 @@
 # KoNote Ops — Scheduled application tasks
 # ==============================================================================
 # Runs KoNote's own scheduled commands inside the web container of the same
-# installation. Today that is one: permanently deleting client files whose
-# approved deletion is due.
+# installation: permanently deleting client files whose approved deletion is
+# due, and deleting old note drafts.
 set -euo pipefail
 source "$(dirname "$0")/ops-common.sh"
 
@@ -23,5 +23,10 @@ fi
 
 if ! docker exec "$WEB" python manage.py execute_pending_erasures; then
     alert "a scheduled deletion failed. See the web and ops container logs."
+    exit 1
+fi
+
+if ! docker exec "$WEB" python manage.py delete_old_drafts; then
+    alert "old note drafts could not be deleted. See the web and ops container logs."
     exit 1
 fi

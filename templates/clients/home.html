@@ -56,6 +56,19 @@
     </div>
 </div>
 
+{% if unfinished_notes %}
+<article class="unfinished-notes" aria-labelledby="unfinished-notes-heading">
+    <h2 id="unfinished-notes-heading">{% trans "Unfinished notes" %}</h2>
+    <ul>
+    {% for draft in unfinished_notes %}
+        <li><a href="{% if draft.kind == 'quick' %}{% url 'notes:quick_note_create' client_id=draft.client_file_id %}{% else %}{% url 'notes:note_create' client_id=draft.client_file_id %}{% endif %}">{{ draft.client_file.display_name }} {{ draft.client_file.last_name }}</a>
+            <small>{% if draft.kind == 'quick' %}{% trans "Quick note" %}{% else %}{% trans "Full note" %}{% endif %}, {{ draft.updated_at|date:"SHORT_DATETIME_FORMAT" }}</small></li>
+    {% endfor %}
+    </ul>
+    <small>{% trans "These were not saved. Open one to finish it or discard it. They are deleted after 7 days." %}</small>
+</article>
+{% endif %}
+
 <!-- Search filters -->
 <details class="search-filters-panel">
     <summary>{% trans "Search filters" %}</summary>

@@ -276,6 +276,7 @@ does not connect as `audit_reader`.
 | Model | Description |
 |-------|-------------|
 | `ProgressNote` | Note record (quick or full) |
+| `NoteDraft` | Unsaved text of a note (encrypted). One per user, client file and form. Deleted on save, or after 7 days by `delete_old_drafts` |
 | `ProgressNoteTemplate` | Reusable note structure |
 | `ProgressNoteTarget` | Note linked to specific target |
 | `MetricValue` | Individual metric measurement |

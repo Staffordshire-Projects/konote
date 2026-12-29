@@ -10,7 +10,8 @@
     <p>{{ client.display_name }} {{ client.last_name }}</p>
 </hgroup>
 
-<form method="post" data-autosave data-client-id="{{ client.pk }}" data-form-type="full">
+<form method="post" data-autosave="{% url 'notes:draft_full' client_id=client.pk %}" data-user="{{ request.user.pk }}">
+    {% if draft %}{{ draft|json_script:"saved-draft" }}{% endif %}
     {% csrf_token %}
 
     {% include "includes/_form_errors.html" %}
@@ -353,9 +354,7 @@
             <div class="completeness-indicator" aria-live="polite">
                 <span id="completeness-text">{% trans "Select a target to begin" %}</span>
             </div>
-            <span class="autosave-indicator" id="autosave-status" hidden aria-live="polite" role="status">
-                <span class="status-text">{% trans "Draft saved locally" %}</span>
-            </span>
+            <span class="autosave-indicator" id="autosave-status" aria-live="polite" role="status"><span class="status-text"></span></span>
             <div class="button-group">
                 <a href="{% url 'notes:note_list' client_id=client.pk %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
                 <button type="submit">{% blocktrans with note=term.progress_note|default:"Note" %}Save {{ note }}{% endblocktrans %}</button>

@@ -40,6 +40,7 @@ from apps.programs.access import (
     _resolve_viewing_program,
 )
 from apps.programs.models import UserProgramRole
+from .drafts import discard_draft, draft_for_page, handle_draft_request
 from .forms import FullNoteForm, MetricValueForm, NoteCancelForm, QuickNoteForm, TargetNoteForm
 from .models import (
     ALLIANCE_PROMPT_SETS,
@@ -499,6 +500,16 @@ def note_list(request, client_id):
 
 @login_required
 @requires_permission("note.create", _get_program_from_client)
+def note_draft(request, client_id, kind):
+    """Keep what is typed in a note form until the note is saved."""
+    client = _get_client_or_403(request, client_id)
+    if client is None or not _check_client_consent(client):
+        raise PermissionDenied
+    return handle_draft_request(request, client, kind)
+
+
+@login_required
+@requires_permission("note.create", _get_program_from_client)
 def quick_note_create(request, client_id):
     """Create a quick note for a client."""
     client = _get_client_or_403(request, client_id)
@@ -543,6 +554,7 @@ def quick_note_create(request, client_id):
                     status="default",
                 ).update(follow_up_completed_at=timezone.now())
 
+            discard_draft(request.user, client, "quick")
             messages.success(request, _("Quick note saved."))
             _portal_access_reminder(request, client)
             return redirect("notes:note_list", client_id=client.pk)
@@ -557,6 +569,7 @@ def quick_note_create(request, client_id):
         {"url": "", "label": _("Quick Note")},
     ]
     return render(request, "notes/quick_note_form.html", {
+        "draft": draft_for_page(request, client, "quick"),
         "form": form,
         "client": client,
         "breadcrumbs": breadcrumbs,
@@ -861,6 +874,7 @@ def note_create(request, client_id):
                 parts.append(
                     _("%(count)d metric(s) recorded") % {"count": saved_metrics}
                 )
+            discard_draft(request.user, client, "full")
             messages.success(request, " ".join(parts))
 
             # Contextual toast when a suggestion was recorded
@@ -929,6 +943,7 @@ def note_create(request, client_id):
         "alliance_prompt": alliance_prompt,
         "alliance_anchors": alliance_anchors,
         "alliance_prompt_index": prompt_index,
+        "draft": draft_for_page(request, client, "full"),
     })
 
 

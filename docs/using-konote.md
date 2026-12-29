@@ -202,6 +202,14 @@ When writing a full progress note, you'll see metric fields under each target (i
 
 Enter values for metrics you observed or discussed during the session.
 
+### Notes you have not saved
+
+KoNote keeps what you type in a note as a draft. Only you can see it, and it is not part of the participant's file until you press **Save**.
+
+- To finish it, open it from **Unfinished notes** on your home page, on any computer. To remove it, press **Discard**.
+- If KoNote says **Not saved**, keep the page open and follow the message. Your text is still there.
+- A draft is deleted 7 days after you last changed it.
+
 ### Backdating notes
 
 If you're documenting a session that happened earlier:
