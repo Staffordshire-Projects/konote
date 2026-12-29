@@ -284,7 +284,6 @@ If surveys are enabled for your agency, you can assign structured feedback forms
 3. Choose a survey and optionally set a due date
 4. Click **Assign**
 
-Some surveys are assigned automatically through trigger rules — you don't need to assign those manually.
 
 ### Entering a Response
 

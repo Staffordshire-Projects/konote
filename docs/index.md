@@ -30,7 +30,7 @@ See the [Changelog](../CHANGELOG.md) for a full history of changes, including th
 
 - [Help & Quick Reference](help.md) — find answers fast
 - [Surveys (Staff)](surveys.md) — assigning surveys and entering responses
-- [Surveys (Admin)](admin/surveys.md) — creating surveys, trigger rules, shareable links
+- [Surveys (Admin)](admin/surveys.md) — creating surveys, shareable links
 - [Keyboard Shortcuts](help.md#keyboard-shortcuts)
 - [Troubleshooting](help.md#troubleshooting)
 
@@ -40,7 +40,7 @@ See the [Changelog](../CHANGELOG.md) for a full history of changes, including th
 - [Admin Guide Index](admin/index.md) — all admin topics in one place
 - [Getting Started](admin/getting-started.md) — first admin account, instance settings, setup wizard
 - [Features & Modules](admin/features-and-modules.md) — feature toggles, programs, templates, metrics
-- [Surveys (Admin)](admin/surveys.md) — creating surveys, trigger rules, shareable links
+- [Surveys (Admin)](admin/surveys.md) — creating surveys, shareable links
 - [Terminology](admin/terminology.md) — customise the words used throughout the system
 - [Users & Roles](admin/users-and-roles.md) — creating accounts, assigning roles, PM admin
 - [Portal](admin/portal.md) — participant portal setup, invitations, MFA
@@ -79,7 +79,7 @@ See the [Changelog](../CHANGELOG.md) for a full history of changes, including th
 |----------|----------|---------|
 | [Help](help.md) | All users | Quick reference and in-app help |
 | [Surveys (Staff)](surveys.md) | Staff | Assigning surveys and entering responses |
-| [Surveys (Admin)](admin/surveys.md) | Admins / PMs | Creating surveys, trigger rules, shareable links |
+| [Surveys (Admin)](admin/surveys.md) | Admins / PMs | Creating surveys, shareable links |
 | [Design Principles](design-principles.md) | All users | Research-based approach to participant-centred practice |
 | [Deploying KoNote](deploying-konote.md) | IT / Technical lead | Get KoNote running (local or cloud) |
 | [Privacy Policy Template](privacy-policy-template.md) | Admins / Legal | Customise for your organisation before going live |

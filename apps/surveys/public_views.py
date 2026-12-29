@@ -14,10 +14,6 @@ from django.utils import timezone
 from django.utils.translation import get_language, gettext as _
 
 from apps.audit.models import AuditLog
-from apps.portal.survey_helpers import (
-    calculate_section_scores,
-    filter_visible_sections,
-)
 
 from .models import (
     SurveyAnswer,
@@ -133,11 +129,8 @@ def public_survey_form(request, token):
 
     sections = survey.sections.filter(
         is_active=True,
-    ).prefetch_related("questions").select_related(
-        "condition_question",
-    ).order_by("sort_order")
+    ).prefetch_related("questions").order_by("sort_order")
 
-    # Materialise queryset once to support conditional filtering
     sections_list = list(sections)
 
     if request.method == "POST":
@@ -159,19 +152,13 @@ def public_survey_form(request, token):
                 if raw_value:
                     all_answers[question.pk] = raw_value
 
-        # 2. Determine which sections are visible based on answers
-        visible_sections = filter_visible_sections(sections_list, all_answers)
-        visible_section_pks = {s.pk for s in visible_sections}
-
-        # 3. Validate required fields only in visible sections
+        # 2. Check required questions
         errors = []
         answers_data = []
         for section in sections_list:
             for question in section.questions.all().order_by("sort_order"):
                 raw_value = all_answers.get(question.pk, "")
-                if (question.required
-                        and not raw_value
-                        and section.pk in visible_section_pks):
+                if question.required and not raw_value:
                     errors.append(
                         _get_bilingual_text(question.question_text, question.question_text_fr)
                     )
@@ -235,11 +222,6 @@ def public_survey_form(request, token):
                         answer.numeric_value = int(raw_value)
                     except (ValueError, TypeError):
                         pass
-                elif question.question_type == "single_choice":
-                    for opt in (question.options_json or []):
-                        if opt.get("value") == raw_value:
-                            answer.numeric_value = opt.get("score")
-                            break
                 answer.save()
 
         # Audit trail — do NOT log respondent_name or IP (PIPEDA 4.4)
@@ -256,12 +238,6 @@ def public_survey_form(request, token):
                 "is_anonymous": survey.is_anonymous,
             },
         )
-
-        # Store scores in session if survey allows score display
-        if survey.show_scores_to_participant:
-            scores = calculate_section_scores(visible_sections, all_answers)
-            if scores:
-                request.session[f"survey_scores_{link.token}"] = scores
 
         resp = redirect_preserving_embed(request, "public_survey_thank_you", token=link.token)
 
@@ -305,11 +281,6 @@ def public_survey_thank_you(request, token):
             "survey": None,
         })
 
-    # Retrieve scores from session (one-time read, then clean up)
-    session_key = f"survey_scores_{link.token}"
-    scores = request.session.pop(session_key, None)
-
     return render(request, "surveys/public_thank_you.html", {
         "survey": link.survey,
-        "scores": scores,
     })

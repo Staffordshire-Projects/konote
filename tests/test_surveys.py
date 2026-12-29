@@ -8,18 +8,16 @@ from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 from django.core.cache import cache
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.utils import timezone
-from django.utils.translation import override as translation_override
 
 from apps.admin_settings.models import FeatureToggle
 from apps.auth_app.models import User
 from apps.clients.models import ClientFile, ClientProgramEnrolment
-from apps.events.models import Event, EventType
 from apps.portal.models import ParticipantUser
 from apps.programs.models import Program, UserProgramRole
 from apps.surveys.models import (
-    Survey, SurveySection, SurveyQuestion, SurveyTriggerRule,
+    Survey, SurveySection, SurveyQuestion,
     SurveyAssignment, SurveyResponse, SurveyAnswer, PartialAnswer,
     SurveyLink,
 )
@@ -83,18 +81,6 @@ class SurveyModelTests(TestCase):
         self.assertFalse(survey.show_scores_to_participant)
         self.assertTrue(survey.portal_visible)
 
-    def test_section_with_scoring(self):
-        survey = Survey.objects.create(name="Scored", created_by=self.staff)
-        section = SurveySection.objects.create(
-            survey=survey,
-            title="Health",
-            sort_order=1,
-            scoring_method="sum",
-            max_score=20,
-        )
-        self.assertEqual(section.scoring_method, "sum")
-        self.assertEqual(section.max_score, 20)
-
     def test_section_with_page_break(self):
         survey = Survey.objects.create(name="Paged", created_by=self.staff)
         s1 = SurveySection.objects.create(
@@ -105,28 +91,6 @@ class SurveyModelTests(TestCase):
         )
         self.assertFalse(s1.page_break)
         self.assertTrue(s2.page_break)
-
-    def test_conditional_section(self):
-        survey = Survey.objects.create(name="Conditional", created_by=self.staff)
-        s1 = SurveySection.objects.create(
-            survey=survey, title="Main", sort_order=1,
-        )
-        trigger_q = SurveyQuestion.objects.create(
-            section=s1,
-            question_text="Do you have children?",
-            question_type="yes_no",
-            sort_order=1,
-            required=True,
-        )
-        s2 = SurveySection.objects.create(
-            survey=survey,
-            title="Childcare",
-            sort_order=2,
-            condition_question=trigger_q,
-            condition_value="yes",
-        )
-        self.assertEqual(s2.condition_question, trigger_q)
-        self.assertEqual(s2.condition_value, "yes")
 
     def test_question_types(self):
         survey = Survey.objects.create(name="Types", created_by=self.staff)
@@ -146,7 +110,7 @@ class SurveyModelTests(TestCase):
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class SurveySectionFormTests(TestCase):
-    """Test SurveySectionForm includes condition fields."""
+    """Test the section form."""
 
     databases = {"default", "audit"}
 
@@ -165,269 +129,16 @@ class SurveySectionFormTests(TestCase):
             question_type="yes_no", sort_order=1,
         )
 
-    def test_form_includes_condition_fields(self):
-        from apps.surveys.forms import SurveySectionForm
-        form = SurveySectionForm()
-        self.assertIn("condition_question", form.fields)
-        self.assertIn("condition_value", form.fields)
-
-    def test_form_saves_condition(self):
+    def test_form_does_not_offer_scoring_or_conditions(self):
         from apps.surveys.forms import SurveySectionForm
         form = SurveySectionForm(data={
-            "title": "Childcare",
-            "sort_order": "2",
-            "page_break": "",
-            "scoring_method": "none",
-            "condition_question": str(self.trigger_q.pk),
-            "condition_value": "1",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        section = form.save(commit=False)
-        section.survey = self.survey
-        section.save()
-        self.assertEqual(section.condition_question_id, self.trigger_q.pk)
-        self.assertEqual(section.condition_value, "1")
-
-    def test_form_valid_without_condition(self):
-        from apps.surveys.forms import SurveySectionForm
-        form = SurveySectionForm(data={
-            "title": "No Condition",
+            "title": "Plain",
             "sort_order": "1",
             "page_break": "",
-            "scoring_method": "none",
-            "condition_question": "",
-            "condition_value": "",
         })
         self.assertTrue(form.is_valid(), form.errors)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class ConditionValuesEndpointTests(TestCase):
-    """Test the HTMX endpoint that returns condition value options."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="cv_staff", password="testpass123",
-            display_name="CV Staff", is_admin=True,
-        )
-        self.client.login(username="cv_staff", password="testpass123")
-        FeatureToggle.objects.update_or_create(
-            feature_key="surveys", defaults={"is_enabled": True},
-        )
-        self.survey = Survey.objects.create(name="CV Test", created_by=self.staff)
-        self.section = SurveySection.objects.create(
-            survey=self.survey, title="S1", sort_order=1,
-        )
-
-    def test_yes_no_returns_two_options(self):
-        q = SurveyQuestion.objects.create(
-            section=self.section, question_text="Yes or no?",
-            question_type="yes_no", sort_order=1,
-        )
-        url = f"/manage/surveys/{self.survey.pk}/condition-values/{q.pk}/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 200)
-        content = resp.content.decode()
-        self.assertIn('value="1"', content)
-        self.assertIn('value="0"', content)
-
-    def test_single_choice_returns_option_values(self):
-        q = SurveyQuestion.objects.create(
-            section=self.section, question_text="Pick one",
-            question_type="single_choice", sort_order=1,
-            options_json=[
-                {"value": "a", "label": "Alpha"},
-                {"value": "b", "label": "Beta"},
-            ],
-        )
-        url = f"/manage/surveys/{self.survey.pk}/condition-values/{q.pk}/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 200)
-        content = resp.content.decode()
-        self.assertIn('value="a"', content)
-        self.assertIn("Alpha", content)
-        self.assertIn('value="b"', content)
-
-    def test_text_question_returns_text_input(self):
-        q = SurveyQuestion.objects.create(
-            section=self.section, question_text="Name?",
-            question_type="short_text", sort_order=1,
-        )
-        url = f"/manage/surveys/{self.survey.pk}/condition-values/{q.pk}/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 200)
-        content = resp.content.decode()
-        self.assertIn('type="text"', content)
-
-    def test_rating_scale_returns_option_values(self):
-        q = SurveyQuestion.objects.create(
-            section=self.section, question_text="Rate 1-3",
-            question_type="rating_scale", sort_order=1,
-            options_json=[
-                {"value": "1", "label": "Low"},
-                {"value": "2", "label": "Medium"},
-                {"value": "3", "label": "High"},
-            ],
-        )
-        url = f"/manage/surveys/{self.survey.pk}/condition-values/{q.pk}/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 200)
-        content = resp.content.decode()
-        self.assertIn('value="1"', content)
-        self.assertIn("Low", content)
-        self.assertIn('value="3"', content)
-
-    def test_cross_survey_question_returns_404(self):
-        """Question from a different survey should return 404."""
-        other_survey = Survey.objects.create(name="Other", created_by=self.staff)
-        other_section = SurveySection.objects.create(
-            survey=other_survey, title="Other S1", sort_order=1,
-        )
-        other_q = SurveyQuestion.objects.create(
-            section=other_section, question_text="Other Q",
-            question_type="yes_no", sort_order=1,
-        )
-        # Request other_q via self.survey's URL — should 404
-        url = f"/manage/surveys/{self.survey.pk}/condition-values/{other_q.pk}/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 404)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class ConditionalBadgeRenderTests(TestCase):
-    """Test conditional badge appears in admin detail and questions views."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="badge_staff", password="testpass123",
-            display_name="Badge Staff", is_admin=True,
-        )
-        self.client.login(username="badge_staff", password="testpass123")
-        FeatureToggle.objects.update_or_create(
-            feature_key="surveys", defaults={"is_enabled": True},
-        )
-        self.survey = Survey.objects.create(
-            name="Badge Test", created_by=self.staff,
-        )
-        self.s1 = SurveySection.objects.create(
-            survey=self.survey, title="Main", sort_order=1,
-        )
-        self.trigger_q = SurveyQuestion.objects.create(
-            section=self.s1, question_text="Has children?",
-            question_type="yes_no", sort_order=1,
-        )
-        self.s2 = SurveySection.objects.create(
-            survey=self.survey, title="Childcare", sort_order=2,
-            condition_question=self.trigger_q, condition_value="1",
-        )
-
-    def test_detail_shows_conditional_badge(self):
-        url = f"/manage/surveys/{self.survey.pk}/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Conditional")
-        self.assertContains(resp, "Has children?")
-
-    def test_questions_shows_conditional_badge(self):
-        url = f"/manage/surveys/{self.survey.pk}/questions/"
-        resp = self.client.get(url)
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Conditional")
-        self.assertContains(resp, "Has children?")
-
-    def test_detail_no_badge_for_unconditional(self):
-        url = f"/manage/surveys/{self.survey.pk}/"
-        resp = self.client.get(url)
-        # "Main" section should NOT have a Conditional badge
-        content = resp.content.decode()
-        # The badge appears once (for Childcare only), not for Main
-        self.assertEqual(content.count("Conditional"), 1)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class TriggerRuleModelTests(TestCase):
-    """Test SurveyTriggerRule creation and constraints."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="trigger_staff", password="testpass123",
-            display_name="Trigger Staff",
-        )
-        self.survey = Survey.objects.create(name="Trigger Test", created_by=self.staff)
-        self.program = Program.objects.create(name="Youth Program")
-
-    def test_create_enrolment_trigger(self):
-        rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="enrolment",
-            program=self.program,
-            repeat_policy="once_per_enrolment",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        self.assertEqual(rule.trigger_type, "enrolment")
-        self.assertTrue(rule.auto_assign)
-        self.assertTrue(rule.is_active)
-
-    def test_create_time_trigger(self):
-        rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="time",
-            program=self.program,
-            recurrence_days=30,
-            anchor="enrolment_date",
-            repeat_policy="recurring",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        self.assertEqual(rule.recurrence_days, 30)
-        self.assertEqual(rule.anchor, "enrolment_date")
-
-    def test_create_event_trigger(self):
-        et = EventType.objects.create(name="Crisis")
-        rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="event",
-            event_type=et,
-            repeat_policy="once_per_participant",
-            auto_assign=False,
-            created_by=self.staff,
-        )
-        self.assertEqual(rule.event_type, et)
-        self.assertFalse(rule.auto_assign)
-
-    def test_create_characteristic_trigger(self):
-        rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            include_existing=True,
-            created_by=self.staff,
-        )
-        self.assertTrue(rule.include_existing)
-
-    def test_trigger_with_due_days(self):
-        rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="enrolment",
-            program=self.program,
-            repeat_policy="once_per_enrolment",
-            auto_assign=True,
-            due_days=7,
-            created_by=self.staff,
-        )
-        self.assertEqual(rule.due_days, 7)
+        for name in ("scoring_method", "max_score", "condition_question", "condition_value"):
+            self.assertNotIn(name, form.fields)
 
 
 @override_settings(
@@ -593,442 +304,6 @@ class AssignmentResponseModelTests(TestCase):
             collect_name=True,
         )
         self.assertFalse(link.collect_name)
-
-
-@override_settings(
-    FIELD_ENCRYPTION_KEY=TEST_KEY,
-    EMAIL_HASH_KEY="test-hash-key-for-engine",
-)
-class EvaluationEngineTests(TestCase):
-    """Test the survey trigger evaluation engine."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="engine_staff", password="testpass123",
-            display_name="Engine Staff",
-        )
-        self.program = Program.objects.create(name="Engine Program")
-        self.survey = Survey.objects.create(
-            name="Engine Survey", status="active", created_by=self.staff,
-        )
-        SurveySection.objects.create(
-            survey=self.survey, title="S1", sort_order=1,
-        )
-        self.client_file = ClientFile.objects.create(
-            record_id="ENG-001", status="active",
-        )
-        self.client_file.first_name = "Engine"
-        self.client_file.last_name = "Test"
-        self.client_file.save()
-        self.participant = ParticipantUser.objects.create_participant(
-            email="engine@example.com",
-            client_file=self.client_file,
-            display_name="Engine P",
-            password="testpass123",
-        )
-        self.enrolment = ClientProgramEnrolment.objects.create(
-            client_file=self.client_file,
-            program=self.program,
-        )
-
-    def test_characteristic_rule_creates_assignment(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 1)
-        self.assertEqual(new_assignments[0].status, "pending")
-
-    def test_characteristic_rule_no_duplicate(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        evaluate_survey_rules(self.client_file, self.participant)
-        # Run again — should not create duplicate
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 0)
-        self.assertEqual(SurveyAssignment.objects.count(), 1)
-
-    def test_time_rule_not_due_yet(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="time",
-            program=self.program,
-            recurrence_days=30,
-            anchor="enrolment_date",
-            repeat_policy="recurring",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        # Enrolment was just now — 30 days haven't passed
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 0)
-
-    def test_time_rule_due(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="time",
-            program=self.program,
-            recurrence_days=30,
-            anchor="enrolment_date",
-            repeat_policy="recurring",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        # Backdate enrolment to 31 days ago
-        ClientProgramEnrolment.objects.filter(pk=self.enrolment.pk).update(
-            enrolled_at=timezone.now() - timedelta(days=31),
-        )
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 1)
-
-    def test_staff_confirms_creates_awaiting_approval(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=False,
-            created_by=self.staff,
-        )
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(new_assignments[0].status, "awaiting_approval")
-
-    def test_skips_discharged_client(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        self.client_file.status = "discharged"
-        self.client_file.save()
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 0)
-
-    def test_skips_inactive_survey(self):
-        from apps.surveys.engine import evaluate_survey_rules
-
-        self.survey.status = "draft"
-        self.survey.save()
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 0)
-
-    def test_overload_protection(self):
-        """Don't assign if participant has 5+ pending surveys."""
-        from apps.surveys.engine import evaluate_survey_rules
-
-        for i in range(5):
-            s = Survey.objects.create(
-                name=f"Overload {i}", status="active", created_by=self.staff,
-            )
-            SurveySection.objects.create(survey=s, title="S", sort_order=1)
-            SurveyAssignment.objects.create(
-                survey=s,
-                participant_user=self.participant,
-                client_file=self.client_file,
-                status="pending",
-            )
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        new_assignments = evaluate_survey_rules(self.client_file, self.participant)
-        self.assertEqual(len(new_assignments), 0)
-
-
-@override_settings(
-    FIELD_ENCRYPTION_KEY=TEST_KEY,
-    EMAIL_HASH_KEY="test-hash-key-for-signals",
-)
-class SignalTriggerTests(TransactionTestCase):
-    """Test that event/enrolment creation triggers survey assignment.
-
-    Uses TransactionTestCase so transaction.on_commit() fires.
-    """
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        # Enable the surveys feature toggle
-        from django.core.cache import cache
-        cache.delete("feature_toggles")
-        FeatureToggle.objects.update_or_create(
-            feature_key="surveys",
-            defaults={"is_enabled": True},
-        )
-        self.staff = User.objects.create_user(
-            username="signal_staff", password="testpass123",
-            display_name="Signal Staff",
-        )
-        self.program = Program.objects.create(name="Signal Program")
-        self.event_type = EventType.objects.create(name="Intake")
-        self.survey = Survey.objects.create(
-            name="Signal Survey", status="active", created_by=self.staff,
-        )
-        SurveySection.objects.create(
-            survey=self.survey, title="S1", sort_order=1,
-        )
-        self.client_file = ClientFile.objects.create(
-            record_id="SIG-001", status="active",
-        )
-        self.client_file.first_name = "Signal"
-        self.client_file.last_name = "Test"
-        self.client_file.save()
-        self.participant = ParticipantUser.objects.create_participant(
-            email="signal@example.com",
-            client_file=self.client_file,
-            display_name="Signal P",
-            password="testpass123",
-        )
-
-    def test_event_signal_creates_assignment(self):
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="event",
-            event_type=self.event_type,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        # Creating an event with matching type should trigger assignment
-        Event.objects.create(
-            client_file=self.client_file,
-            event_type=self.event_type,
-            start_timestamp=timezone.now(),
-        )
-        self.assertEqual(
-            SurveyAssignment.objects.filter(
-                survey=self.survey,
-                participant_user=self.participant,
-            ).count(),
-            1,
-        )
-
-    def test_enrolment_signal_creates_assignment(self):
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="enrolment",
-            program=self.program,
-            repeat_policy="once_per_enrolment",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        # Creating an enrolment should trigger assignment
-        ClientProgramEnrolment.objects.create(
-            client_file=self.client_file,
-            program=self.program,
-        )
-        self.assertEqual(
-            SurveyAssignment.objects.filter(
-                survey=self.survey,
-                participant_user=self.participant,
-            ).count(),
-            1,
-        )
-
-    def test_signal_skips_when_feature_disabled(self):
-        """Signals should not create assignments when surveys feature is off."""
-        from django.core.cache import cache
-        cache.delete("feature_toggles")
-        FeatureToggle.objects.update_or_create(
-            feature_key="surveys",
-            defaults={"is_enabled": False},
-        )
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="event",
-            event_type=self.event_type,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        Event.objects.create(
-            client_file=self.client_file,
-            event_type=self.event_type,
-            start_timestamp=timezone.now(),
-        )
-        self.assertEqual(
-            SurveyAssignment.objects.filter(
-                survey=self.survey,
-                participant_user=self.participant,
-            ).count(),
-            0,
-        )
-
-
-@override_settings(
-    FIELD_ENCRYPTION_KEY=TEST_KEY,
-    EMAIL_HASH_KEY="test-hash-key-for-engine-direct",
-)
-class EventEnrolmentEngineTests(TestCase):
-    """Direct unit tests for evaluate_event_rules and evaluate_enrolment_rules."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="direct_staff", password="testpass123",
-            display_name="Direct Staff",
-        )
-        self.program = Program.objects.create(name="Direct Program")
-        self.event_type = EventType.objects.create(name="Session")
-        self.survey = Survey.objects.create(
-            name="Direct Survey", status="active", created_by=self.staff,
-        )
-        SurveySection.objects.create(
-            survey=self.survey, title="S1", sort_order=1,
-        )
-        self.client_file = ClientFile.objects.create(
-            record_id="DIR-001", status="active",
-        )
-        self.client_file.first_name = "Direct"
-        self.client_file.last_name = "Test"
-        self.client_file.save()
-        self.participant = ParticipantUser.objects.create_participant(
-            email="direct@example.com",
-            client_file=self.client_file,
-            display_name="Direct P",
-            password="testpass123",
-        )
-
-    def test_evaluate_event_rules_creates_assignment(self):
-        from apps.surveys.engine import evaluate_event_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="event",
-            event_type=self.event_type,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        event = Event.objects.create(
-            client_file=self.client_file,
-            event_type=self.event_type,
-            start_timestamp=timezone.now(),
-        )
-        assignments = evaluate_event_rules(
-            self.client_file, self.participant, event,
-        )
-        self.assertEqual(len(assignments), 1)
-        self.assertEqual(assignments[0].survey, self.survey)
-
-    def test_evaluate_event_rules_no_match(self):
-        from apps.surveys.engine import evaluate_event_rules
-
-        other_type = EventType.objects.create(name="Other")
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="event",
-            event_type=other_type,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        event = Event.objects.create(
-            client_file=self.client_file,
-            event_type=self.event_type,
-            start_timestamp=timezone.now(),
-        )
-        assignments = evaluate_event_rules(
-            self.client_file, self.participant, event,
-        )
-        self.assertEqual(len(assignments), 0)
-
-    def test_evaluate_enrolment_rules_creates_assignment(self):
-        from apps.surveys.engine import evaluate_enrolment_rules
-
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="enrolment",
-            program=self.program,
-            repeat_policy="once_per_enrolment",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        enrolment = ClientProgramEnrolment.objects.create(
-            client_file=self.client_file,
-            program=self.program,
-        )
-        assignments = evaluate_enrolment_rules(
-            self.client_file, self.participant, enrolment,
-        )
-        self.assertEqual(len(assignments), 1)
-        self.assertEqual(assignments[0].survey, self.survey)
-
-    def test_evaluate_event_rules_overload_protection(self):
-        """Event rules should respect overload limit."""
-        from apps.surveys.engine import evaluate_event_rules
-
-        for i in range(5):
-            s = Survey.objects.create(
-                name=f"Overload {i}", status="active", created_by=self.staff,
-            )
-            SurveyAssignment.objects.create(
-                survey=s,
-                participant_user=self.participant,
-                client_file=self.client_file,
-                status="pending",
-            )
-        SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="event",
-            event_type=self.event_type,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        event = Event.objects.create(
-            client_file=self.client_file,
-            event_type=self.event_type,
-            start_timestamp=timezone.now(),
-        )
-        assignments = evaluate_event_rules(
-            self.client_file, self.participant, event,
-        )
-        self.assertEqual(len(assignments), 0)
 
 
 @override_settings(
@@ -1424,44 +699,11 @@ class SurveyStaffPermissionTests(TestCase):
         SurveySection.objects.create(
             survey=self.survey, title="S1", sort_order=1,
         )
-        self.rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=Program.objects.create(name="Perm Program"),
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.admin,
-        )
 
     def test_survey_links_requires_login(self):
         resp = self.client.get(f"/manage/surveys/{self.survey.pk}/links/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/auth/login/", resp.url)
-
-    def test_survey_rules_list_requires_login(self):
-        resp = self.client.get(f"/manage/surveys/{self.survey.pk}/rules/")
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/auth/login/", resp.url)
-
-    def test_survey_rule_create_requires_login(self):
-        resp = self.client.get(f"/manage/surveys/{self.survey.pk}/rules/new/")
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/auth/login/", resp.url)
-
-    def test_survey_rule_deactivate_requires_login(self):
-        resp = self.client.post(
-            f"/manage/surveys/{self.survey.pk}/rules/{self.rule.pk}/deactivate/",
-        )
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/auth/login/", resp.url)
-
-    def test_survey_rule_deactivate_rejects_get(self):
-        """GET request to POST-only deactivate view returns 405."""
-        self.client.login(username="perm_admin", password="testpass123")
-        resp = self.client.get(
-            f"/manage/surveys/{self.survey.pk}/rules/{self.rule.pk}/deactivate/",
-        )
-        self.assertEqual(resp.status_code, 405)
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
@@ -1626,62 +868,6 @@ class PublicSurveyBilingualTests(TestCase):
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class PublicSurveyConditionalTests(TestCase):
-    """Test conditional section visibility in public form."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="cond_staff", password="testpass123",
-            display_name="Conditional Staff",
-        )
-        self.survey = Survey.objects.create(
-            name="Cond Survey", status="active", created_by=self.staff,
-        )
-        self.section1 = SurveySection.objects.create(
-            survey=self.survey, title="Main", sort_order=1,
-        )
-        self.trigger_q = SurveyQuestion.objects.create(
-            section=self.section1, question_text="Do you have pets?",
-            question_type="single_choice", sort_order=1, required=True,
-            options_json=[
-                {"value": "yes", "label": "Yes"},
-                {"value": "no", "label": "No"},
-            ],
-        )
-        self.section2 = SurveySection.objects.create(
-            survey=self.survey, title="Pet Details", sort_order=2,
-            condition_question=self.trigger_q, condition_value="yes",
-        )
-        self.cond_q = SurveyQuestion.objects.create(
-            section=self.section2, question_text="Pet name?",
-            question_type="short_text", sort_order=1, required=True,
-        )
-        self.link = SurveyLink.objects.create(
-            survey=self.survey, created_by=self.staff,
-        )
-
-    def test_public_survey_conditional_sections(self):
-        """GET hides conditional section; POST with trigger shows it."""
-        resp = self.client.get(f"/s/{self.link.token}/")
-        self.assertEqual(resp.status_code, 200)
-        # Conditional section fieldset should be hidden
-        self.assertContains(resp, 'data-condition-question="q_')
-        self.assertContains(resp, "hidden")
-
-    def test_public_survey_conditional_validation(self):
-        """POST without trigger answer: no error for conditional required fields."""
-        resp = self.client.post(f"/s/{self.link.token}/", {
-            f"q_{self.trigger_q.pk}": "no",
-        })
-        # Should succeed (redirect) — "Pet name?" is required but section is hidden
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(SurveyResponse.objects.filter(channel="link").count(), 1)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class PublicSurveyAuditTests(TestCase):
     """Test audit trail for public survey submissions."""
 
@@ -1818,107 +1004,12 @@ class PublicSurveyRateLimitTests(TestCase):
         self.assertEqual(blocked["Retry-After"], "300")
 
 
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class TriggerRuleManagementTests(TestCase):
-    """Test staff UI for managing trigger rules."""
-
-    databases = {"default", "audit"}
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.staff = User.objects.create_user(
-            username="ruleui_staff", password="testpass123",
-            display_name="RuleUI Staff", is_admin=True,
-        )
-        self.client.login(username="ruleui_staff", password="testpass123")
-        from django.core.cache import cache
-        cache.delete("feature_toggles")
-        FeatureToggle.objects.update_or_create(
-            feature_key="surveys",
-            defaults={"is_enabled": True},
-        )
-        self.program = Program.objects.create(name="RuleUI Program")
-        self.event_type = EventType.objects.create(name="RuleUI Event")
-        self.survey = Survey.objects.create(
-            name="RuleUI Survey", status="active", created_by=self.staff,
-        )
-        SurveySection.objects.create(
-            survey=self.survey, title="S1", sort_order=1,
-        )
-
-    def test_rule_list_page_renders(self):
-        resp = self.client.get(
-            f"/manage/surveys/{self.survey.pk}/rules/",
-        )
-        self.assertEqual(resp.status_code, 200)
-
-    def test_create_characteristic_rule(self):
-        resp = self.client.post(
-            f"/manage/surveys/{self.survey.pk}/rules/new/",
-            {
-                "trigger_type": "characteristic",
-                "program": self.program.pk,
-                "repeat_policy": "once_per_participant",
-                "auto_assign": "on",
-            },
-        )
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(
-            SurveyTriggerRule.objects.filter(survey=self.survey).count(), 1,
-        )
-
-    def test_create_event_rule(self):
-        resp = self.client.post(
-            f"/manage/surveys/{self.survey.pk}/rules/new/",
-            {
-                "trigger_type": "event",
-                "event_type": self.event_type.pk,
-                "repeat_policy": "once_per_participant",
-                "auto_assign": "on",
-            },
-        )
-        self.assertEqual(resp.status_code, 302)
-        rule = SurveyTriggerRule.objects.get(survey=self.survey)
-        self.assertEqual(rule.event_type, self.event_type)
-
-    def test_create_time_rule(self):
-        resp = self.client.post(
-            f"/manage/surveys/{self.survey.pk}/rules/new/",
-            {
-                "trigger_type": "time",
-                "program": self.program.pk,
-                "recurrence_days": 30,
-                "anchor": "enrolment_date",
-                "repeat_policy": "recurring",
-                "auto_assign": "on",
-            },
-        )
-        self.assertEqual(resp.status_code, 302)
-        rule = SurveyTriggerRule.objects.get(survey=self.survey)
-        self.assertEqual(rule.recurrence_days, 30)
-
-    def test_deactivate_rule(self):
-        rule = SurveyTriggerRule.objects.create(
-            survey=self.survey,
-            trigger_type="characteristic",
-            program=self.program,
-            repeat_policy="once_per_participant",
-            auto_assign=True,
-            created_by=self.staff,
-        )
-        resp = self.client.post(
-            f"/manage/surveys/{self.survey.pk}/rules/{rule.pk}/deactivate/",
-        )
-        rule.refresh_from_db()
-        self.assertFalse(rule.is_active)
-
-
 @override_settings(
     FIELD_ENCRYPTION_KEY=TEST_KEY,
     EMAIL_HASH_KEY="test-hash-key-staff",
 )
-class StaffDataEntryConditionTests(TestCase):
-    """Test staff data entry respects conditional sections."""
+class StaffSurveyAccessTests(TestCase):
+    """Who can enter, read and dismiss a participant's surveys."""
 
     databases = {"default", "audit"}
 
@@ -1944,20 +1035,19 @@ class StaffDataEntryConditionTests(TestCase):
         )
 
         self.survey = Survey.objects.create(
-            name="Condition Entry", created_by=self.staff, status="active",
+            name="Entry", created_by=self.staff, status="active",
         )
         self.s1 = SurveySection.objects.create(
             survey=self.survey, title="Main", sort_order=1,
         )
-        self.trigger_q = SurveyQuestion.objects.create(
+        self.q1 = SurveyQuestion.objects.create(
             section=self.s1, question_text="Has children?",
             question_type="yes_no", sort_order=1, required=True,
         )
         self.s2 = SurveySection.objects.create(
             survey=self.survey, title="Childcare", sort_order=2,
-            condition_question=self.trigger_q, condition_value="1",
         )
-        self.cond_q = SurveyQuestion.objects.create(
+        self.q2 = SurveyQuestion.objects.create(
             section=self.s2, question_text="Childcare needed?",
             question_type="yes_no", sort_order=1, required=True,
         )
@@ -1966,39 +1056,91 @@ class StaffDataEntryConditionTests(TestCase):
         )
         self.client.login(username="sde_staff", password="testpass123")
 
-    def test_hidden_section_required_field_not_enforced(self):
-        """When trigger answer hides a section, its required fields don't cause errors."""
-        url = f"/surveys/participant/{self.client_obj.pk}/enter/{self.survey.pk}/"
-        resp = self.client.post(url, {
-            f"q_{self.trigger_q.pk}": "0",  # No — hides childcare section
-            # cond_q not submitted (section hidden by JS)
-        })
-        # Should succeed — childcare section is hidden, required not enforced
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(SurveyResponse.objects.count(), 1)
+    def _entry_url(self):
+        return f"/surveys/participant/{self.client_obj.pk}/enter/{self.survey.pk}/"
 
-    def test_visible_section_required_field_enforced(self):
-        """When trigger answer shows a section, its required fields are enforced."""
-        url = f"/surveys/participant/{self.client_obj.pk}/enter/{self.survey.pk}/"
-        resp = self.client.post(url, {
-            f"q_{self.trigger_q.pk}": "1",  # Yes — shows childcare section
-            # cond_q not submitted — should cause error
-        })
-        # Should fail — childcare section visible, required field missing
-        self.assertEqual(resp.status_code, 200)  # re-renders form with error
+    def _sign_in(self, role, program=None):
+        user = User.objects.create_user(username=f"access_{role}", password="testpass123", display_name=role)
+        UserProgramRole.objects.create(user=user, program=program or self.program, role=role, status="active")
+        self.client.force_login(user)
+
+    def _response(self):
+        response = SurveyResponse.objects.create(
+            survey=self.survey, client_file=self.client_obj, channel="staff_entered",
+        )
+        answer = SurveyAnswer(response=response, question=self.q1)
+        answer.value = "1"
+        answer.save()
+        return response
+
+    def test_required_questions_in_every_section(self):
+        resp = self.client.post(self._entry_url(), {f"q_{self.q1.pk}": "0"})
+        self.assertEqual(resp.status_code, 200)
         self.assertEqual(SurveyResponse.objects.count(), 0)
-
-    def test_extra_answers_from_hidden_section_saved(self):
-        """If JS didn't hide section and staff filled it in, answers are still saved."""
-        url = f"/surveys/participant/{self.client_obj.pk}/enter/{self.survey.pk}/"
-        resp = self.client.post(url, {
-            f"q_{self.trigger_q.pk}": "0",  # No — hides childcare
-            f"q_{self.cond_q.pk}": "1",     # But staff submitted anyway (JS failed)
-        })
+        resp = self.client.post(self._entry_url(), {f"q_{self.q1.pk}": "0", f"q_{self.q2.pk}": "1"})
         self.assertEqual(resp.status_code, 302)
-        response = SurveyResponse.objects.first()
-        # Both answers saved — extra data preserved
-        self.assertEqual(response.answers.count(), 2)
+        self.assertEqual(SurveyResponse.objects.get().answers.count(), 2)
+
+    def test_form_starts_empty_and_keeps_answers_after_an_error(self):
+        text = SurveyQuestion.objects.create(
+            section=self.s1, question_text="Comments", question_type="long_text", sort_order=3,
+        )
+        self.assertNotContains(self.client.get(self._entry_url()), "{}")
+        resp = self.client.post(self._entry_url(), {f"q_{self.q1.pk}": "1", f"q_{text.pk}": "Kept"})
+        self.assertContains(resp, ">Kept</textarea>")
+        self.assertContains(resp, '<option value="1" selected>')
+
+    def test_rating_scale_without_typed_options_offers_min_to_max(self):
+        SurveyQuestion.objects.create(
+            section=self.s1, question_text="Rate us", question_type="rating_scale",
+            sort_order=4, min_value=1, max_value=3,
+        )
+        resp = self.client.get(self._entry_url())
+        self.assertContains(resp, 'type="radio"', count=3)
+
+    def test_front_desk_and_executive_cannot_open_surveys(self):
+        response = self._response()
+        base = f"/surveys/participant/{self.client_obj.pk}/"
+        for role in ("receptionist", "executive"):
+            self._sign_in(role)
+            for url in (base, f"{base}response/{response.pk}/", f"{base}assign/", self._entry_url()):
+                with self.subTest(role=role, url=url):
+                    self.assertIn(self.client.get(url).status_code, (302, 403))
+
+    def test_only_the_participants_staff_can_dismiss_an_assignment(self):
+        from apps.portal.models import ParticipantUser
+
+        participant = ParticipantUser.objects.create_participant(
+            email="sde@example.com", client_file=self.client_obj,
+            display_name="T", password="testpass123",
+        )
+        assignment = SurveyAssignment.objects.create(
+            survey=self.survey, participant_user=participant, client_file=self.client_obj,
+        )
+        url = f"/surveys/assignment/{assignment.pk}/dismiss/"
+        self._sign_in("staff", Program.objects.create(name="Other program"))
+        self.assertEqual(self.client.post(url).status_code, 403)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.status, "pending")
+        self.client.login(username="sde_staff", password="testpass123")
+        self.assertEqual(self.client.post(url).status_code, 302)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.status, "dismissed")
+
+    def test_response_page_shows_answers_in_words(self):
+        response = self._response()
+        choice = SurveyQuestion.objects.create(
+            section=self.s1, question_text="Which days?", question_type="multiple_choice",
+            sort_order=2, options_json=[
+                {"value": "1", "label": "Monday"}, {"value": "2", "label": "Tuesday", "label_fr": "Mardi"},
+            ],
+        )
+        answer = SurveyAnswer(response=response, question=choice)
+        answer.value = "1;2"
+        answer.save()
+        resp = self.client.get(f"/surveys/participant/{self.client_obj.pk}/response/{response.pk}/")
+        self.assertContains(resp, "Monday, Tuesday")
+        self.assertContains(resp, "Yes")
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)

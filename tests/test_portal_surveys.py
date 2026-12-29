@@ -71,58 +71,9 @@ class PageGroupingTests(TestCase):
         self.assertEqual(len(pages[1]), 1)  # Page 2
         self.assertEqual(len(pages[2]), 1)  # Page 3
 
-    def test_conditional_section_hidden(self):
-        """Conditional section hidden when condition not met."""
-        from apps.portal.survey_helpers import filter_visible_sections
-
-        survey = Survey.objects.create(
-            name="Conditional", created_by=self.staff, status="active",
-        )
-        s1 = SurveySection.objects.create(
-            survey=survey, title="Main", sort_order=1,
-        )
-        trigger_q = SurveyQuestion.objects.create(
-            section=s1, question_text="Has children?",
-            question_type="yes_no", sort_order=1, required=True,
-        )
-        SurveySection.objects.create(
-            survey=survey, title="Childcare", sort_order=2,
-            condition_question=trigger_q, condition_value="1",
-        )
-        sections = list(survey.sections.filter(is_active=True).order_by("sort_order"))
-        # No partial answers — condition not met
-        visible = filter_visible_sections(sections, partial_answers={})
-        self.assertEqual(len(visible), 1)
-        self.assertEqual(visible[0].title, "Main")
-
-    def test_conditional_section_visible(self):
-        """Conditional section visible when condition is met."""
-        from apps.portal.survey_helpers import filter_visible_sections
-
-        survey = Survey.objects.create(
-            name="Conditional2", created_by=self.staff, status="active",
-        )
-        s1 = SurveySection.objects.create(
-            survey=survey, title="Main", sort_order=1,
-        )
-        trigger_q = SurveyQuestion.objects.create(
-            section=s1, question_text="Has children?",
-            question_type="yes_no", sort_order=1, required=True,
-        )
-        SurveySection.objects.create(
-            survey=survey, title="Childcare", sort_order=2,
-            condition_question=trigger_q, condition_value="1",
-        )
-        sections = list(survey.sections.filter(is_active=True).order_by("sort_order"))
-        # Partial answer matches condition
-        visible = filter_visible_sections(
-            sections, partial_answers={trigger_q.pk: "1"},
-        )
-        self.assertEqual(len(visible), 2)
-
     def test_skip_for_identified_hidden(self):
         """Sections with skip_for_identified are hidden when is_identified=True."""
-        from apps.portal.survey_helpers import filter_visible_sections
+        from apps.portal.survey_helpers import sections_to_show
 
         survey = Survey.objects.create(
             name="Demographics", created_by=self.staff, status="active",
@@ -135,13 +86,13 @@ class PageGroupingTests(TestCase):
             survey=survey, title="Feedback", sort_order=2,
         )
         sections = list(survey.sections.filter(is_active=True).order_by("sort_order"))
-        visible = filter_visible_sections(sections, partial_answers={}, is_identified=True)
+        visible = sections_to_show(sections, is_identified=True)
         self.assertEqual(len(visible), 1)
         self.assertEqual(visible[0].title, "Feedback")
 
     def test_skip_for_identified_shown_anonymous(self):
         """Sections with skip_for_identified are shown for anonymous responses."""
-        from apps.portal.survey_helpers import filter_visible_sections
+        from apps.portal.survey_helpers import sections_to_show
 
         survey = Survey.objects.create(
             name="Demographics2", created_by=self.staff, status="active",
@@ -154,7 +105,7 @@ class PageGroupingTests(TestCase):
             survey=survey, title="Feedback", sort_order=2,
         )
         sections = list(survey.sections.filter(is_active=True).order_by("sort_order"))
-        visible = filter_visible_sections(sections, partial_answers={}, is_identified=False)
+        visible = sections_to_show(sections, is_identified=False)
         self.assertEqual(len(visible), 2)
 
 
@@ -187,9 +138,9 @@ class AutoSaveViewTests(TestCase):
             section=self.section, question_text="How?",
             question_type="rating_scale", sort_order=2,
             options_json=[
-                {"value": "1", "label": "Bad", "score": 1},
-                {"value": "2", "label": "OK", "score": 2},
-                {"value": "3", "label": "Good", "score": 3},
+                {"value": "1", "label": "Bad"},
+                {"value": "2", "label": "OK"},
+                {"value": "3", "label": "Good"},
             ],
         )
         self.q3 = SurveyQuestion.objects.create(
@@ -346,8 +297,8 @@ class SurveyFillViewTests(TestCase):
             section=self.s2, question_text="How?",
             question_type="rating_scale", sort_order=1,
             options_json=[
-                {"value": "1", "label": "Bad", "score": 1},
-                {"value": "3", "label": "Good", "score": 3},
+                {"value": "1", "label": "Bad"},
+                {"value": "3", "label": "Good"},
             ],
         )
         self.client_file = ClientFile.objects.create(
@@ -466,18 +417,16 @@ class SurveyReviewViewTests(TestCase):
         )
         self.survey = Survey.objects.create(
             name="Review Survey", status="active", created_by=self.staff,
-            show_scores_to_participant=True,
         )
         self.section = SurveySection.objects.create(
             survey=self.survey, title="Health", sort_order=1,
-            scoring_method="sum", max_score=10,
         )
         self.q1 = SurveyQuestion.objects.create(
             section=self.section, question_text="How are you?",
             question_type="rating_scale", sort_order=1,
             options_json=[
-                {"value": "1", "label": "Bad", "score": 1},
-                {"value": "5", "label": "Good", "score": 5},
+                {"value": "1", "label": "Bad"},
+                {"value": "5", "label": "Good"},
             ],
         )
         self.client_file = ClientFile.objects.create(
@@ -536,13 +485,12 @@ class SurveyReviewViewTests(TestCase):
         self.assertContains(response, "Review Survey")
         self.assertContains(response, "How are you?")
 
-    def test_review_shows_scores(self):
+    def test_review_shows_the_answer_in_words(self):
         self._portal_login()
         response = self.client.get(
             f"/my/surveys/{self.assignment.pk}/review/",
         )
-        self.assertContains(response, "5")
-        self.assertContains(response, "10")
+        self.assertContains(response, "Good")
 
     def test_review_404_for_pending(self):
         """Cannot review a survey that isn't completed."""

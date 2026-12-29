@@ -18,17 +18,7 @@
         {% with answer=question.pk|partial_value:answers %}
         {% if answer %}
         <p style="margin-top:0.25rem; padding-left:1rem; border-left:3px solid var(--pico-muted-border-color)">
-            {% if question.question_type == "yes_no" %}
-                {% if answer == "1" %}{% trans "Yes" %}{% elif answer == "0" %}{% trans "No" %}{% else %}{{ answer }}{% endif %}
-            {% elif question.question_type == "single_choice" or question.question_type == "rating_scale" %}
-                {% for opt in question.options_json %}
-                    {% if opt.value == answer %}{% with fr=opt.label_fr %}{{ opt.label|bilingual:fr }}{% endwith %}{% endif %}
-                {% endfor %}
-            {% elif question.question_type == "multiple_choice" %}
-                {{ answer }}
-            {% else %}
-                {{ answer }}
-            {% endif %}
+            {{ answer }}
         </p>
         {% else %}
         <p style="margin-top:0.25rem; color:var(--pico-muted-color)"><em>{% trans "No answer" %}</em></p>
@@ -38,28 +28,6 @@
     {% endfor %}
 </section>
 {% endfor %}
-
-{% if scores %}
-<section>
-    <h2>{% trans "Your Scores" %}</h2>
-    <table aria-label="{% trans 'Survey scores' %}">
-        <thead>
-            <tr>
-                <th scope="col">{% trans "Section" %}</th>
-                <th scope="col">{% trans "Score" %}</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for s in scores %}
-            <tr>
-                <td>{{ s.title }}</td>
-                <td>{{ s.score }} / {{ s.max_score }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</section>
-{% endif %}
 
 <p><a href="{% url 'portal:surveys' %}"><span aria-hidden="true">&larr;</span> {% trans "Back to surveys" %}</a></p>
 {% endblock %}

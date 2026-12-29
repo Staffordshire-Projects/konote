@@ -132,7 +132,7 @@
                     {{ question.question_text|bilingual:question.question_text_fr }}{% if question.required %} <abbr title="{% trans 'required' %}" aria-hidden="true">*</abbr>{% endif %}
                 </legend>
                 <div role="group" class="rating-scale">
-                {% for opt in question.options_json %}
+                {% for opt in question.scale_options %}
                     <label style="text-align:center">
                         <input type="radio" name="q_{{ question.pk }}" value="{{ opt.value }}"
                                {% if question.pk|partial_value:partial_answers == opt.value %}checked{% endif %}

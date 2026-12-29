@@ -19,10 +19,7 @@
     {% for answer in group.list %}
         <dt>{{ answer.question.question_text }}{% if answer.question.required %} <abbr title="{% trans 'required' %}">*</abbr>{% endif %}</dt>
         <dd>
-            {{ answer.value|default:"—" }}
-            {% if answer.numeric_value is not None %}
-            <small class="secondary">({% trans "score" %}: {{ answer.numeric_value }})</small>
-            {% endif %}
+            {{ answer.display_value|default:"—" }}
         </dd>
     {% endfor %}
     </dl>

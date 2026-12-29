@@ -127,13 +127,10 @@ For the research basis behind these design choices, see [Design Principles](docs
 - Member highlights
 
 ### Surveys
-- Create structured feedback forms with sections, questions, and scoring
+- Create structured feedback forms with sections and questions
 - Six question types: short text, long text, single choice, multiple choice, rating scale, yes/no
-- **Trigger rules** — automatically assign surveys based on events, enrolment, time intervals, or participant characteristics
 - **Shareable links** — generate public URLs for anonymous or identified survey completion without a portal account
 - **Auto-save** — partial answers saved question-by-question so participants can resume later
-- **Conditional sections** — show or hide sections based on answers to trigger questions
-- **Section scoring** — sum or average scoring with optional display to participants
 - CSV import for bulk survey creation from spreadsheets
 - Bilingual support (EN/FR) for all survey content
 - Three submission channels: participant portal, staff data entry, or shareable link

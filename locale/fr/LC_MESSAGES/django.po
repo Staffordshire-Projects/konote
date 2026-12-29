@@ -25468,3 +25468,6 @@ msgstr "Portail sécurisé où les participants consultent leurs objectifs et le
 
 msgid "Participants can see their goals, progress and milestones, and ask for a correction"
 msgstr "Les participants peuvent voir leurs objectifs, leurs progrès et leurs étapes franchies, et demander une correction"
+
+msgid "Structured feedback forms, filled in by staff, in the portal or through a link."
+msgstr "Formulaires de rétroaction structurés, remplis par le personnel, dans le portail ou au moyen d'un lien."

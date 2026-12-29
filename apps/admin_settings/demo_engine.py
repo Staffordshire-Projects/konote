@@ -436,9 +436,9 @@ PORTAL_SURVEY_DEFINITIONS = [
                         "text_fr": "Je recommanderais ce programme à quelqu'un dans une situation similaire.",
                         "type": "single_choice",
                         "options": [
-                            {"value": "yes", "label": "Yes", "label_fr": "Oui", "score": 1},
-                            {"value": "maybe", "label": "Maybe", "label_fr": "Peut-être", "score": 0},
-                            {"value": "no", "label": "No", "label_fr": "Non", "score": 0},
+                            {"value": "yes", "label": "Yes", "label_fr": "Oui"},
+                            {"value": "maybe", "label": "Maybe", "label_fr": "Peut-être"},
+                            {"value": "no", "label": "No", "label_fr": "Non"},
                         ],
                         "required": True,
                     },
@@ -2785,7 +2785,6 @@ class DemoDataEngine:
                 Survey.objects.filter(pk=survey.pk).update(
                     status="active",
                     portal_visible=True,
-                    show_scores_to_participant=True,
                 )
                 survey.refresh_from_db()
                 surveys.append(survey)
@@ -2798,7 +2797,6 @@ class DemoDataEngine:
                 description_fr=sdef.get("description_fr", ""),
                 status="active",
                 portal_visible=True,
-                show_scores_to_participant=True,
                 created_by=creator,
             )
 

@@ -2,7 +2,7 @@
 
 How to assign surveys to participants, enter responses on their behalf, and view results.
 
-> **Looking for admin tasks?** Creating surveys, setting up trigger rules, shareable links, and CSV import are covered in the [Surveys Admin Guide](admin/surveys.md).
+> **Looking for admin tasks?** Creating surveys, shareable links, and CSV import are covered in the [Surveys Admin Guide](admin/surveys.md).
 
 ---
 
@@ -60,10 +60,6 @@ If a participant can't or doesn't want to use the portal, you can enter their re
 
 The response is recorded as "Staff data entry" so you can tell it apart from portal responses.
 
-### Conditional Sections
-
-When entering survey responses on behalf of a participant, conditional sections work the same way as in the portal -- the form dynamically shows or hides sections based on the answers entered. Required fields in hidden sections are not enforced.
-
 ---
 
 ## Viewing Responses
@@ -85,7 +81,6 @@ Each response shows:
 - When it was submitted
 - How it was submitted (portal, staff entry, or link)
 - All answers grouped by section
-- Numeric scores (if the survey uses scoring)
 
 ---
 
@@ -100,7 +95,7 @@ When a survey is assigned to a participant:
 5. **Answers are auto-saved** as they go -- if they close the browser or lose connection, they can come back and pick up where they left off
 6. They review their answers on a summary page before submitting
 7. They click **Submit** when finished
-8. They see a thank-you confirmation page (with section scores if the survey shows scores to participants)
+8. They see a thank-you confirmation page
 
 Participants can also see a list of their completed surveys.
 
@@ -119,12 +114,12 @@ Staff can enter multiple responses on a participant's file. Through the portal, 
 
 ### Can I see scores or totals?
 
-Yes. If a section has scoring enabled, numeric values are calculated for each response. You can view section scores on the response detail page.
+No. Surveys collect answers. To use a scored tool such as the PHQ-9, record it as an assessment on the participant's file.
 
 ### What happens if a participant closes the browser mid-survey?
 
 Their answers are **auto-saved** as they go. When they return to the portal, they can pick up where they left off -- their partial answers will be pre-filled. Auto-save happens question by question, so even partially completed pages are preserved.
 
-### I need to create a new survey or set up trigger rules
+### I need to create a new survey
 
-See the [Surveys Admin Guide](admin/surveys.md) for creating surveys, adding questions, CSV import, trigger rules, shareable links, and closing/archiving surveys.
+See the [Surveys Admin Guide](admin/surveys.md) for creating surveys, adding questions, CSV import, shareable links, and closing/archiving surveys.

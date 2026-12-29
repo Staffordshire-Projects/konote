@@ -359,7 +359,6 @@ If your admin has enabled surveys, you can assign structured feedback forms to p
 
 The participant will see the survey on their portal dashboard (if they have a portal account). You can also enter responses on their behalf.
 
-**Note:** Some surveys are assigned automatically through trigger rules — you don't need to assign those manually.
 
 ### Entering a response on behalf of a participant
 
@@ -369,8 +368,7 @@ If a participant can't or doesn't want to use the portal, you can fill in the su
 2. Go to the **Surveys** tab
 3. Under **Enter Survey on Behalf**, click the survey name
 4. Answer each question based on the participant's input
-5. If the survey has conditional sections, questions will appear or hide based on answers
-6. Click **Submit Response**
+5. Click **Submit Response**
 
 The response is recorded as "Staff data entry" so you can tell it apart from portal or link responses.
 
@@ -380,9 +378,9 @@ The response is recorded as "Staff data entry" so you can tell it apart from por
 2. Go to the **Surveys** tab
 3. Under **Completed Responses**, click **View** next to the response you want to see
 
-Each response shows when it was submitted, how it was submitted (portal, staff entry, or link), all answers grouped by section, and section scores if the survey uses scoring.
+Each response shows when it was submitted, how it was submitted (portal, staff entry, or link) and all answers grouped by section.
 
-For the full survey guide (including creating surveys, trigger rules, and shareable links), see the [Surveys Guide](surveys.md).
+For the full survey guide (including creating surveys and shareable links), see the [Surveys Guide](surveys.md).
 
 ---
 
@@ -604,7 +602,7 @@ Not all items appear for all users — what you see depends on your role and per
 | Assign surveys | Staff and above (if surveys enabled) |
 | Enter survey responses on behalf of participants | Staff and above (if surveys enabled) |
 | Invite participants to the portal | Staff and above (if portal enabled) |
-| Create surveys and trigger rules | Program managers and admins |
+| Create surveys | Program managers and admins |
 | Create plan templates | Admins only |
 | Manage users | Admins only |
 | Change system settings | Admins only |

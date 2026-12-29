@@ -1,14 +1,18 @@
 """Survey models: surveys, sections, questions, and responses.
 
-Surveys are structured feedback instruments with optional sections,
-scoring, conditional branching, and bilingual support (EN/FR).
+Surveys are structured feedback forms with optional sections and
+bilingual support (EN/FR).
+
+Automatic assignment (SurveyTriggerRule), scoring and conditional sections
+were removed in December 2026. Their tables and columns are kept so that
+nothing already entered is lost, but nothing reads them.
 """
 import secrets
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
 
@@ -175,6 +179,16 @@ class SurveyQuestion(models.Model):
 
     def __str__(self):
         return f"Q{self.sort_order}: {self.question_text[:50]}"
+
+    @property
+    def scale_options(self):
+        """Choices for a rating scale: the options typed in, or else min to max."""
+        if self.options_json or self.min_value is None or self.max_value is None:
+            return self.options_json or []
+        return [
+            {"value": str(n), "label": str(n)}
+            for n in range(self.min_value, min(self.max_value, self.min_value + 20) + 1)
+        ]
 
 
 class SurveyTriggerRule(models.Model):
@@ -412,6 +426,23 @@ class SurveyAnswer(models.Model):
     @value.setter
     def value(self, val):
         self._value_encrypted = encrypt_field(val, self._value_encrypted)
+
+    @property
+    def display_value(self):
+        """The answer in words: option labels instead of stored option values."""
+        value = self.value
+        question = self.question
+        if question.question_type == "yes_no":
+            return {"1": _("Yes"), "0": _("No")}.get(value, value)
+        if not question.options_json:
+            return value
+        french = (get_language() or "en").startswith("fr")
+        labels = {
+            str(opt.get("value")): (french and opt.get("label_fr")) or opt.get("label")
+            for opt in question.options_json
+        }
+        chosen = value.split(";") if question.question_type == "multiple_choice" else [value]
+        return ", ".join(str(labels.get(v) or v) for v in chosen)
 
 
 class SurveyLink(models.Model):

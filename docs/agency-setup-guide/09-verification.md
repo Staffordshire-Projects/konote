@@ -60,7 +60,6 @@ Test each role by logging in as a user with that role. Confirm they see only wha
 - [ ] Disabled metrics are hidden from staff
 - [ ] Custom metrics appear with correct names, ranges, and units
 - [ ] If surveys are enabled: a test survey can be created and assigned
-- [ ] If survey trigger rules are configured: test that they fire correctly
 
 ### Custom Fields Verification
 

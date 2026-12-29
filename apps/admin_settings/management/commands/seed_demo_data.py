@@ -85,7 +85,6 @@ from apps.surveys.models import (
     SurveyQuestion,
     SurveyResponse,
     SurveySection,
-    SurveyTriggerRule,
 )
 from seeds.demo_client_fields import CLIENT_CUSTOM_FIELDS
 
@@ -4158,7 +4157,6 @@ class Command(BaseCommand):
         - Housing Intake Assessment (draft) — shows draft state in list
         - Assignments to the 3 portal participants (DEMO-001, DEMO-004, DEMO-010)
         - Completed responses with answers for results views
-        - One trigger rule (enrolment-based)
         - One shareable link
 
         Portal survey states per participant:
@@ -4177,7 +4175,6 @@ class Command(BaseCommand):
                 "description_fr": "Un bref sondage sur votre expérience avec nos services.",
                 "status": "active",
                 "portal_visible": True,
-                "show_scores_to_participant": True,
                 "created_by": created_by,
             },
         )
@@ -4191,8 +4188,6 @@ class Command(BaseCommand):
                 instructions="Please rate your experience with the following aspects of our services.",
                 instructions_fr="Veuillez évaluer votre expérience avec les aspects suivants de nos services.",
                 sort_order=0,
-                scoring_method="average",
-                max_score=5,
             )
             SurveyQuestion.objects.create(
                 section=sec1, sort_order=0, required=True,
@@ -4214,9 +4209,9 @@ class Command(BaseCommand):
                 question_text_fr="Sentez-vous que vos objectifs sont pris en compte?",
                 question_type="single_choice",
                 options_json=[
-                    {"value": "yes", "label": "Yes", "label_fr": "Oui", "score": 5},
-                    {"value": "somewhat", "label": "Somewhat", "label_fr": "En partie", "score": 3},
-                    {"value": "no", "label": "No", "label_fr": "Non", "score": 1},
+                    {"value": "yes", "label": "Yes", "label_fr": "Oui"},
+                    {"value": "somewhat", "label": "Somewhat", "label_fr": "En partie"},
+                    {"value": "no", "label": "No", "label_fr": "Non"},
                 ],
             )
             SurveyQuestion.objects.create(
@@ -4226,10 +4221,7 @@ class Command(BaseCommand):
                 question_type="yes_no",
             )
 
-            # Section 2: Additional Feedback (conditional — shows when "No" to goals question)
-            goals_q = SurveyQuestion.objects.filter(
-                section=sec1, sort_order=2
-            ).first()
+            # Section 2: Additional Feedback
             sec2 = SurveySection.objects.create(
                 survey=satisfaction,
                 title="Additional Feedback",
@@ -4238,8 +4230,6 @@ class Command(BaseCommand):
                 instructions_fr="Nous aimerions en savoir plus sur votre expérience.",
                 sort_order=1,
                 page_break=True,
-                condition_question=goals_q,
-                condition_value="no",
             )
             SurveyQuestion.objects.create(
                 section=sec2, sort_order=0, required=False,
@@ -4287,8 +4277,6 @@ class Command(BaseCommand):
                 title="Programme Experience",
                 title_fr="Expérience du programme",
                 sort_order=0,
-                scoring_method="sum",
-                max_score=20,
             )
             SurveyQuestion.objects.create(
                 section=sec_fb1, sort_order=0, required=True,
@@ -4296,10 +4284,10 @@ class Command(BaseCommand):
                 question_text_fr="À quelle fréquence participez-vous aux activités du programme?",
                 question_type="single_choice",
                 options_json=[
-                    {"value": "weekly", "label": "Weekly", "label_fr": "Chaque semaine", "score": 5},
-                    {"value": "biweekly", "label": "Every two weeks", "label_fr": "Aux deux semaines", "score": 4},
-                    {"value": "monthly", "label": "Monthly", "label_fr": "Chaque mois", "score": 3},
-                    {"value": "rarely", "label": "Rarely", "label_fr": "Rarement", "score": 1},
+                    {"value": "weekly", "label": "Weekly", "label_fr": "Chaque semaine"},
+                    {"value": "biweekly", "label": "Every two weeks", "label_fr": "Aux deux semaines"},
+                    {"value": "monthly", "label": "Monthly", "label_fr": "Chaque mois"},
+                    {"value": "rarely", "label": "Rarely", "label_fr": "Rarement"},
                 ],
             )
             SurveyQuestion.objects.create(
@@ -4377,30 +4365,6 @@ class Command(BaseCommand):
                 question_type="short_text",
             )
 
-        # --- Trigger Rule: auto-assign satisfaction survey on enrolment ---
-        employment = programs_by_name.get("Supported Employment")
-        if satisfaction and employment:
-            existing_rules = SurveyTriggerRule.objects.filter(
-                survey=satisfaction,
-                trigger_type="enrolment",
-                program=employment,
-            )
-            if existing_rules.count() > 1:
-                # Remove duplicates that accumulate across re-seeds (no unique constraint)
-                keep_pk = existing_rules.first().pk
-                existing_rules.exclude(pk=keep_pk).delete()
-            elif not existing_rules.exists():
-                SurveyTriggerRule.objects.create(
-                    survey=satisfaction,
-                    trigger_type="enrolment",
-                    program=employment,
-                    repeat_policy="once_per_participant",
-                    auto_assign=True,
-                    due_days=30,
-                    is_active=True,
-                    created_by=created_by,
-                )
-
         # --- Shareable Link for satisfaction survey ---
         if satisfaction:
             existing_links = SurveyLink.objects.filter(survey=satisfaction)
@@ -4472,7 +4436,7 @@ class Command(BaseCommand):
                 SurveyResponse.objects.filter(pk=response.pk).update(
                     submitted_at=now - timedelta(days=3),
                 )
-                # Only answer section 1 (section 2 is conditional, shown only when goals_q == "no")
+                # Only answer section 1 (section 2 is optional)
                 questions = SurveyQuestion.objects.filter(
                     section__survey=satisfaction,
                 ).order_by("section__sort_order", "sort_order")

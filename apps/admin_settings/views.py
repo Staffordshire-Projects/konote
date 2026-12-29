@@ -272,7 +272,7 @@ DEFAULT_FEATURES = {
     },
     "surveys": {
         "label": _lazy("Surveys"),
-        "description": _lazy("Structured feedback forms with trigger rules, shareable links, and scoring."),
+        "description": _lazy("Structured feedback forms, filled in by staff, in the portal or through a link."),
         "when_on": [_lazy("Surveys menu appears in the navigation bar"), _lazy("Staff can assign and enter surveys on participant files"), _lazy("Surveys appear in the participant portal")],
         "when_off": [_lazy("Surveys menu and tab are hidden"), _lazy("Existing survey data is preserved")],
         "depends_on": [],

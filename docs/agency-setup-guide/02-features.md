@@ -67,7 +67,7 @@ KoNote is modular — you enable only the features your agency needs and disable
     - Default: Off
 
 13. **Do you want to collect structured feedback through surveys?**
-    - Yes → enable "Surveys" (create surveys with automatic assignment rules, scoring, and shareable links)
+    - Yes → enable "Surveys" (create surveys and shareable links)
     - No → disable if you collect feedback through other tools
     - Default: Off
     - Note: Surveys work on their own, but if the participant portal is also enabled, participants can fill in surveys through the portal.
