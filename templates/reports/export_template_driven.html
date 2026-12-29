@@ -83,20 +83,6 @@
         <small class="error" role="alert">{{ form.period.errors.0 }}</small>
         {% endif %}
         {% endif %}
-        {% if form.date_from.value or form.date_to.value %}
-        <div class="grid">
-            <label for="id_date_from">
-                {{ form.date_from.label }}
-                {{ form.date_from }}
-                {% if form.date_from.errors %}<small class="error" role="alert">{{ form.date_from.errors.0 }}</small>{% endif %}
-            </label>
-            <label for="id_date_to">
-                {{ form.date_to.label }}
-                {{ form.date_to }}
-                {% if form.date_to.errors %}<small class="error" role="alert">{{ form.date_to.errors.0 }}</small>{% endif %}
-            </label>
-        </div>
-        {% endif %}
     </div>
 
     {# Export format #}

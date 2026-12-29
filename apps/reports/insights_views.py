@@ -130,6 +130,8 @@ def _build_distributions_summary(metric_distributions):
         return ""
     total_scored = sum(d["total"] for d in metric_distributions.values())
     # Weighted average of band_low_pct across metrics
+    if any(d["band_low_pct"] is None for d in metric_distributions.values()):
+        return _("%(scored)d scored") % {"scored": total_scored}
     if total_scored > 0:
         weighted_low = sum(
             d["band_low_pct"] * d["total"] for d in metric_distributions.values()
@@ -146,7 +148,7 @@ def _build_outcomes_summary(achievement_rates):
         return ""
     parts = []
     for ach in achievement_rates.values():
-        part = f"{ach['achieved_pct']}% {ach['name']}"
+        part = f"{ach['percent']} {ach['name']}"
         if ach.get("target_rate"):
             part += f" (target: {ach['target_rate']}%)"
         parts.append(part)
@@ -299,13 +301,6 @@ def program_insights(request):
             goal_source_dist=goal_source_dist,
             data_completeness=data_completeness,
         )
-
-        # Enrich achievement rates with not-achieved count and journey context
-        for metric_id, ach in achievement_rates_data.items():
-            ach["not_achieved_count"] = ach["total"] - ach["achieved_count"]
-            ach["not_achieved_pct"] = round(
-                ach["not_achieved_count"] / ach["total"] * 100, 1
-            ) if ach["total"] else 0
 
         # ── Auto-expand logic ──
         expand_flags = _compute_auto_expand(

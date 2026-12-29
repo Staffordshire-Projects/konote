@@ -9,13 +9,11 @@ and filtering in memory. This approach is acceptable for up to ~2,000 clients.
 """
 from collections import defaultdict
 from datetime import date
-from typing import Any
 
 from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
 from apps.clients.models import ClientDetailValue, ClientFile, CustomFieldDefinition
-from apps.notes.models import MetricValue
 
 
 # Age range buckets (standard demographic groupings)
@@ -229,84 +227,44 @@ def _apply_category_merge(
     return result
 
 
-def aggregate_by_demographic(
-    metric_values_qs: QuerySet[MetricValue],
-    grouping_type: str,
-    grouping_field: CustomFieldDefinition | None = None,
-    as_of_date: date | None = None,
-) -> dict[str, dict[str, Any]]:
+def breakdown_groups(client_ids, as_of_date, template=None, grouping=None):
+    """Return [(title, {label: [client ids]})] for a totals-only report.
+
+    The template decides the groups; without one, ``grouping`` does: the
+    result of ``parse_grouping_choice``.
     """
-    Aggregate metric values by demographic grouping.
-
-    Args:
-        metric_values_qs: QuerySet of MetricValue objects to aggregate.
-        grouping_type: One of "age_range", "custom_field", or "none".
-        grouping_field: Required if grouping_type is "custom_field".
-        as_of_date: For age calculations, use this date (default: today).
-
-    Returns:
-        Dict mapping demographic group labels to stats dicts.
-        Each stats dict contains: count, valid_count, avg, min, max, sum
-        Also includes client_ids set for each group.
-    """
-    from .aggregations import _stats_from_list
-
-    if grouping_type == "none" or not grouping_type:
-        # No grouping — aggregate everything together
-        stats = _stats_from_list(list(metric_values_qs))
-        client_ids = set(
-            mv.progress_note_target.progress_note.client_file_id
-            for mv in metric_values_qs
-        )
-        stats["client_ids"] = client_ids
-        return {_("All"): stats}
-
-    # Get all unique client IDs from the metric values
-    all_client_ids = set()
-    client_metric_map: dict[int, list[MetricValue]] = defaultdict(list)
-
-    for mv in metric_values_qs.select_related(
-        "progress_note_target__progress_note__client_file"
-    ):
-        client_id = mv.progress_note_target.progress_note.client_file_id
-        all_client_ids.add(client_id)
-        client_metric_map[client_id].append(mv)
-
-    # Group clients by demographic
-    if grouping_type == "age_range":
-        client_groups = group_clients_by_age(list(all_client_ids), as_of_date)
-    elif grouping_type == "custom_field" and grouping_field:
-        client_groups = group_clients_by_custom_field(list(all_client_ids), grouping_field)
-    else:
-        # Invalid grouping — return ungrouped
-        stats = _stats_from_list(list(metric_values_qs))
-        stats["client_ids"] = all_client_ids
-        return {_("All"): stats}
-
-    # Aggregate metric values for each demographic group
-    results: dict[str, dict[str, Any]] = {}
-
-    for group_label, client_ids in client_groups.items():
-        # Collect all metric values for clients in this group
-        group_values = []
-        for client_id in client_ids:
-            group_values.extend(client_metric_map.get(client_id, []))
-
-        if group_values:
-            stats = _stats_from_list(group_values)
+    client_ids = list(client_ids)
+    if template is None:
+        kind, field = grouping or ("none", None)
+        if kind == "age_range":
+            return [(_("Age"), _in_order(
+                group_clients_by_age(client_ids, as_of_date),
+                [label for _low, _high, label in AGE_RANGES]))]
+        if kind == "custom_field" and field:
+            return [(field.name, group_clients_by_custom_field(client_ids, field))]
+        return []
+    found = []
+    for breakdown in template.breakdowns.select_related("custom_field").order_by("sort_order"):
+        if breakdown.source_type == "age":
+            bins = breakdown.bins_json or None
+            order = [b["label"] for b in bins] if bins else [r[2] for r in AGE_RANGES]
+            groups = _in_order(
+                group_clients_by_age(client_ids, as_of_date, custom_bins=bins), order)
+        elif breakdown.source_type == "custom_field" and breakdown.custom_field:
+            groups = group_clients_by_custom_field(
+                client_ids, breakdown.custom_field,
+                merge_categories=breakdown.merge_categories_json or None)
         else:
-            stats = {
-                "count": 0,
-                "valid_count": 0,
-                "avg": None,
-                "min": None,
-                "max": None,
-                "sum": None,
-            }
-        stats["client_ids"] = set(client_ids)
-        results[group_label] = stats
+            continue
+        found.append((breakdown.label, groups))
+    return found
 
-    return results
+
+def _in_order(groups, order):
+    """Put age groups in age order, with "Unknown" last."""
+    ranked = {label: position for position, label in enumerate(order)}
+    return dict(sorted(
+        groups.items(), key=lambda item: ranked.get(item[0], len(ranked))))
 
 
 def get_demographic_field_choices(program=None) -> list[tuple[str, str]]:

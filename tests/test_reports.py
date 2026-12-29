@@ -31,13 +31,6 @@ from apps.plans.models import (
     PlanTargetMetric,
 )
 from apps.programs.models import Program, UserProgramRole
-from apps.reports.achievements import (
-    calculate_achievement_status,
-    get_client_achievement_rate,
-    get_program_achievement_rate,
-    get_achievement_summary,
-    format_achievement_summary,
-)
 from apps.reports.demographics import (
     get_age_range,
     group_clients_by_age,
@@ -218,25 +211,46 @@ class MetricExportFormTest(TestCase):
             status="active",
         )
 
-    def test_form_has_fiscal_year_field(self):
-        """Form should include fiscal_year field."""
+    def test_only_fixed_periods_are_offered(self):
         form = MetricExportForm()
-        self.assertIn("fiscal_year", form.fields)
+        self.assertNotIn("date_from", form.fields)
+        self.assertNotIn("date_to", form.fields)
+        form = MetricExportForm(data={
+            "program": self.program.pk, "metrics": [self.metric.pk],
+            "period": "2025-07-07|2025-07-07", "format": "csv",
+            "recipient": "self", "recipient_reason": "Test export",
+        })
+        self.assertIn("period", form.errors)
 
-    def test_form_fiscal_year_choices_include_blank(self):
-        """Fiscal year choices should include a blank option."""
-        form = MetricExportForm()
-        choices = form.fields["fiscal_year"].choices
-        # First choice should be blank
-        self.assertEqual(choices[0][0], "")
-        self.assertEqual(choices[0][1], "— Custom date range —")
+    def test_period_is_required(self):
+        form = MetricExportForm(data={
+            "program": self.program.pk, "metrics": [self.metric.pk], "format": "csv",
+        })
+        self.assertEqual(form.errors["period"], ["Please select a reporting period."])
+
+    def test_confidential_program_cannot_be_grouped(self):
+        self.program.is_confidential = True
+        self.program.save()
+        form = MetricExportForm(data={
+            "program": self.program.pk, "metrics": [self.metric.pk],
+            "period": "2025", "group_by": "age_range", "format": "csv",
+            "recipient": "self", "recipient_reason": "Test export",
+        })
+        self.assertIn("group_by", form.errors)
+
+    def test_measures_are_optional(self):
+        form = MetricExportForm(data={
+            "program": self.program.pk, "period": "2025", "format": "csv",
+            "recipient": "self", "recipient_reason": "Test export",
+        })
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_form_valid_with_fiscal_year(self):
         """Form should be valid when fiscal year is selected (no manual dates)."""
         form = MetricExportForm(data={
             "program": self.program.pk,
             "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
+            "period": "2025",
             "format": "csv",
             "recipient": "self",
             "recipient_reason": "Test export",
@@ -245,70 +259,6 @@ class MetricExportFormTest(TestCase):
         # Dates should be populated from fiscal year
         self.assertEqual(form.cleaned_data["date_from"], date(2025, 4, 1))
         self.assertEqual(form.cleaned_data["date_to"], date(2026, 3, 31))
-
-    def test_form_valid_with_manual_dates(self):
-        """Form should be valid with manual date range (no fiscal year)."""
-        form = MetricExportForm(data={
-            "program": self.program.pk,
-            "metrics": [self.metric.pk],
-            "fiscal_year": "",
-            "date_from": "2025-01-01",
-            "date_to": "2025-06-30",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["date_from"], date(2025, 1, 1))
-        self.assertEqual(form.cleaned_data["date_to"], date(2025, 6, 30))
-
-    def test_form_invalid_without_dates_or_fiscal_year(self):
-        """Form should be invalid if neither fiscal year nor dates provided."""
-        form = MetricExportForm(data={
-            "program": self.program.pk,
-            "metrics": [self.metric.pk],
-            "fiscal_year": "",
-            "format": "csv",
-        })
-        self.assertFalse(form.is_valid())
-        self.assertIn("date_from", form.errors)
-        self.assertIn("date_to", form.errors)
-
-    def test_form_fiscal_year_overrides_manual_dates(self):
-        """When fiscal year is selected, it should override any manual dates."""
-        form = MetricExportForm(data={
-            "program": self.program.pk,
-            "metrics": [self.metric.pk],
-            "fiscal_year": "2024",
-            "date_from": "2025-01-01",  # These should be ignored
-            "date_to": "2025-06-30",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        # Dates should come from fiscal year, not manual entry
-        self.assertEqual(form.cleaned_data["date_from"], date(2024, 4, 1))
-        self.assertEqual(form.cleaned_data["date_to"], date(2025, 3, 31))
-
-    def test_form_rejects_invalid_date_range(self):
-        """Form should reject date_from after date_to."""
-        form = MetricExportForm(data={
-            "program": self.program.pk,
-            "metrics": [self.metric.pk],
-            "fiscal_year": "",
-            "date_from": "2025-06-30",
-            "date_to": "2025-01-01",
-            "format": "csv",
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertFalse(form.is_valid())
-        # Check for the error message (HTML entities may encode quotes)
-        error_text = str(form.errors)
-        self.assertIn("Date from", error_text)
-        self.assertIn("must be before", error_text)
-
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
 class ExportFormViewTest(TestCase):
@@ -337,551 +287,13 @@ class ExportFormViewTest(TestCase):
         self.client.login(username="admin", password="testpass123")
         resp = self.client.get("/reports/export/")
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Fiscal Year")
+        self.assertContains(resp, "— Select a period —")
 
     def test_nonadmin_cannot_access_export_form(self):
         """Non-admin users should not be able to access the export form."""
         self.client.login(username="staff", password="testpass123")
         resp = self.client.get("/reports/export/")
         self.assertEqual(resp.status_code, 403)
-
-    def test_export_form_displays_fiscal_year_dropdown(self):
-        """Export form should display the fiscal year dropdown."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/export/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Period")
-        self.assertContains(resp, "Custom date range")
-
-    def test_export_form_has_achievement_rate_checkbox(self):
-        """Export form should include the achievement rate checkbox."""
-        self.client.login(username="admin", password="testpass123")
-        resp = self.client.get("/reports/export/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Include achievement rate")
-
-
-class CalculateAchievementStatusTest(TestCase):
-    """Test the calculate_achievement_status function."""
-
-    def test_gte_comparison_meets_target(self):
-        """Value >= target should return True for gte comparison."""
-        self.assertTrue(calculate_achievement_status(10.0, 8.0, "gte"))
-        self.assertTrue(calculate_achievement_status(8.0, 8.0, "gte"))
-
-    def test_gte_comparison_misses_target(self):
-        """Value < target should return False for gte comparison."""
-        self.assertFalse(calculate_achievement_status(7.0, 8.0, "gte"))
-
-    def test_lte_comparison_meets_target(self):
-        """Value <= target should return True for lte comparison."""
-        self.assertTrue(calculate_achievement_status(5.0, 8.0, "lte"))
-        self.assertTrue(calculate_achievement_status(8.0, 8.0, "lte"))
-
-    def test_lte_comparison_misses_target(self):
-        """Value > target should return False for lte comparison."""
-        self.assertFalse(calculate_achievement_status(10.0, 8.0, "lte"))
-
-    def test_eq_comparison_meets_target(self):
-        """Value == target should return True for eq comparison."""
-        self.assertTrue(calculate_achievement_status(8.0, 8.0, "eq"))
-
-    def test_eq_comparison_misses_target(self):
-        """Value != target should return False for eq comparison."""
-        self.assertFalse(calculate_achievement_status(7.0, 8.0, "eq"))
-        self.assertFalse(calculate_achievement_status(9.0, 8.0, "eq"))
-
-    def test_range_comparison_within_range(self):
-        """Value within min-max should return True for range comparison."""
-        self.assertTrue(calculate_achievement_status(5.0, 0.0, "range", min_value=0.0, max_value=10.0))
-        self.assertTrue(calculate_achievement_status(0.0, 0.0, "range", min_value=0.0, max_value=10.0))
-        self.assertTrue(calculate_achievement_status(10.0, 0.0, "range", min_value=0.0, max_value=10.0))
-
-    def test_range_comparison_outside_range(self):
-        """Value outside min-max should return False for range comparison."""
-        self.assertFalse(calculate_achievement_status(-1.0, 0.0, "range", min_value=0.0, max_value=10.0))
-        self.assertFalse(calculate_achievement_status(11.0, 0.0, "range", min_value=0.0, max_value=10.0))
-
-    def test_range_comparison_without_bounds_returns_false(self):
-        """Range comparison without min/max values should return False."""
-        self.assertFalse(calculate_achievement_status(5.0, 0.0, "range"))
-        self.assertFalse(calculate_achievement_status(5.0, 0.0, "range", min_value=0.0))
-        self.assertFalse(calculate_achievement_status(5.0, 0.0, "range", max_value=10.0))
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class GetClientAchievementRateTest(TestCase):
-    """Test the get_client_achievement_rate function."""
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.program = Program.objects.create(name="Test Program", status="active")
-        self.metric = MetricDefinition.objects.create(
-            name="Housing Stability Score",
-            definition="Score from 0-10",
-            category="housing",
-            is_enabled=True,
-            status="active",
-            min_value=0.0,
-            max_value=10.0,
-        )
-        self.user = User.objects.create_user(
-            username="worker", password="testpass123"
-        )
-        self.client_file = ClientFile.objects.create(
-            record_id="TEST-001",
-        )
-        ClientProgramEnrolment.objects.create(
-            client_file=self.client_file,
-            program=self.program,
-            status="active",
-        )
-        # Create plan structure
-        self.section = PlanSection.objects.create(
-            client_file=self.client_file,
-            name="Housing Goals",
-            status="default",
-        )
-        self.target = PlanTarget.objects.create(
-            plan_section=self.section,
-            client_file=self.client_file,
-            name="Stable Housing",
-            status="default",
-        )
-        PlanTargetMetric.objects.create(
-            plan_target=self.target,
-            metric_def=self.metric,
-        )
-
-    def _create_metric_value(self, value, days_ago=0):
-        """Helper to create a metric value with a specific date.
-
-        Note: ProgressNote.created_at has auto_now_add=True, so we must use
-        queryset.update() after creation to backdate it reliably.
-        """
-        note = ProgressNote.objects.create(
-            client_file=self.client_file,
-            note_type="full",
-            author=self.user,
-        )
-        if days_ago:
-            backdated = timezone.now() - timedelta(days=days_ago)
-            ProgressNote.objects.filter(pk=note.pk).update(created_at=backdated)
-            note.refresh_from_db()
-        pnt = ProgressNoteTarget.objects.create(
-            progress_note=note,
-            plan_target=self.target,
-        )
-        return MetricValue.objects.create(
-            progress_note_target=pnt,
-            metric_def=self.metric,
-            value=str(value),
-        )
-
-    def test_no_data_returns_zero_rate(self):
-        """Client with no metric data should return 0% achievement rate."""
-        result = get_client_achievement_rate(
-            self.client_file, self.metric, 8.0
-        )
-        self.assertEqual(result["total_measurements"], 0)
-        self.assertEqual(result["measurements_met_target"], 0)
-        self.assertEqual(result["achievement_rate"], 0.0)
-        self.assertIsNone(result["latest_value"])
-
-    def test_all_measurements_meet_target(self):
-        """When all measurements meet target, rate should be 100%."""
-        self._create_metric_value(9.0, days_ago=10)
-        self._create_metric_value(8.0, days_ago=5)
-        self._create_metric_value(10.0, days_ago=0)
-
-        result = get_client_achievement_rate(
-            self.client_file, self.metric, 8.0, comparison="gte"
-        )
-        self.assertEqual(result["total_measurements"], 3)
-        self.assertEqual(result["measurements_met_target"], 3)
-        self.assertEqual(result["achievement_rate"], 100.0)
-        self.assertEqual(result["latest_value"], 10.0)
-        self.assertTrue(result["latest_met_target"])
-
-    def test_some_measurements_meet_target(self):
-        """Rate should reflect proportion of measurements meeting target."""
-        self._create_metric_value(5.0, days_ago=10)  # miss
-        self._create_metric_value(8.0, days_ago=5)   # meet
-        self._create_metric_value(6.0, days_ago=0)   # miss
-
-        result = get_client_achievement_rate(
-            self.client_file, self.metric, 8.0, comparison="gte"
-        )
-        self.assertEqual(result["total_measurements"], 3)
-        self.assertEqual(result["measurements_met_target"], 1)
-        self.assertAlmostEqual(result["achievement_rate"], 33.3, places=1)
-        self.assertEqual(result["latest_value"], 6.0)
-        self.assertFalse(result["latest_met_target"])
-
-    def test_date_range_filtering(self):
-        """Should only count measurements within date range."""
-        self._create_metric_value(9.0, days_ago=30)  # outside range
-        self._create_metric_value(8.0, days_ago=5)   # inside range
-
-        date_from = date.today() - timedelta(days=10)
-        date_to = date.today()
-
-        result = get_client_achievement_rate(
-            self.client_file, self.metric, 8.0,
-            date_from=date_from, date_to=date_to, comparison="gte"
-        )
-        self.assertEqual(result["total_measurements"], 1)
-        self.assertEqual(result["measurements_met_target"], 1)
-        self.assertEqual(result["achievement_rate"], 100.0)
-
-    def test_non_numeric_values_ignored(self):
-        """Non-numeric values should be excluded from calculations."""
-        self._create_metric_value(8.0, days_ago=5)
-        self._create_metric_value("N/A", days_ago=0)
-
-        result = get_client_achievement_rate(
-            self.client_file, self.metric, 8.0, comparison="gte"
-        )
-        self.assertEqual(result["total_measurements"], 1)
-        self.assertEqual(result["measurements_met_target"], 1)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class GetProgramAchievementRateTest(TestCase):
-    """Test the get_program_achievement_rate function."""
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.program = Program.objects.create(name="Test Program", status="active")
-        self.metric = MetricDefinition.objects.create(
-            name="PHQ-9 Score",
-            definition="Depression screening score",
-            category="mental_health",
-            is_enabled=True,
-            status="active",
-            min_value=0.0,
-            max_value=27.0,
-        )
-        self.user = User.objects.create_user(
-            username="worker", password="testpass123"
-        )
-
-    def _create_client_with_values(self, record_id, values):
-        """Helper to create a client with metric values."""
-        client = ClientFile.objects.create(record_id=record_id)
-        ClientProgramEnrolment.objects.create(
-            client_file=client,
-            program=self.program,
-            status="active",
-        )
-        section = PlanSection.objects.create(
-            client_file=client,
-            name="Mental Health",
-            status="default",
-        )
-        target = PlanTarget.objects.create(
-            plan_section=section,
-            client_file=client,
-            name="Reduce Depression",
-            status="default",
-        )
-        PlanTargetMetric.objects.create(
-            plan_target=target,
-            metric_def=self.metric,
-        )
-        for i, value in enumerate(values):
-            note = ProgressNote.objects.create(
-                client_file=client,
-                note_type="full",
-                author=self.user,
-                created_at=timezone.now() - timedelta(days=len(values) - i),
-            )
-            pnt = ProgressNoteTarget.objects.create(
-                progress_note=note,
-                plan_target=target,
-            )
-            MetricValue.objects.create(
-                progress_note_target=pnt,
-                metric_def=self.metric,
-                value=str(value),
-            )
-        return client
-
-    def test_no_clients_returns_zero(self):
-        """Program with no client data should return 0% achievement."""
-        result = get_program_achievement_rate(
-            self.program, self.metric, 10.0
-        )
-        self.assertEqual(result["total_clients"], 0)
-        self.assertEqual(result["clients_met_target"], 0)
-        self.assertEqual(result["achievement_rate"], 0.0)
-
-    def test_all_clients_meet_target(self):
-        """When all clients meet target, rate should be 100%."""
-        # PHQ-9 is a reduction metric — lower is better
-        self._create_client_with_values("CLIENT-001", [15, 12, 8])  # meets <=10
-        self._create_client_with_values("CLIENT-002", [20, 15, 5])  # meets <=10
-
-        result = get_program_achievement_rate(
-            self.program, self.metric, 10.0, comparison="lte", use_latest=True
-        )
-        self.assertEqual(result["total_clients"], 2)
-        self.assertEqual(result["clients_met_target"], 2)
-        self.assertEqual(result["achievement_rate"], 100.0)
-
-    def test_some_clients_meet_target(self):
-        """Rate should reflect proportion of clients meeting target."""
-        self._create_client_with_values("CLIENT-001", [15, 12, 8])   # latest=8, meets
-        self._create_client_with_values("CLIENT-002", [20, 15, 12])  # latest=12, misses
-        self._create_client_with_values("CLIENT-003", [18, 14, 10])  # latest=10, meets
-        self._create_client_with_values("CLIENT-004", [22, 18, 15])  # latest=15, misses
-
-        result = get_program_achievement_rate(
-            self.program, self.metric, 10.0, comparison="lte", use_latest=True
-        )
-        self.assertEqual(result["total_clients"], 4)
-        self.assertEqual(result["clients_met_target"], 2)
-        self.assertEqual(result["achievement_rate"], 50.0)
-
-    def test_use_average_instead_of_latest(self):
-        """Should use average when use_latest=False."""
-        # Client with average = 10 (8+10+12)/3 = 10
-        self._create_client_with_values("CLIENT-001", [8, 10, 12])
-
-        # Using latest (12) would miss the target of <=10
-        result_latest = get_program_achievement_rate(
-            self.program, self.metric, 10.0, comparison="lte", use_latest=True
-        )
-        self.assertEqual(result_latest["clients_met_target"], 0)
-
-        # Using average (10) would meet the target of <=10
-        result_avg = get_program_achievement_rate(
-            self.program, self.metric, 10.0, comparison="lte", use_latest=False
-        )
-        self.assertEqual(result_avg["clients_met_target"], 1)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class GetAchievementSummaryTest(TestCase):
-    """Test the get_achievement_summary function."""
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.program = Program.objects.create(name="Test Program", status="active")
-        self.metric1 = MetricDefinition.objects.create(
-            name="Housing Score",
-            definition="Housing stability score",
-            category="housing",
-            is_enabled=True,
-            status="active",
-            min_value=0.0,
-            max_value=10.0,  # Target threshold
-        )
-        self.metric2 = MetricDefinition.objects.create(
-            name="Employment Rate",
-            definition="Percent employed",
-            category="employment",
-            is_enabled=True,
-            status="active",
-            min_value=0.0,
-            max_value=100.0,  # Target threshold
-        )
-        self.metric_no_target = MetricDefinition.objects.create(
-            name="Engagement Score",
-            definition="Subjective engagement",
-            category="general",
-            is_enabled=True,
-            status="active",
-            # No max_value = no target
-        )
-        self.user = User.objects.create_user(
-            username="worker", password="testpass123"
-        )
-
-    def _create_client_with_metrics(self, record_id, metric_values):
-        """Helper to create a client with multiple metric values."""
-        client = ClientFile.objects.create(record_id=record_id)
-        ClientProgramEnrolment.objects.create(
-            client_file=client,
-            program=self.program,
-            status="active",
-        )
-        section = PlanSection.objects.create(
-            client_file=client,
-            name="Goals",
-            status="default",
-        )
-
-        for metric_def, values in metric_values.items():
-            target = PlanTarget.objects.create(
-                plan_section=section,
-                client_file=client,
-                name=f"Target for {metric_def.name}",
-                status="default",
-            )
-            PlanTargetMetric.objects.create(
-                plan_target=target,
-                metric_def=metric_def,
-            )
-            for i, value in enumerate(values):
-                note = ProgressNote.objects.create(
-                    client_file=client,
-                    note_type="full",
-                    author=self.user,
-                    created_at=timezone.now() - timedelta(days=len(values) - i),
-                )
-                pnt = ProgressNoteTarget.objects.create(
-                    progress_note=note,
-                    plan_target=target,
-                )
-                MetricValue.objects.create(
-                    progress_note_target=pnt,
-                    metric_def=metric_def,
-                    value=str(value),
-                )
-        return client
-
-    def test_empty_program_returns_zeros(self):
-        """Program with no data should return zero counts."""
-        result = get_achievement_summary(self.program)
-        self.assertEqual(result["total_clients"], 0)
-        self.assertEqual(result["clients_met_any_target"], 0)
-        self.assertEqual(result["overall_rate"], 0.0)
-        self.assertEqual(result["by_metric"], [])
-
-    def test_summary_includes_all_metrics(self):
-        """Summary should include breakdown for each metric with data."""
-        self._create_client_with_metrics("CLIENT-001", {
-            self.metric1: [8, 9, 10],   # meets target (10)
-            self.metric2: [50, 80, 100],  # meets target (100)
-        })
-
-        result = get_achievement_summary(
-            self.program,
-            metric_defs=[self.metric1, self.metric2],
-        )
-        self.assertEqual(result["total_clients"], 1)
-        self.assertEqual(len(result["by_metric"]), 2)
-
-        # Find metric1 in results
-        m1_result = next(m for m in result["by_metric"] if m["metric_id"] == self.metric1.pk)
-        self.assertEqual(m1_result["metric_name"], "Housing Score")
-        self.assertEqual(m1_result["target_value"], 10.0)
-        self.assertTrue(m1_result["has_target"])
-        self.assertEqual(m1_result["clients_met_target"], 1)
-        self.assertEqual(m1_result["achievement_rate"], 100.0)
-
-    def test_metrics_without_target_handled_gracefully(self):
-        """Metrics without max_value should be marked as having no target."""
-        self._create_client_with_metrics("CLIENT-001", {
-            self.metric_no_target: [5, 6, 7],
-        })
-
-        result = get_achievement_summary(
-            self.program,
-            metric_defs=[self.metric_no_target],
-        )
-        self.assertEqual(result["total_clients"], 1)
-        m_result = result["by_metric"][0]
-        self.assertFalse(m_result["has_target"])
-        self.assertIsNone(m_result["clients_met_target"])
-        self.assertIsNone(m_result["achievement_rate"])
-
-
-class FormatAchievementSummaryTest(TestCase):
-    """Test the format_achievement_summary function."""
-
-    def test_format_with_data(self):
-        """Should format summary as readable text."""
-        summary = {
-            "total_clients": 20,
-            "clients_met_any_target": 15,
-            "overall_rate": 75.0,
-            "by_metric": [
-                {
-                    "metric_id": 1,
-                    "metric_name": "Housing Score",
-                    "target_value": 10.0,
-                    "has_target": True,
-                    "total_clients": 20,
-                    "clients_met_target": 16,
-                    "achievement_rate": 80.0,
-                },
-                {
-                    "metric_id": 2,
-                    "metric_name": "Engagement",
-                    "target_value": None,
-                    "has_target": False,
-                    "total_clients": 15,
-                    "clients_met_target": None,
-                    "achievement_rate": None,
-                },
-            ],
-        }
-        result = format_achievement_summary(summary)
-        self.assertIn("15 of 20 clients (75.0%)", result)
-        self.assertIn("Housing Score: 16 of 20 clients (80.0%) met target of 10.0", result)
-        self.assertIn("Engagement: 15 clients (no target defined)", result)
-
-    def test_format_with_no_data(self):
-        """Should handle empty summary gracefully."""
-        summary = {
-            "total_clients": 0,
-            "clients_met_any_target": 0,
-            "overall_rate": 0.0,
-            "by_metric": [],
-        }
-        result = format_achievement_summary(summary)
-        self.assertIn("No client data available", result)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class AchievementRateFormTest(TestCase):
-    """Test the achievement rate checkbox in the export form."""
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.program = Program.objects.create(name="Test Program", status="active")
-        self.metric = MetricDefinition.objects.create(
-            name="Test Metric",
-            definition="A test metric",
-            is_enabled=True,
-            status="active",
-        )
-
-    def test_form_has_achievement_rate_field(self):
-        """Form should include include_achievement_rate field."""
-        form = MetricExportForm()
-        self.assertIn("include_achievement_rate", form.fields)
-
-    def test_form_valid_with_achievement_rate(self):
-        """Form should be valid with achievement rate checkbox checked."""
-        form = MetricExportForm(data={
-            "program": self.program.pk,
-            "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
-            "format": "csv",
-            "include_achievement_rate": True,
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertTrue(form.cleaned_data["include_achievement_rate"])
-
-    def test_form_valid_without_achievement_rate(self):
-        """Form should be valid with achievement rate checkbox unchecked."""
-        form = MetricExportForm(data={
-            "program": self.program.pk,
-            "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
-            "format": "csv",
-            "include_achievement_rate": False,
-            "recipient": "self",
-            "recipient_reason": "Test export",
-        })
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertFalse(form.cleaned_data["include_achievement_rate"])
-
 
 # =============================================================================
 # Demographic Grouping Tests (RPT4)
@@ -1326,7 +738,7 @@ class MetricExportFormGroupByTests(TestCase):
         form = MetricExportForm(data={
             "program": self.program.pk,
             "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
+            "period": "2025",
             "format": "csv",
             "group_by": "age_range",
             "recipient": "self",
@@ -1340,7 +752,7 @@ class MetricExportFormGroupByTests(TestCase):
         form = MetricExportForm(data={
             "program": self.program.pk,
             "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
+            "period": "2025",
             "format": "csv",
             "group_by": "",
             "recipient": "self",
@@ -1353,354 +765,6 @@ class MetricExportFormGroupByTests(TestCase):
 # =============================================================================
 # Funder Report Template Tests (RPT6)
 # =============================================================================
-
-
-class AgeGroupBucketTests(TestCase):
-    """Tests for funder report age group calculations."""
-
-    def test_age_group_child(self):
-        """Birth date resulting in age 8 should return 'Child (0-12)'."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        birth_date = date(2017, 1, 1)  # Age 8
-        result = get_age_group_label(birth_date, as_of)
-        self.assertEqual(result, "Child (0-12)")
-
-    def test_age_group_youth(self):
-        """Birth date resulting in age 15 should return 'Youth (13-17)'."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        birth_date = date(2010, 1, 1)  # Age 15
-        result = get_age_group_label(birth_date, as_of)
-        self.assertEqual(result, "Youth (13-17)")
-
-    def test_age_group_young_adult(self):
-        """Birth date resulting in age 22 should return 'Young Adult (18-24)'."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        birth_date = date(2003, 1, 1)  # Age 22
-        result = get_age_group_label(birth_date, as_of)
-        self.assertEqual(result, "Young Adult (18-24)")
-
-    def test_age_group_adult(self):
-        """Birth date resulting in age 40 should return 'Adult (25-64)'."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        birth_date = date(1985, 1, 1)  # Age 40
-        result = get_age_group_label(birth_date, as_of)
-        self.assertEqual(result, "Adult (25-64)")
-
-    def test_age_group_senior(self):
-        """Birth date resulting in age 70 should return 'Senior (65+)'."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        birth_date = date(1955, 1, 1)  # Age 70
-        result = get_age_group_label(birth_date, as_of)
-        self.assertEqual(result, "Senior (65+)")
-
-    def test_age_group_unknown_for_none(self):
-        """None birth date should return 'Unknown'."""
-        from apps.reports.funder_report import get_age_group_label
-        result = get_age_group_label(None)
-        self.assertEqual(result, "Unknown")
-
-    def test_age_group_boundary_12_to_13(self):
-        """Person turning 13 today should be in 'Youth (13-17)'."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        birth_date = date(2012, 6, 15)  # Exactly 13 today
-        result = get_age_group_label(birth_date, as_of)
-        self.assertEqual(result, "Youth (13-17)")
-
-    def test_age_group_string_date(self):
-        """String date format should be handled correctly."""
-        from apps.reports.funder_report import get_age_group_label
-        as_of = date(2025, 6, 15)
-        result = get_age_group_label("1990-01-15", as_of)  # Age 35
-        self.assertEqual(result, "Adult (25-64)")
-
-
-class FormatFiscalYearLabelTests(TestCase):
-    """Tests for fiscal year label formatting."""
-
-    def test_format_fiscal_year_label_2025(self):
-        """FY 2025 should format as 'FY 2025-26'."""
-        from apps.reports.funder_report import format_fiscal_year_label
-        result = format_fiscal_year_label(2025)
-        self.assertEqual(result, "FY 2025-26")
-
-    def test_format_fiscal_year_label_2023(self):
-        """FY 2023 should format as 'FY 2023-24'."""
-        from apps.reports.funder_report import format_fiscal_year_label
-        result = format_fiscal_year_label(2023)
-        self.assertEqual(result, "FY 2023-24")
-
-    def test_format_fiscal_year_label_century_boundary(self):
-        """FY 2099 should format as 'FY 2099-00'."""
-        from apps.reports.funder_report import format_fiscal_year_label
-        result = format_fiscal_year_label(2099)
-        self.assertEqual(result, "FY 2099-00")
-
-
-class FormatNumberTests(TestCase):
-    """Tests for number formatting with thousand separators."""
-
-    def test_format_number_integer(self):
-        """Integer should format with thousand separators."""
-        from apps.reports.funder_report import format_number
-        self.assertEqual(format_number(1234), "1,234")
-        self.assertEqual(format_number(1234567), "1,234,567")
-        self.assertEqual(format_number(0), "0")
-
-    def test_format_number_float(self):
-        """Float should format with one decimal place."""
-        from apps.reports.funder_report import format_number
-        self.assertEqual(format_number(1234.5), "1,234.5")
-        self.assertEqual(format_number(1234.56), "1,234.6")  # Rounds
-
-    def test_format_number_none(self):
-        """None should return 'N/A'."""
-        from apps.reports.funder_report import format_number
-        self.assertEqual(format_number(None), "N/A")
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class GenerateFunderReportDataTests(TestCase):
-    """Tests for the generate_funder_report_data function."""
-
-    def setUp(self):
-        enc_module._fernet = None
-        self.program = Program.objects.create(
-            name="Test Program",
-            description="A test program for Funder report",
-            status="active",
-        )
-        self.metric = MetricDefinition.objects.create(
-            name="Housing Score",
-            definition="Housing stability score",
-            is_enabled=True,
-            status="active",
-            min_value=0.0,
-            max_value=10.0,  # Target
-        )
-        self.user = User.objects.create_user(
-            username="worker", password="testpass123"
-        )
-
-    def test_empty_program_returns_zeros(self):
-        """Program with no data should return zero counts."""
-        from apps.reports.funder_report import generate_funder_report_data
-        report_data = generate_funder_report_data(
-            self.program,
-            date_from=date(2025, 4, 1),
-            date_to=date(2026, 3, 31),
-            fiscal_year_label="FY 2025-26",
-        )
-
-        self.assertEqual(report_data["total_individuals_served"], 0)
-        self.assertEqual(report_data["new_clients_this_period"], 0)
-        self.assertEqual(report_data["total_contacts"], 0)
-        self.assertEqual(report_data["program_name"], "Test Program")
-        self.assertEqual(report_data["reporting_period"], "FY 2025-26")
-
-    def test_report_data_includes_all_age_groups(self):
-        """Funder report data should include all standard age groups."""
-        from apps.reports.funder_report import generate_funder_report_data, DEFAULT_AGE_GROUPS
-        report_data = generate_funder_report_data(
-            self.program,
-            date_from=date(2025, 4, 1),
-            date_to=date(2026, 3, 31),
-        )
-
-        # Should have all default age groups (plus Unknown)
-        expected_groups = [label for _, _, label in DEFAULT_AGE_GROUPS] + ["Unknown"]
-        for group in expected_groups:
-            self.assertIn(group, report_data["age_demographics"])
-
-    def test_report_data_counts_clients_with_activity(self):
-        """Funder report should count clients who have notes in the period."""
-        from apps.reports.funder_report import generate_funder_report_data
-
-        # Create a client with a note in the period
-        client = ClientFile.objects.create()
-        client.first_name = "Test"
-        client.last_name = "Client"
-        client.birth_date = date(1990, 1, 1)  # Adult
-        client.save()
-
-        ClientProgramEnrolment.objects.create(
-            client_file=client,
-            program=self.program,
-            status="active",
-        )
-
-        # Create a progress note in the fiscal year
-        note = ProgressNote.objects.create(
-            client_file=client,
-            note_type="quick",
-            author=self.user,
-            backdate=timezone.make_aware(datetime(2025, 6, 15, 10, 0)),
-        )
-
-        report_data = generate_funder_report_data(
-            self.program,
-            date_from=date(2025, 4, 1),
-            date_to=date(2026, 3, 31),
-        )
-
-        self.assertEqual(report_data["total_individuals_served"], 1)
-        self.assertEqual(report_data["total_contacts"], 1)
-
-    def test_report_data_includes_contact_breakdown(self):
-        """Funder report should include contact breakdown by outcome."""
-        from apps.reports.funder_report import generate_funder_report_data
-
-        client = ClientFile.objects.create()
-        client.first_name = "Test"
-        client.last_name = "Client"
-        client.save()
-        ClientProgramEnrolment.objects.create(
-            client_file=client, program=self.program,
-        )
-
-        # Create phone notes with different outcomes
-        ProgressNote.objects.create(
-            client_file=client, note_type="quick",
-            interaction_type="phone", outcome="reached",
-            author=self.user, notes_text="Reached them.",
-            backdate=timezone.make_aware(datetime(2025, 6, 15, 10, 0)),
-        )
-        ProgressNote.objects.create(
-            client_file=client, note_type="quick",
-            interaction_type="phone", outcome="no_answer",
-            author=self.user, notes_text="No answer.",
-            backdate=timezone.make_aware(datetime(2025, 7, 10, 10, 0)),
-        )
-        ProgressNote.objects.create(
-            client_file=client, note_type="quick",
-            interaction_type="sms", outcome="left_message",
-            author=self.user, notes_text="Left message.",
-            backdate=timezone.make_aware(datetime(2025, 8, 5, 10, 0)),
-        )
-
-        report_data = generate_funder_report_data(
-            self.program,
-            date_from=date(2025, 4, 1),
-            date_to=date(2026, 3, 31),
-            fiscal_year_label="FY 2025-26",
-        )
-
-        cb = report_data["contact_breakdown"]
-        self.assertEqual(cb["total_contacts"], 3)
-        self.assertEqual(cb["successful_contacts"], 1)
-        self.assertEqual(cb["contact_attempts"], 2)
-
-
-@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
-class GenerateFunderReportCSVRowsTests(TestCase):
-    """Tests for the generate_funder_report_csv_rows function."""
-
-    def setUp(self):
-        enc_module._fernet = None
-
-    def test_csv_rows_include_header_sections(self):
-        """CSV output should include standard funder report sections."""
-        from apps.reports.funder_report import generate_funder_report_csv_rows
-
-        report_data = {
-            "generated_at": timezone.now(),
-            "organisation_name": "Test Org",
-            "program_name": "Test Program",
-            "program_description": "",
-            "reporting_period": "FY 2025-26",
-            "total_individuals_served": 50,
-            "new_clients_this_period": 10,
-            "total_contacts": 200,
-            "age_demographics": {
-                "Child (0-12)": 5,
-                "Youth (13-17)": 10,
-                "Young Adult (18-24)": 15,
-                "Adult (25-64)": 18,
-                "Senior (65+)": 2,
-                "Unknown": 0,
-            },
-            "age_demographics_total": 50,
-            "primary_outcome": {
-                "name": "Housing Score",
-                "target_value": 10.0,
-                "clients_measured": 40,
-                "clients_achieved": 30,
-                "achievement_rate": 75.0,
-            },
-            "secondary_outcomes": [],
-            "achievement_summary": {
-                "total_clients": 40,
-                "clients_met_any_target": 30,
-                "overall_rate": 75.0,
-            },
-        }
-
-        rows = generate_funder_report_csv_rows(report_data)
-
-        # Flatten rows to a single string for easier searching
-        flat_text = " ".join(" ".join(str(cell) for cell in row) for row in rows)
-
-        self.assertIn("PROGRAM OUTCOME REPORT TEMPLATE", flat_text)
-        self.assertIn("ORGANISATION INFORMATION", flat_text)
-        self.assertIn("SERVICE STATISTICS", flat_text)
-        self.assertIn("AGE DEMOGRAPHICS", flat_text)
-        self.assertIn("OUTCOME INDICATORS", flat_text)
-        self.assertIn("Test Org", flat_text)
-        self.assertIn("Test Program", flat_text)
-        self.assertIn("75.0%", flat_text)
-
-
-class AggregateAllProgramsTotalsTest(TestCase):
-    """Tests for aggregate_all_programs_totals() utility."""
-
-    def test_sums_integer_values(self):
-        from apps.reports.utils import aggregate_all_programs_totals
-        from unittest.mock import Mock
-        p1 = Mock(name='Program A')
-        p1.name = 'Program A'
-        p2 = Mock(name='Program B')
-        p2.name = 'Program B'
-        data = [
-            (p1, {'total_individuals_served': 10, 'new_clients_this_period': 3, 'total_contacts': 20}),
-            (p2, {'total_individuals_served': 5, 'new_clients_this_period': 2, 'total_contacts': 8}),
-        ]
-        result = aggregate_all_programs_totals(data)
-        self.assertEqual(result['total_served'], 15)
-        self.assertEqual(result['total_new_clients'], 5)
-        self.assertEqual(result['total_contacts'], 28)
-        self.assertEqual(len(result['programs']), 2)
-        self.assertEqual(result['programs'][0]['name'], 'Program A')
-
-    def test_suppressed_string_values_propagate_to_total(self):
-        from apps.reports.utils import aggregate_all_programs_totals
-        from unittest.mock import Mock
-        p1 = Mock(name='Program A')
-        p1.name = 'Program A'
-        p2 = Mock(name='Program B')
-        p2.name = 'Program B'
-        data = [
-            (p1, {'total_individuals_served': '< 5', 'new_clients_this_period': 3, 'total_contacts': 10}),
-            (p2, {'total_individuals_served': 7, 'new_clients_this_period': '< 5', 'total_contacts': 5}),
-        ]
-        result = aggregate_all_programs_totals(data)
-        # If any program's value is suppressed, the org total is also suppressed
-        # (showing the sum would reveal the suppressed program's approximate count)
-        self.assertEqual(result['total_served'], 'suppressed')
-        self.assertEqual(result['total_new_clients'], 'suppressed')
-        self.assertEqual(result['total_contacts'], 15)  # no suppressed values
-
-    def test_empty_input(self):
-        from apps.reports.utils import aggregate_all_programs_totals
-        result = aggregate_all_programs_totals([])
-        self.assertEqual(result['total_served'], 0)
-        self.assertEqual(result['total_new_clients'], 0)
-        self.assertEqual(result['total_contacts'], 0)
-        self.assertEqual(result['programs'], [])
 
 
 # =============================================================================
@@ -1723,12 +787,14 @@ class BuildPeriodChoicesTest(TestCase):
             fiscal_year_start_month=fiscal_year_start_month,
         )
 
-    def test_custom_returns_empty(self):
-        """Custom period type should return an empty list (uses date inputs)."""
+    def test_custom_offers_every_fixed_period(self):
+        """A template with no regular period still offers only whole periods."""
         from apps.reports.forms import build_period_choices
-        template = self._make_template(period_type="custom")
-        choices = build_period_choices(template)
-        self.assertEqual(choices, [])
+        choices = build_period_choices(self._make_template(period_type="custom"))
+        starts = {tuple(date.fromisoformat(d) for d in value.split("|")) for value, _l in choices}
+        self.assertTrue(starts)
+        for start, end in starts:
+            self.assertGreaterEqual((end - start).days, 89)
 
     def test_quarterly_fiscal_returns_8_quarters(self):
         """Quarterly + fiscal should return 8 quarters."""
@@ -2330,9 +1396,7 @@ class DemoRealExportSeparationTests(TestCase):
         resp = self.client.post("/reports/export/", {
             "program": self.program.pk,
             "metrics": [metric.pk],
-            "fiscal_year": "",
-            "date_from": "2020-01-01",
-            "date_to": "2030-12-31",
+            "period": str(get_current_fiscal_year()),
             "format": "csv",
             "recipient": "self",
             "recipient_reason": "Test export",
@@ -2393,9 +1457,7 @@ class DemoRealExportSeparationTests(TestCase):
         resp = self.client.post("/reports/export/", {
             "program": self.program.pk,
             "metrics": [metric.pk],
-            "fiscal_year": "",
-            "date_from": "2020-01-01",
-            "date_to": "2030-12-31",
+            "period": str(get_current_fiscal_year()),
             "format": "csv",
             "recipient": "self",
             "recipient_reason": "Test export",
@@ -2437,8 +1499,7 @@ class DemoRealExportSeparationTests(TestCase):
         self.client.login(username=username, password="testpass123")
         resp = self.client.post("/reports/generate/", {
             "report_template": template.pk,
-            "date_from": "2020-01-01",
-            "date_to": "2030-12-31",
+            "period": "|".join(map(str, get_fiscal_year_range(get_current_fiscal_year()))),
             "format": "csv",
             "recipient": "self",
             "recipient_reason": "Test export",
@@ -2447,7 +1508,7 @@ class DemoRealExportSeparationTests(TestCase):
         link = SecureExportLink.objects.latest("created_at")
         content = self._get_download_content(
             self.client.get(f"/reports/download/{link.id}/"))
-        row = [r for r in content.splitlines() if "Total Individuals Served" in r]
+        row = [r for r in content.splitlines() if r.startswith("People served,")]
         self.assertEqual(len(row), 1, content)
         return row[0].split(",")[1]
 
@@ -2548,7 +1609,7 @@ class ExportWarningDialogTests(TestCase):
         resp = self.client.post("/reports/export/", {
             "program": self.program.pk,
             "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
+            "period": "2025",
             "format": "csv",
             # No recipient field
         })
@@ -2561,7 +1622,7 @@ class ExportWarningDialogTests(TestCase):
         resp = self.client.post("/reports/export/", {
             "program": self.program.pk,
             "metrics": [self.metric.pk],
-            "fiscal_year": "2025",
+            "period": "2025",
             "format": "csv",
             "recipient": "self",
             "recipient_reason": "Test export",

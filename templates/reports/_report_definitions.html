@@ -1,0 +1,8 @@
+{% load i18n %}{# What the figures mean. Needs: definitions, hiding_note #}
+<section class="definitions">
+    <h2>{% trans "What these figures mean" %}</h2>
+    <ul>
+        {% for line in definitions %}<li>{{ line }}</li>{% endfor %}
+        <li>{{ hiding_note }}</li>
+    </ul>
+</section>

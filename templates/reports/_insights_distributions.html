@@ -2,12 +2,16 @@
 {# Where Participants Are — Layer 1: Scale metric distributions #}
 
 <h3>{% trans "Where Participants Are" %}</h3>
-<p class="chart-description muted">{% trans "Distribution of participants across outcome bands, based on their most recent scores. One data point per person (median across goals)." %}</p>
+<p class="chart-description muted">{% trans "Distribution of participants across outcome bands, based on their most recent score. Each person is counted once. If several goals use the measure, the middle score is used." %}</p>
 
 {% for metric_id, dist in metric_distributions.items %}
 <div class="insights-metric-section">
     <h4>{{ dist.name }} <small class="muted">(n={{ dist.total }}{% if dist.last_recorded %}, {% trans "most recent" %}: {{ dist.last_recorded|date:"M j" }}{% endif %})</small></h4>
 
+    {% if not dist.higher_is_better %}<p class="muted"><small>{% trans "Lower scores are better on this measure." %}</small></p>{% endif %}
+    {% if dist.bands_hidden %}
+    <p class="muted"><small>{% trans "Some figures are hidden because they describe fewer than five people." %}</small></p>
+    {% else %}
     {# Stacked horizontal bar #}
     <div class="insights-distribution-bar" role="img"
          aria-label="{% blocktrans with name=dist.name %}Distribution bar for {{ name }}{% endblocktrans %}">
@@ -28,11 +32,13 @@
         {% endif %}
     </div>
 
+    {% endif %}
+
     {# Band legend with labels #}
     <div class="insights-bar-legend">
         <span class="insights-legend-item">
             <span class="insights-legend-swatch band-low"></span>
-            {% if dist.higher_is_better %}{% trans "More support needed" %}{% else %}{% trans "Goals within reach" %}{% endif %}:
+            {% trans "More support needed" %}:
             {{ dist.band_low_count }}
         </span>
         <span class="insights-legend-item">
@@ -41,7 +47,7 @@
         </span>
         <span class="insights-legend-item">
             <span class="insights-legend-swatch band-high"></span>
-            {% if dist.higher_is_better %}{% trans "Goals within reach" %}{% else %}{% trans "More support needed" %}{% endif %}:
+            {% trans "Goals within reach" %}:
             {{ dist.band_high_count }}
         </span>
     </div>
@@ -74,19 +80,19 @@
             </thead>
             <tbody>
                 <tr>
-                    <td>{% if dist.higher_is_better %}{% trans "More support needed" %}{% else %}{% trans "Goals within reach" %}{% endif %}</td>
+                    <td>{% trans "More support needed" %}</td>
                     <td>{{ dist.band_low_count }}</td>
-                    <td>{{ dist.band_low_pct }}%</td>
+                    <td>{% if dist.band_low_pct is None %}{% trans "suppressed" %}{% else %}{{ dist.band_low_pct }}%{% endif %}</td>
                 </tr>
                 <tr>
                     <td>{% trans "On track" %}</td>
                     <td>{{ dist.band_mid_count }}</td>
-                    <td>{{ dist.band_mid_pct }}%</td>
+                    <td>{% if dist.band_mid_pct is None %}{% trans "suppressed" %}{% else %}{{ dist.band_mid_pct }}%{% endif %}</td>
                 </tr>
                 <tr>
-                    <td>{% if dist.higher_is_better %}{% trans "Goals within reach" %}{% else %}{% trans "More support needed" %}{% endif %}</td>
+                    <td>{% trans "Goals within reach" %}</td>
                     <td>{{ dist.band_high_count }}</td>
-                    <td>{{ dist.band_high_pct }}%</td>
+                    <td>{% if dist.band_high_pct is None %}{% trans "suppressed" %}{% else %}{{ dist.band_high_pct }}%{% endif %}</td>
                 </tr>
             </tbody>
         </table>
@@ -98,6 +104,5 @@
 {% if total_new_participants > 0 %}
 <p class="insights-new-participant-note muted">
     {% blocktrans with count=total_new_participants count counter=total_new_participants %}{{ count }} participant has only one assessment — not included in distributions because a second assessment is needed to show their trajectory.{% plural %}{{ count }} participants have only one assessment — not included in distributions because a second assessment is needed to show their trajectory.{% endblocktrans %}
-    {% trans "Movement tracking — who is progressing between bands over time — will be available in a future update." %}
 </p>
 {% endif %}

@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 import konote.encryption as enc_module
+from apps.reports.utils import get_current_fiscal_year
 from apps.admin_settings.models import FeatureToggle
 from apps.auth_app.models import User
 from apps.clients.helpers import get_client_tab_counts
@@ -319,12 +320,12 @@ class ProgramBoundaryTest(TestCase):
         self.client.force_login(self.manager)
         form = {
             "program": self.own.pk, "metrics": [self.metric.pk], "format": "csv",
-            "date_from": "2020-01-01", "date_to": "2035-12-31",
+            "period": str(get_current_fiscal_year()),
             "recipient": "Self — for my own records", "recipient_reason": "Test",
         }
-        for extra in ({}, {"preview": "1"}):
-            response = self.client.post(reverse("reports:export_form"), {**form, **extra})
-            self.assertTrue(response.context.get("no_data"), extra)
+        response = self.client.post(reverse("reports:export_form"), {**form, "preview": "1"})
+        self.assertEqual(response.context["outcomes"], [])
+        self.assertEqual(response.context["rows"], [])
 
     def test_agency_switch_off_does_not_hide_a_workers_only_program(self):
         FeatureToggle.objects.update_or_create(

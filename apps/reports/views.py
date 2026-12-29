@@ -1,13 +1,10 @@
 """Report views — aggregate metric CSV export, report template report, client analysis charts, and secure links."""
-import csv
 import datetime as dt
-import io
 import json
 import logging
 import os
 import uuid
-from collections import defaultdict
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -25,22 +22,15 @@ from apps.audit.models import AuditLog
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_RANK, ROLE_STAFF
 from apps.auth_app.decorators import admin_required, requires_permission
 from apps.auth_app.models import User
-from apps.clients.models import ClientFile, ClientProgramEnrolment
-from apps.clients.views import get_client_queryset
-from apps.notes.models import MetricValue, ProgressNote
+from apps.notes.models import MetricValue
 from apps.plans.models import PlanTarget, PlanTargetMetric
 from apps.programs.access import in_programs
 from apps.programs.models import UserProgramRole
-from .achievements import get_achievement_summary, format_achievement_summary
-from .csv_utils import sanitise_csv_row, sanitise_filename
-from .demographics import (
-    aggregate_by_demographic, get_age_range, group_clients_by_age,
-    group_clients_by_custom_field, parse_grouping_choice,
-)
-from .models import DemographicBreakdown, ReportTemplate, SecureExportLink
-from .suppression import suppress_small_cell
+from .build_report import collect, to_csv
+from .csv_utils import sanitise_filename
+from .models import ReportTemplate, SecureExportLink
 from .forms import MetricExportForm, TemplateExportForm, build_period_choices
-from .aggregations import aggregate_metrics, _stats_from_list
+from .pdf_utils import html_to_pdf, is_pdf_available, render_html_string
 from .utils import (
     can_create_export,
     can_download_pii_export,
@@ -182,138 +172,22 @@ def _save_export_and_create_link(request, content, filename, export_type,
     return link
 
 
-def _build_demographic_map(metric_values, grouping_type, grouping_field, as_of_date):
+def _program_scope(form, user):
+    """Return (programs, totals_only, refusal) for a valid Build a Report form.
+
+    One row per score is only for a manager's own program. Everyone else, and
+    every report on several programs, gets totals only.
     """
-    Build a mapping of client IDs to their demographic group labels.
-
-    Args:
-        metric_values: QuerySet of MetricValue objects.
-        grouping_type: "age_range" or "custom_field".
-        grouping_field: CustomFieldDefinition for custom_field grouping.
-        as_of_date: Date to use for age calculations.
-
-    Returns:
-        Dict mapping client_id to demographic group label.
-    """
-    from apps.clients.models import ClientDetailValue, ClientFile
-
-    client_demographic_map = {}
-
-    # Collect all unique client IDs
-    client_ids = set()
-    for mv in metric_values:
-        client_ids.add(mv.progress_note_target.progress_note.client_file_id)
-
-    if grouping_type == "age_range":
-        # Load clients to access encrypted birth_date
-        clients = ClientFile.objects.filter(pk__in=client_ids)
-        for client in clients:
-            client_demographic_map[client.pk] = get_age_range(client.birth_date, as_of_date)
-
-    elif grouping_type == "custom_field" and grouping_field:
-        # Build option labels lookup for dropdown fields
-        option_labels = {}
-        if grouping_field.input_type == "select" and grouping_field.options_json:
-            for option in grouping_field.options_json:
-                if isinstance(option, dict):
-                    option_labels[option.get("value", "")] = option.get("label", option.get("value", ""))
-                else:
-                    option_labels[option] = option
-
-        # Get custom field values for all clients
-        values = ClientDetailValue.objects.filter(
-            client_file_id__in=client_ids,
-            field_def=grouping_field,
-        )
-
-        for cv in values:
-            raw_value = cv.get_value()
-            if not raw_value:
-                client_demographic_map[cv.client_file_id] = _("Unknown")
-            else:
-                display_value = option_labels.get(raw_value, raw_value)
-                client_demographic_map[cv.client_file_id] = display_value
-
-        # Mark clients without a value as Unknown
-        for client_id in client_ids:
-            if client_id not in client_demographic_map:
-                client_demographic_map[client_id] = _("Unknown")
-
-    return client_demographic_map
-
-
-def _get_grouping_label(group_by_value, grouping_field):
-    """
-    Get a human-readable label for the grouping type.
-
-    Args:
-        group_by_value: The raw form value (e.g., "age_range", "custom_123").
-        grouping_field: The CustomFieldDefinition if applicable.
-
-    Returns:
-        String label for the grouping (e.g., "Age Range", "Gender").
-    """
-    if not group_by_value:
-        return None
-
-    if group_by_value == "age_range":
-        return _("Age Range")
-
-    if grouping_field:
-        return grouping_field.name
-
-    return _("Demographic Group")
-
-
-def _write_achievement_csv(writer, achievement_summary, program, *,
-                           is_confidential=None):
-    """Write the achievement rate summary section to a CSV writer.
-
-    Used by both aggregate and individual export paths. The achievement
-    data is already aggregate (counts and percentages) so it's safe for
-    all roles.
-
-    Args:
-        is_confidential: Optional bool override for All Programs mode
-            where program is None but confidential suppression is needed.
-    """
-    writer.writerow([])  # blank separator
-    writer.writerow(sanitise_csv_row([_("# ===== ACHIEVEMENT RATE SUMMARY =====")]))
-    ach_total = suppress_small_cell(achievement_summary["total_clients"], program, is_confidential=is_confidential)
-    ach_met = suppress_small_cell(achievement_summary["clients_met_any_target"], program, is_confidential=is_confidential)
-    if isinstance(ach_total, str) or isinstance(ach_met, str):
-        writer.writerow(sanitise_csv_row([
-            _("# Overall: %(met)s of %(total)s clients met at least one target")
-            % {"met": ach_met, "total": ach_total}
-        ]))
-    elif achievement_summary["total_clients"] > 0:
-        writer.writerow(sanitise_csv_row([
-            _("# Overall: %(met)s of %(total)s clients (%(rate)s%%) met at least one target")
-            % {"met": ach_met, "total": ach_total, "rate": achievement_summary['overall_rate']}
-        ]))
-    else:
-        writer.writerow(sanitise_csv_row([_("# No client data available for achievement calculation")]))
-
-    for metric in achievement_summary.get("by_metric", []):
-        m_total = suppress_small_cell(metric["total_clients"], program, is_confidential=is_confidential)
-        m_met = suppress_small_cell(metric.get("clients_met_target", 0), program, is_confidential=is_confidential)
-        if metric["has_target"]:
-            if isinstance(m_total, str) or isinstance(m_met, str):
-                writer.writerow(sanitise_csv_row([
-                    _("# %(name)s: %(met)s of %(total)s clients met target of %(target)s")
-                    % {"name": metric['metric_name'], "met": m_met, "total": m_total, "target": metric['target_value']}
-                ]))
-            else:
-                writer.writerow(sanitise_csv_row([
-                    _("# %(name)s: %(met)s of %(total)s clients (%(rate)s%%) met target of %(target)s")
-                    % {"name": metric['metric_name'], "met": m_met, "total": m_total,
-                       "rate": metric['achievement_rate'], "target": metric['target_value']}
-                ]))
-        else:
-            writer.writerow(sanitise_csv_row([
-                _("# %(name)s: %(total)s clients (no target defined)")
-                % {"name": metric['metric_name'], "total": m_total}
-            ]))
+    program = form.cleaned_data["program"]
+    if program is None:
+        if not can_create_export(user, "metrics"):
+            return [], True, HttpResponseForbidden(
+                _("You do not have permission to export data."))
+        return list(get_manageable_programs(user)), True, None
+    if not can_create_export(user, "metrics", program=program):
+        return [], True, HttpResponseForbidden(
+            _("You do not have permission to export data for this program."))
+    return [program], is_aggregate_only_user(user, program=program), None
 
 
 @login_required
@@ -376,507 +250,42 @@ def export_form(request):
             "show_template_hint": hint,
         })
 
-    program = form.cleaned_data["program"]
-    all_programs_mode = form.is_all_programs  # True when user selected "All Programs"
+    programs, totals_only, refusal = _program_scope(form, request.user)
+    if refusal:
+        return refusal
 
-    if all_programs_mode:
-        # "All Programs" — verify user has general export permission
-        if not can_create_export(request.user, "metrics"):
-            return HttpResponseForbidden("You do not have permission to export data.")
-        # Force aggregate-only for cross-program exports (privacy safeguard)
-        is_aggregate = True
-        is_pm_export = False
-    else:
-        if not can_create_export(request.user, "metrics", program=program):
-            return HttpResponseForbidden("You do not have permission to export data for this program.")
-        # Individual rows only for programs this person manages.
-        if is_aggregate_only_user(request.user, program=program):
-            is_aggregate = True
-            is_pm_export = False
-
-    # Display label for the program in exports
-    program_display_name = (
-        _("All Programs \u2014 Organisation Summary") if all_programs_mode
-        else program.name
-    )
-
-    selected_metrics = form.cleaned_data["metrics"]
-    date_from = form.cleaned_data["date_from"]
-    date_to = form.cleaned_data["date_to"]
-    group_by_value = form.cleaned_data.get("group_by", "")
-    include_achievement = form.cleaned_data.get("include_achievement_rate", False)
-    report_template = form.cleaned_data.get("report_template")
-
-    # Parse the grouping choice (legacy single-field mode)
-    grouping_type, grouping_field = parse_grouping_choice(group_by_value)
-
-    # If a report template is selected, it overrides the legacy group_by
-    # (the form already tells users the legacy field is ignored).
-    if report_template:
-        grouping_type = "none"
-        grouping_field = None
-
-    # Find clients matching user's demo status enrolled in accessible programs
-    # Security: Demo users can only export demo clients; real users only real clients
-    accessible_client_ids = get_client_queryset(request.user).values_list("pk", flat=True)
-    if all_programs_mode:
-        # All programs the user has access to
-        accessible_programs = get_manageable_programs(request.user)
-        _has_confidential_program = accessible_programs.filter(is_confidential=True).exists()
-        report_program_ids = list(accessible_programs.values_list("pk", flat=True))
-        client_ids = ClientProgramEnrolment.objects.filter(
-            program__in=accessible_programs, status="active",
-            client_file_id__in=accessible_client_ids,
-        ).values_list("client_file_id", flat=True).distinct()
-    else:
-        _has_confidential_program = program.is_confidential
-        report_program_ids = [program.pk]
-        client_ids = ClientProgramEnrolment.objects.filter(
-            program=program, status="active",
-            client_file_id__in=accessible_client_ids,
-        ).values_list("client_file_id", flat=True)
-
-    # Build date-aware boundaries
-    date_from_dt = timezone.make_aware(datetime.combine(date_from, time.min))
-    date_to_dt = timezone.make_aware(datetime.combine(date_to, time.max))
-
-    # Filter progress notes by effective date (backdate when present, else created_at)
-    # and keep only notes the reported programs wrote themselves
-    notes = ProgressNote.objects.filter(
-        in_programs(report_program_ids),
-        client_file_id__in=client_ids,
-        status="default",
-    ).filter(
-        Q(backdate__range=(date_from_dt, date_to_dt))
-        | Q(backdate__isnull=True, created_at__range=(date_from_dt, date_to_dt))
-    )
-
-    # Get the actual metric values
-    metric_values = (
-        MetricValue.objects.filter(
-            metric_def__in=selected_metrics,
-            progress_note_target__progress_note__in=notes,
-        )
-        .select_related(
-            "metric_def",
-            "progress_note_target__plan_target",
-            "progress_note_target__progress_note__client_file",
-            "progress_note_target__progress_note__author",
-        )
-    )
-
-    if not metric_values.exists():
-        return render(
-            request,
-            "reports/export_form.html",
-            {
-                "form": form,
-                "no_data": True,
-                "is_aggregate_only": is_aggregate,
-                "is_pm_export": is_pm_export,
-                "delay_minutes": delay_minutes,
-            },
-        )
-
-    # Get grouping label for display
-    grouping_label = _get_grouping_label(group_by_value, grouping_field)
-
-    # Calculate achievement rates if requested (aggregate — safe for all roles)
-    achievement_summary = None
-    if include_achievement:
-        if all_programs_mode:
-            # Aggregate achievement across all accessible programs
-            from .achievements import merge_achievement_summaries
-            summaries = []
-            for ap in accessible_programs:
-                s = get_achievement_summary(
-                    ap, date_from=date_from, date_to=date_to,
-                    metric_defs=list(selected_metrics), use_latest=True,
-                )
-                if s:
-                    summaries.append(s)
-            achievement_summary = merge_achievement_summaries(summaries) if summaries else None
-        else:
-            achievement_summary = get_achievement_summary(
-                program,
-                date_from=date_from,
-                date_to=date_to,
-                metric_defs=list(selected_metrics),
-                use_latest=True,
-            )
+    report = collect(form, programs, request.user, totals_only)
+    if not report["exact_people"]:
+        return render(request, "reports/export_form.html", {
+            "form": form,
+            "no_data": True,
+            "is_aggregate_only": is_aggregate,
+            "is_pm_export": is_pm_export,
+            "delay_minutes": delay_minutes,
+        })
 
     export_format = form.cleaned_data["format"]
     recipient = form.get_recipient_display()
+    date_from, date_to = report["date_from"], report["date_to"]
+    safe_name = sanitise_filename(str(report["program_name"]).replace(" ", "_"))
+    filename = f"outcome_report_{safe_name}_{date_from}_{date_to}"
+    if export_format == "csv":
+        content, filename = to_csv(report), f"{filename}.csv"
+    else:
+        content = render_html_string("reports/html_outcome_report.html", report)
+        if export_format == "pdf" and is_pdf_available():
+            content, filename = html_to_pdf(content), f"{filename}.pdf"
+        else:
+            filename = f"{filename}.html"
 
-    filters_dict = {
-        "program": str(program_display_name),
-        "metrics": [m.name for m in selected_metrics],
+    details = {
+        "program": str(report["program_name"]),
+        "metrics": [m.name for m in form.cleaned_data["metrics"]],
         "date_from": str(date_from),
         "date_to": str(date_to),
     }
-    if grouping_type != "none":
-        filters_dict["grouped_by"] = grouping_label
-
-    # ── Aggregate-only path (executives) ─────────────────────────────
-    # Executives see summary statistics only — no client record IDs,
-    # no author names, no individual data points.
-    # Permission reference: metric.view_individual = DENY,
-    #                       metric.view_aggregate = ALLOW
-    if is_aggregate:
-        # Build per-metric aggregate stats using existing infrastructure
-        agg_by_metric = aggregate_metrics(metric_values, group_by="metric")
-
-        # Count unique clients per metric for the summary
-        unique_clients = set()
-        metric_client_sets = {}  # metric_def_id → set of client_ids
-        for mv in metric_values:
-            client_id = mv.progress_note_target.progress_note.client_file_id
-            unique_clients.add(client_id)
-            mid = mv.metric_def_id
-            if mid not in metric_client_sets:
-                metric_client_sets[mid] = set()
-            metric_client_sets[mid].add(client_id)
-
-        # Total data points for audit (sum of valid values across all metrics)
-        total_data_points_count = sum(s.get("valid_count", 0) for s in agg_by_metric.values())
-
-        # Build aggregate rows — one per metric, NO client identifiers
-        aggregate_rows = []
-        seen_metrics = set()
-        for mv in metric_values:
-            mid = mv.metric_def_id
-            if mid in seen_metrics:
-                continue
-            seen_metrics.add(mid)
-            stats = agg_by_metric.get(str(mid), {})
-            avg_val = round(stats["avg"], 1) if stats.get("avg") is not None else "N/A"
-            aggregate_rows.append({
-                "metric_name": mv.metric_def.name,
-                "clients_measured": suppress_small_cell(len(metric_client_sets.get(mid, set())), program, is_confidential=_has_confidential_program),
-                "data_points": suppress_small_cell(stats.get("valid_count", 0), program, is_confidential=_has_confidential_program),
-                "avg": avg_val,
-                "min": stats.get("min", "N/A"),
-                "max": stats.get("max", "N/A"),
-            })
-
-        # Build demographic breakdown if grouping is enabled
-        demographic_aggregate_rows = []
-        if grouping_type != "none":
-            for mv_metric_def in selected_metrics:
-                # Filter metric values for this specific metric
-                metric_specific_mvs = metric_values.filter(metric_def=mv_metric_def)
-                if not metric_specific_mvs.exists():
-                    continue
-                demo_agg = aggregate_by_demographic(
-                    metric_specific_mvs, grouping_type, grouping_field, date_to,
-                )
-                for group_label, stats in demo_agg.items():
-                    client_count = len(stats.get("client_ids", set()))
-                    avg_val = round(stats["avg"], 1) if stats.get("avg") is not None else "N/A"
-                    demographic_aggregate_rows.append({
-                        "demographic_group": group_label,
-                        "metric_name": mv_metric_def.name,
-                        "clients_measured": suppress_small_cell(client_count, program, is_confidential=_has_confidential_program),
-                        "avg": avg_val,
-                        "min": stats.get("min", "N/A"),
-                        "max": stats.get("max", "N/A"),
-                    })
-
-        # ── Report template multi-breakdown (overrides legacy group_by) ──
-        report_template_breakdown_sections = []
-        if report_template:
-            breakdowns = DemographicBreakdown.objects.filter(
-                report_template=report_template,
-            ).select_related("custom_field").order_by("sort_order")
-
-            for bd in breakdowns:
-                section_rows = []
-                for mv_metric_def in selected_metrics:
-                    metric_specific_mvs = metric_values.filter(metric_def=mv_metric_def)
-                    if not metric_specific_mvs.exists():
-                        continue
-
-                    if bd.source_type == "age":
-                        custom_bins = bd.bins_json or None
-                        demo_agg = aggregate_by_demographic(
-                            metric_specific_mvs, "age_range", None, date_to,
-                        )
-                        # Re-aggregate with custom bins if provided
-                        if custom_bins:
-                            all_ids = set()
-                            client_mv_map = defaultdict(list)
-                            for mv in metric_specific_mvs:
-                                cid = mv.progress_note_target.progress_note.client_file_id
-                                all_ids.add(cid)
-                                client_mv_map[cid].append(mv)
-                            client_groups = group_clients_by_age(
-                                list(all_ids), date_to, custom_bins=custom_bins,
-                            )
-                            demo_agg = {}
-                            for gl, cids in client_groups.items():
-                                gvals = []
-                                for cid in cids:
-                                    gvals.extend(client_mv_map.get(cid, []))
-                                if gvals:
-                                    s = _stats_from_list(gvals)
-                                else:
-                                    s = {"count": 0, "valid_count": 0, "avg": None, "min": None, "max": None, "sum": None}
-                                s["client_ids"] = set(cids)
-                                demo_agg[gl] = s
-                    elif bd.source_type == "custom_field" and bd.custom_field:
-                        demo_agg = aggregate_by_demographic(
-                            metric_specific_mvs, "custom_field", bd.custom_field, date_to,
-                        )
-                        # Apply merge categories if provided
-                        if bd.merge_categories_json:
-                            all_ids = set()
-                            client_mv_map = defaultdict(list)
-                            for mv in metric_specific_mvs:
-                                cid = mv.progress_note_target.progress_note.client_file_id
-                                all_ids.add(cid)
-                                client_mv_map[cid].append(mv)
-                            client_groups = group_clients_by_custom_field(
-                                list(all_ids), bd.custom_field,
-                                merge_categories=bd.merge_categories_json,
-                            )
-                            demo_agg = {}
-                            for gl, cids in client_groups.items():
-                                gvals = []
-                                for cid in cids:
-                                    gvals.extend(client_mv_map.get(cid, []))
-                                if gvals:
-                                    s = _stats_from_list(gvals)
-                                else:
-                                    s = {"count": 0, "valid_count": 0, "avg": None, "min": None, "max": None, "sum": None}
-                                s["client_ids"] = set(cids)
-                                demo_agg[gl] = s
-                    else:
-                        continue
-
-                    for group_label, stats in demo_agg.items():
-                        client_count = len(stats.get("client_ids", set()))
-                        avg_val = round(stats["avg"], 1) if stats.get("avg") is not None else "N/A"
-                        section_rows.append({
-                            "demographic_group": group_label,
-                            "metric_name": mv_metric_def.name,
-                            "clients_measured": suppress_small_cell(client_count, program, is_confidential=_has_confidential_program),
-                            "avg": avg_val,
-                            "min": stats.get("min", "N/A"),
-                            "max": stats.get("max", "N/A"),
-                        })
-
-                if section_rows:
-                    report_template_breakdown_sections.append({
-                        "label": bd.label,
-                        "rows": section_rows,
-                    })
-
-        total_clients_display = suppress_small_cell(len(unique_clients), program, is_confidential=_has_confidential_program)
-
-        safe_display = sanitise_filename(str(program_display_name).replace(" ", "_"))
-
-        if export_format in ("pdf", "html"):
-            from .pdf_views import generate_outcome_report_pdf
-            pdf_response = generate_outcome_report_pdf(
-                request, program, selected_metrics,
-                date_from, date_to, [], unique_clients,
-                grouping_type=grouping_type,
-                grouping_label=grouping_label,
-                achievement_summary=achievement_summary,
-                total_clients_display=total_clients_display,
-                total_data_points_display=suppress_small_cell(
-                    sum(s.get("valid_count", 0) for s in agg_by_metric.values()), program,
-                    is_confidential=_has_confidential_program,
-                ),
-                is_aggregate=True,
-                aggregate_rows=aggregate_rows,
-                demographic_aggregate_rows=demographic_aggregate_rows or None,
-                program_display_name=str(program_display_name),
-                output_format=export_format,
-            )
-            ext = "pdf" if export_format == "pdf" else "html"
-            filename = f"outcome_report_{safe_display}_{date_from}_{date_to}.{ext}"
-            content = pdf_response.content
-        else:
-            # Aggregate CSV — summary statistics only
-            csv_buffer = io.StringIO()
-            writer = csv.writer(csv_buffer)
-            writer.writerow(sanitise_csv_row([f"# Program: {program_display_name}"]))
-            writer.writerow(sanitise_csv_row([f"# Date Range: {date_from} to {date_to}"]))
-            writer.writerow(sanitise_csv_row([f"# Total Participants: {total_clients_display}"]))
-            writer.writerow(sanitise_csv_row([_("# Export Mode: Aggregate Summary")]))
-            if all_programs_mode:
-                writer.writerow(sanitise_csv_row([
-                    _("# Note: Participants enrolled in multiple programs are counted once per program.")
-                ]))
-            if grouping_type != "none":
-                writer.writerow(sanitise_csv_row([_("# Grouped By: %(label)s") % {"label": grouping_label}]))
-
-            # Achievement rate summary (same as individual path — already aggregate)
-            if achievement_summary:
-                _write_achievement_csv(writer, achievement_summary, program, is_confidential=_has_confidential_program)
-
-            writer.writerow([])  # blank separator
-
-            # Aggregate data table — NO client record IDs, NO author names
-            writer.writerow(sanitise_csv_row([
-                _("Metric Name"), _("Participants Measured"), _("Data Points"), _("Average"), _("Min"), _("Max"),
-            ]))
-            for agg_row in aggregate_rows:
-                writer.writerow(sanitise_csv_row([
-                    agg_row["metric_name"],
-                    agg_row["clients_measured"],
-                    agg_row["data_points"],
-                    agg_row["avg"],
-                    agg_row["min"],
-                    agg_row["max"],
-                ]))
-
-            # Demographic breakdown table
-            if demographic_aggregate_rows:
-                writer.writerow([])
-                writer.writerow(sanitise_csv_row([_("# ===== BREAKDOWN BY %(label)s =====") % {"label": grouping_label.upper()}]))
-                writer.writerow(sanitise_csv_row([
-                    grouping_label, _("Metric Name"), _("Participants Measured"), _("Average"), _("Min"), _("Max"),
-                ]))
-                for demo_row in demographic_aggregate_rows:
-                    writer.writerow(sanitise_csv_row([
-                        demo_row["demographic_group"],
-                        demo_row["metric_name"],
-                        demo_row["clients_measured"],
-                        demo_row["avg"],
-                        demo_row["min"],
-                        demo_row["max"],
-                    ]))
-
-            # Report template multi-breakdown sections
-            if report_template_breakdown_sections:
-                for section in report_template_breakdown_sections:
-                    writer.writerow([])
-                    writer.writerow(sanitise_csv_row([_("# ===== %(label)s =====") % {"label": section['label'].upper()}]))
-                    writer.writerow(sanitise_csv_row([
-                        section["label"], _("Metric Name"), _("Participants Measured"), _("Average"), _("Min"), _("Max"),
-                    ]))
-                    for demo_row in section["rows"]:
-                        writer.writerow(sanitise_csv_row([
-                            demo_row["demographic_group"],
-                            demo_row["metric_name"],
-                            demo_row["clients_measured"],
-                            demo_row["avg"],
-                            demo_row["min"],
-                            demo_row["max"],
-                        ]))
-
-            filename = f"metric_export_{safe_display}_{date_from}_{date_to}.csv"
-            content = csv_buffer.getvalue()
-
-        rows = []  # No individual rows for aggregate exports
-
-    # ── Individual path (admin, PM) ──────────────────────────────────
-    else:
-        # Build demographic lookup for each client if grouping is enabled
-        client_demographic_map = {}
-        if grouping_type != "none":
-            client_demographic_map = _build_demographic_map(
-                metric_values, grouping_type, grouping_field, date_to
-            )
-
-        # Count unique clients in the result set
-        unique_clients = set()
-        rows = []
-        for mv in metric_values:
-            note = mv.progress_note_target.progress_note
-            client = note.client_file
-            unique_clients.add(client.pk)
-
-            # Get goal name from the plan target (encrypted, decrypted via property)
-            plan_target = mv.progress_note_target.plan_target
-            goal_name = plan_target.name if plan_target else ""
-
-            row = {
-                "record_id": client.record_id,
-                "goal_name": goal_name,
-                "metric_name": mv.metric_def.name,
-                "value": mv.value,
-                "date": note.effective_date.strftime("%Y-%m-%d"),
-                "author": note.author.display_name,
-            }
-
-            # Add demographic group if grouping is enabled
-            if grouping_type != "none":
-                row["demographic_group"] = client_demographic_map.get(client.pk, _("Unknown"))
-
-            rows.append(row)
-
-        # Apply small-cell suppression for confidential programs
-        total_clients_display = suppress_small_cell(len(unique_clients), program, is_confidential=_has_confidential_program)
-        total_data_points_display = suppress_small_cell(len(rows), program, is_confidential=_has_confidential_program)
-
-        safe_display_indiv = sanitise_filename(str(program_display_name).replace(" ", "_"))
-
-        if export_format in ("pdf", "html"):
-            from .pdf_views import generate_outcome_report_pdf
-            pdf_response = generate_outcome_report_pdf(
-                request, program, selected_metrics,
-                date_from, date_to, rows, unique_clients,
-                grouping_type=grouping_type,
-                grouping_label=grouping_label,
-                achievement_summary=achievement_summary,
-                total_clients_display=total_clients_display,
-                total_data_points_display=total_data_points_display,
-                program_display_name=str(program_display_name),
-                output_format=export_format,
-            )
-            ext = "pdf" if export_format == "pdf" else "html"
-            filename = f"outcome_report_{safe_display_indiv}_{date_from}_{date_to}.{ext}"
-            content = pdf_response.content
-        else:
-            # Build CSV in memory buffer (not directly into HttpResponse)
-            csv_buffer = io.StringIO()
-            writer = csv.writer(csv_buffer)
-            # Summary header rows (prefixed with # so spreadsheet apps treat them as comments)
-            writer.writerow(sanitise_csv_row([f"# Program: {program_display_name}"]))
-            writer.writerow(sanitise_csv_row([f"# Date Range: {date_from} to {date_to}"]))
-            writer.writerow(sanitise_csv_row([f"# Total Clients: {total_clients_display}"]))
-            writer.writerow(sanitise_csv_row([f"# Total Data Points: {total_data_points_display}"]))
-            if grouping_type != "none":
-                writer.writerow(sanitise_csv_row([_("# Grouped By: %(label)s") % {"label": grouping_label}]))
-
-            # Achievement rate summary if requested
-            if achievement_summary:
-                _write_achievement_csv(writer, achievement_summary, program, is_confidential=_has_confidential_program)
-
-            writer.writerow([])  # blank separator
-
-            # Column headers — include demographic column if grouping enabled
-            if grouping_type != "none":
-                writer.writerow(sanitise_csv_row([grouping_label, _("Client Record ID"), _("Goal"), _("Metric Name"), _("Value"), _("Date"), _("Author")]))
-            else:
-                writer.writerow(sanitise_csv_row([_("Client Record ID"), _("Goal"), _("Metric Name"), _("Value"), _("Date"), _("Author")]))
-
-            for row in rows:
-                if grouping_type != "none":
-                    writer.writerow(sanitise_csv_row([
-                        row.get("demographic_group", _("Unknown")),
-                        row["record_id"],
-                        row.get("goal_name", ""),
-                        row["metric_name"],
-                        row["value"],
-                        row["date"],
-                        row["author"],
-                    ]))
-                else:
-                    writer.writerow(sanitise_csv_row([
-                        row["record_id"],
-                        row.get("goal_name", ""),
-                        row["metric_name"],
-                        row["value"],
-                        row["date"],
-                        row["author"],
-                    ]))
-
-            filename = f"metric_export_{safe_display_indiv}_{date_from}_{date_to}.csv"
-            content = csv_buffer.getvalue()
+    if report["breakdowns"]:
+        details["grouped_by"] = [str(b["label"]) for b in report["breakdowns"]]
 
     # Save to file and create secure download link
     try:
@@ -885,11 +294,11 @@ def export_form(request):
             content=content,
             filename=filename,
             export_type="metrics",
-            client_count=len(unique_clients),
+            client_count=report["exact_people"],
             includes_notes=False,
             recipient=recipient,
-            filters_dict=filters_dict,
-            contains_pii=not is_aggregate,
+            filters_dict=details,
+            contains_pii=not totals_only,
         )
     except Exception:
         logger.exception("Failed to save metric export file")
@@ -905,26 +314,6 @@ def export_form(request):
 
     # Audit log with recipient tracking
     try:
-        audit_metadata = {
-            "program": str(program_display_name),
-            "all_programs": all_programs_mode,
-            "metrics": [m.name for m in selected_metrics],
-            "date_from": str(date_from),
-            "date_to": str(date_to),
-            "total_clients": (
-                "suppressed" if _has_confidential_program else len(unique_clients)
-            ),
-            "total_data_points": total_data_points_count if is_aggregate else len(rows),
-            "export_mode": "aggregate" if is_aggregate else "individual",
-            "recipient": recipient,
-            "secure_link_id": str(link.id),
-        }
-        if grouping_type != "none":
-            audit_metadata["grouped_by"] = grouping_label
-        if achievement_summary:
-            audit_metadata["include_achievement_rate"] = True
-            audit_metadata["achievement_rate"] = achievement_summary.get("overall_rate")
-
         AuditLog.objects.using("audit").create(
             event_timestamp=timezone.now(),
             user_id=request.user.pk,
@@ -933,7 +322,14 @@ def export_form(request):
             resource_type="metric_report",
             ip_address=_get_client_ip(request),
             is_demo_context=getattr(request.user, "is_demo", False),
-            metadata=audit_metadata,
+            metadata={
+                **details,
+                "all_programs": form.is_all_programs,
+                "total_clients": report["measured"],
+                "export_mode": "aggregate" if totals_only else "individual",
+                "recipient": recipient,
+                "secure_link_id": str(link.id),
+            },
         )
     except Exception:
         logger.exception("Failed to create audit log for metric export")
@@ -946,7 +342,7 @@ def export_form(request):
         "link": link,
         "download_url": download_url,
         "download_path": download_path,
-        "program_name": str(program_display_name),
+        "program_name": str(report["program_name"]),
         "export_format": export_format,
     })
 
@@ -1040,16 +436,14 @@ def client_analysis(request, client_id):
                 progress_note_target__progress_note__status="default",
             )
 
-            # Apply date range filter using the note's effective date
-            # (Coalesce of backdate and created_at)
-            if date_from_obj or date_to_obj:
-                values_qs = values_qs.annotate(
-                    _note_effective=Coalesce(
-                        "progress_note_target__progress_note__backdate",
-                        "progress_note_target__progress_note__created_at",
-                        output_field=DateTimeField(),
-                    )
+            # Everything goes by the date of service, not the date typed
+            values_qs = values_qs.annotate(
+                _note_effective=Coalesce(
+                    "progress_note_target__progress_note__backdate",
+                    "progress_note_target__progress_note__created_at",
+                    output_field=DateTimeField(),
                 )
+            )
             if date_from_obj:
                 values_qs = values_qs.filter(_note_effective__date__gte=date_from_obj)
             if date_to_obj:
@@ -1057,9 +451,7 @@ def client_analysis(request, client_id):
 
             values = values_qs.select_related(
                 "progress_note_target__progress_note"
-            ).order_by(
-                "progress_note_target__progress_note__created_at"
-            )
+            ).order_by("_note_effective", "pk")
 
             if not values:
                 continue
@@ -1282,7 +674,6 @@ def template_period_options(request):
         "programs": programs,
         "metrics": metrics,
         "breakdowns": breakdowns,
-        "is_custom_period": template.period_type == "custom",
     })
 
 

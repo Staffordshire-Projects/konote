@@ -22,6 +22,7 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
 import konote.encryption as enc_module
+from apps.reports.utils import get_current_fiscal_year
 from apps.admin_settings.models import FeatureToggle
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 from apps.auth_app.models import User
@@ -99,9 +100,7 @@ class ExportScopeTest(_Base):
             resp = self.client.post("/reports/export/", {
                 "program": self.program_b.pk,
                 "metrics": [self.metric.pk],
-                "fiscal_year": "",
-                "date_from": "2020-01-01",
-                "date_to": "2030-12-31",
+                "period": str(get_current_fiscal_year()),
                 "format": "csv",
                 "recipient": "self",
                 "recipient_reason": "Test export",

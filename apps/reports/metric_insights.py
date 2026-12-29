@@ -6,7 +6,7 @@ and data completeness.  All aggregation is per-participant (not per-target)
 to avoid over-counting people with many goals.
 
 Privacy thresholds (from DRR):
-  - Band counts < 5 → suppress (return "< 5")
+  - Band counts < 5 → hide the count and its percentage, and a second band
   - Metric total n < 10 → skip entirely
 """
 import statistics
@@ -14,9 +14,11 @@ from collections import defaultdict
 from django.db.models import DateTimeField
 from django.db.models.functions import Coalesce, TruncMonth
 
-from apps.clients.models import ClientProgramEnrolment
-from apps.notes.models import MetricValue, ProgressNote, ProgressNoteTarget
+from apps.notes.models import MetricValue
 from apps.plans.models import MetricDefinition
+
+from .service import ServicePeriod, own_notes
+from .suppression import cells_to_hide, is_small, protect_share, suppress_small_cell, suppressed
 
 # Privacy thresholds
 MIN_N_FOR_DISTRIBUTION = 10
@@ -34,10 +36,10 @@ def _effective_date_annotation():
 
 def _base_metric_values_qs(program, date_from, date_to):
     """Base queryset for MetricValues in a program within a date range."""
+    # The program's own notes, about everyone it worked with in the period,
+    # including people who have since finished.
     qs = MetricValue.objects.filter(
-        progress_note_target__progress_note__status="default",
-        progress_note_target__progress_note__client_file__enrolments__program=program,
-        progress_note_target__progress_note__client_file__enrolments__status="active",
+        progress_note_target__progress_note__in=own_notes([program]),
     ).annotate(
         _effective_date=_effective_date_annotation(),
     )
@@ -78,11 +80,21 @@ def _get_thresholds(metric_def):
     return (min_val + range_size / 3, min_val + 2 * range_size / 3)
 
 
-def _suppress_band_count(count):
-    """Return '< 5' string if count is below privacy threshold, else the count."""
-    if count < MIN_BAND_COUNT:
-        return "< 5"
-    return count
+def _protected_bands(counts):
+    """Return {band: (count to show, percentage or None)}, hiding small bands."""
+    hidden = cells_to_hide(
+        [(band, count, is_small(count, MIN_BAND_COUNT)) for band, count in counts.items()],
+        MIN_BAND_COUNT,
+    )
+    total = sum(counts.values())
+    return {
+        band: (
+            (suppress_small_cell(count, MIN_BAND_COUNT) if is_small(count, MIN_BAND_COUNT)
+             else suppressed(), None)
+            if band in hidden else (count, round(count / total * 100, 1))
+        )
+        for band, count in counts.items()
+    }
 
 
 def get_metric_distributions(program, date_from, date_to):
@@ -101,8 +113,8 @@ def get_metric_distributions(program, date_from, date_to):
     qs = qs.filter(metric_def__metric_type="scale")
 
     # Collect all values grouped by metric and participant
-    # metric_id → client_file_id → list of (value, effective_date, assessment_count_for_participant)
-    metric_participant_values = defaultdict(lambda: defaultdict(list))
+    # metric_id → client_file_id → goal id → (effective_date, latest value)
+    metric_participant_values = defaultdict(lambda: defaultdict(dict))
     # Track how many assessments each participant has per metric
     metric_participant_assessment_count = defaultdict(lambda: defaultdict(int))
     metric_defs = {}
@@ -112,16 +124,19 @@ def get_metric_distributions(program, date_from, date_to):
         "pk",  # MetricValue PK for distinct rows
         "metric_def_id",
         "progress_note_target__plan_target__client_file_id",
+        "progress_note_target__plan_target_id",
         "value",
         "_effective_date",
     ).distinct()
 
-    for mv_pk, metric_def_id, client_file_id, raw_value, effective_date in values_data:
+    for mv_pk, metric_def_id, client_file_id, goal_id, raw_value, effective_date in values_data:
         try:
             numeric_value = float(raw_value)
         except (ValueError, TypeError):
             continue
-        metric_participant_values[metric_def_id][client_file_id].append(numeric_value)
+        latest = metric_participant_values[metric_def_id][client_file_id]
+        if goal_id not in latest or effective_date > latest[goal_id][0]:
+            latest[goal_id] = (effective_date, numeric_value)
         metric_participant_assessment_count[metric_def_id][client_file_id] += 1
         # Track last recorded
         if metric_def_id not in last_recorded_per_metric or effective_date > last_recorded_per_metric[metric_def_id]:
@@ -141,7 +156,8 @@ def get_metric_distributions(program, date_from, date_to):
 
         threshold_low, threshold_high = _get_thresholds(metric_def)
 
-        # Per-participant: take median across their goals, exclude new participants (1 assessment)
+        # Per participant: the latest score, or the median of the latest scores
+        # when several goals use this measure. Exclude people scored only once.
         band_counts = {"band_low": 0, "band_mid": 0, "band_high": 0}
         n_new = 0
         included_count = 0
@@ -152,7 +168,7 @@ def get_metric_distributions(program, date_from, date_to):
                 n_new += 1
                 continue
 
-            median_val = statistics.median(values)
+            median_val = statistics.median(score for _when, score in values.values())
             band = _classify_band(median_val, threshold_low, threshold_high, metric_def.higher_is_better)
             band_counts[band] += 1
             included_count += 1
@@ -162,15 +178,17 @@ def get_metric_distributions(program, date_from, date_to):
             continue
 
         total = included_count
+        bands = _protected_bands(band_counts)
         results[metric_id] = {
             "name": metric_def.translated_name,
             "metric_def_id": metric_id,
-            "band_low_count": _suppress_band_count(band_counts["band_low"]),
-            "band_mid_count": _suppress_band_count(band_counts["band_mid"]),
-            "band_high_count": _suppress_band_count(band_counts["band_high"]),
-            "band_low_pct": round(band_counts["band_low"] / total * 100, 1) if total else 0,
-            "band_mid_pct": round(band_counts["band_mid"] / total * 100, 1) if total else 0,
-            "band_high_pct": round(band_counts["band_high"] / total * 100, 1) if total else 0,
+            "band_low_count": bands["band_low"][0],
+            "band_mid_count": bands["band_mid"][0],
+            "band_high_count": bands["band_high"][0],
+            "band_low_pct": bands["band_low"][1],
+            "band_mid_pct": bands["band_mid"][1],
+            "band_high_pct": bands["band_high"][1],
+            "bands_hidden": any(pct is None for _count, pct in bands.values()),
             "total": total,
             "n_new_participants": n_new,
             "last_recorded": last_recorded_per_metric.get(metric_id),
@@ -230,13 +248,24 @@ def get_achievement_rates(program, date_from, date_to):
         success_values = set(metric_def.achievement_success_values or [])
         achieved = sum(1 for val, _ in participant_values.values() if val in success_values)
 
+        # Only a limit is given when the figure would describe a few people
+        shown, percent = protect_share(achieved, total, MIN_BAND_COUNT)
+        exact = not (is_small(achieved, MIN_BAND_COUNT)
+                     or is_small(total - achieved, MIN_BAND_COUNT))
+        if exact:
+            shown = achieved
+        pct = round(achieved / total * 100, 1) if exact else None
+
         last_date = max(dt for _, dt in participant_values.values())
 
         results[metric_id] = {
             "name": metric_def.translated_name,
-            "achieved_count": achieved,
+            "achieved_count": shown,
             "total": total,
-            "achieved_pct": round(achieved / total * 100, 1) if total else 0,
+            "achieved_pct": pct,
+            "percent": percent,
+            "not_achieved_count": total - achieved if pct is not None else suppressed(),
+            "not_achieved_pct": round(100 - pct, 1) if pct is not None else None,
             "target_rate": metric_def.target_rate,
             "last_recorded": last_date,
         }
@@ -312,10 +341,11 @@ def get_metric_trends(program, date_from, date_to):
             if included < MIN_N_FOR_DISTRIBUTION:
                 continue
 
+            bands = _protected_bands(band_counts)
             trend_points.append({
                 "month": month_str,
-                "band_low_pct": round(band_counts["band_low"] / included * 100, 1),
-                "band_high_pct": round(band_counts["band_high"] / included * 100, 1),
+                "band_low_pct": bands["band_low"][1],
+                "band_high_pct": bands["band_high"][1],
                 "total": included,
             })
 
@@ -367,6 +397,8 @@ def get_two_lenses(program, date_from, date_to, structured=None, distributions=N
         return None
 
     self_report_pct = self_eff_data["band_high_pct"]
+    if self_report_pct is None:
+        return None
     gap = round(self_report_pct - staff_good_place_pct, 1)
 
     return {
@@ -469,7 +501,7 @@ def get_instrument_aggregates(program, date_from, date_to):
                     if val >= 3:
                         item_top_two += 1
 
-            if item_total < MIN_N_FOR_DISTRIBUTION:
+            if len(participant_values) < MIN_N_FOR_DISTRIBUTION:
                 continue
 
             top_two_box_pct = round(item_top_two / item_total * 100, 1) if item_total else 0
@@ -511,15 +543,14 @@ def get_data_completeness(program, date_from, date_to):
         dict: {enrolled_count, with_scores_count, completeness_pct, completeness_level}
         completeness_level: "full" (>80%), "partial" (50-80%), "low" (<50%)
     """
-    enrolled_count = (
-        ClientProgramEnrolment.objects.filter(
-            program=program,
-            status="active",
-        )
-        .values("client_file_id")
+    period = ServicePeriod([program], date_from, date_to)
+    with_scores = set(
+        _base_metric_values_qs(program, date_from, date_to)
+        .order_by()
+        .values_list("progress_note_target__plan_target__client_file_id", flat=True)
         .distinct()
-        .count()
     )
+    enrolled_count = len(period.enrolled_ids() | with_scores)
 
     if enrolled_count == 0:
         return {
@@ -529,14 +560,7 @@ def get_data_completeness(program, date_from, date_to):
             "completeness_level": "low",
         }
 
-    # Count participants with at least one MetricValue in the date range
-    with_scores_count = (
-        _base_metric_values_qs(program, date_from, date_to)
-        .values("progress_note_target__plan_target__client_file_id")
-        .distinct()
-        .count()
-    )
-
+    with_scores_count = len(with_scores)
     completeness_pct = round(with_scores_count / enrolled_count * 100, 1)
 
     if completeness_pct > 80:

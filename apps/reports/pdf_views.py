@@ -6,7 +6,8 @@ import uuid
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import HttpResponse, HttpResponseForbidden
+from django.db.models.functions import Coalesce
+from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -102,7 +103,10 @@ def client_progress_pdf(request, client_id):
             ).select_related(
                 "progress_note_target__progress_note__author"
             ).order_by(
-                "progress_note_target__progress_note__created_at"
+                Coalesce(
+                    "progress_note_target__progress_note__backdate",
+                    "progress_note_target__progress_note__created_at"),
+                "pk",
             )
 
             if not values:
@@ -161,154 +165,6 @@ def client_progress_pdf(request, client_id):
     })
 
     return render_pdf("reports/pdf_client_progress.html", context, filename)
-
-
-def generate_outcome_report_pdf(
-    request, program, selected_metrics, date_from, date_to, rows, unique_clients,
-    grouping_type="none", grouping_label=None, achievement_summary=None,
-    total_clients_display=None, total_data_points_display=None,
-    is_aggregate=False, aggregate_rows=None, demographic_aggregate_rows=None,
-    program_display_name=None, output_format="pdf",
-):
-    """Generate a PDF or HTML program outcome report. Called from export_form view.
-
-    Args:
-        request: The HTTP request.
-        program: The Program object (None for All Programs mode).
-        selected_metrics: List of MetricDefinition objects.
-        date_from: Start date for the report.
-        date_to: End date for the report.
-        rows: List of row dicts with metric data (empty for aggregate).
-        unique_clients: Set of unique client IDs in the report.
-        grouping_type: "none", "age_range", or "custom_field".
-        grouping_label: Human-readable label for the grouping.
-        achievement_summary: Optional dict with achievement rates.
-        total_clients_display: Suppressed client count for confidential programs.
-        total_data_points_display: Suppressed data points count.
-        is_aggregate: If True, show aggregate summary instead of individual rows.
-        aggregate_rows: List of aggregate row dicts (metric stats).
-        demographic_aggregate_rows: List of demographic breakdown row dicts.
-        program_display_name: Override label for program name (used in All Programs mode).
-        output_format: "pdf" or "html".
-    """
-    if output_format == "pdf" and not is_pdf_available():
-        return _pdf_unavailable_response(request)
-
-    # Group rows by demographic if grouping is enabled (individual path only)
-    grouped_rows = {}
-    if not is_aggregate and grouping_type != "none" and grouping_label:
-        for row in rows:
-            group = row.get("demographic_group", _("Unknown"))
-            if group not in grouped_rows:
-                grouped_rows[group] = []
-            grouped_rows[group].append(row)
-        # Sort groups alphabetically, but put "Unknown" at the end
-        sorted_groups = sorted(
-            grouped_rows.keys(),
-            key=lambda x: (x == _("Unknown"), str(x))
-        )
-        grouped_rows = {k: grouped_rows[k] for k in sorted_groups}
-
-    context = {
-        "program": program,
-        "program_display_name": program_display_name or (program.name if program else ""),
-        "metrics": selected_metrics,
-        "date_from": date_from,
-        "date_to": date_to,
-        "rows": rows,
-        "total_clients": total_clients_display if total_clients_display is not None else len(unique_clients),
-        "total_data_points": total_data_points_display if total_data_points_display is not None else len(rows),
-        "generated_at": timezone.now(),
-        "generated_by": request.user.display_name,
-        "grouping_type": grouping_type,
-        "grouping_label": grouping_label,
-        "grouped_rows": grouped_rows if grouping_type != "none" else None,
-        "achievement_summary": achievement_summary,
-        "is_aggregate": is_aggregate,
-        "aggregate_rows": aggregate_rows or [],
-        "demographic_aggregate_rows": demographic_aggregate_rows or [],
-    }
-
-    display_name = program_display_name or (program.name if program else "All_Programs")
-    safe_prog_name = sanitise_filename(str(display_name).replace(" ", "_"))
-    filename = f"outcome_report_{safe_prog_name}_{date_from}_{date_to}.pdf"
-
-    audit_metadata = {
-        "program": str(display_name),
-        "metrics": [m.name for m in selected_metrics],
-        "date_from": str(date_from),
-        "date_to": str(date_to),
-        "total_clients": len(unique_clients),
-        "total_data_points": len(rows),
-        "format": output_format,
-    }
-    if grouping_type != "none":
-        audit_metadata["grouped_by"] = grouping_label
-    if achievement_summary:
-        audit_metadata["include_achievement_rate"] = True
-        audit_metadata["achievement_rate"] = achievement_summary.get("overall_rate")
-
-    audit_pdf_export(request, "export", "outcome_report_pdf", audit_metadata)
-
-    if output_format == "html":
-        from .pdf_utils import render_html
-        html_filename = filename.replace(".pdf", ".html")
-        return render_html("reports/html_outcome_report.html", context, html_filename)
-    return render_pdf("reports/pdf_funder_report.html", context, filename)
-
-
-def generate_funder_report_pdf(request, report_data, sections=None,
-                               metric_results=None):
-    """
-    Generate a PDF for funder report (aggregate program outcome report).
-
-    Args:
-        request: The HTTP request.
-        report_data: Dict returned by generate_funder_report_data().
-        sections: Optional list of ReportSection instances (ordered by
-            sort_order) to structure the PDF layout.  When provided, the
-            template renders sections in order instead of hard-coded layout.
-        metric_results: Optional list from compute_template_metrics()
-            providing aggregated metric values per demographic group.
-
-    Returns:
-        HttpResponse with PDF attachment.
-    """
-    if not is_pdf_available():
-        return _pdf_unavailable_response(request)
-
-    from .chart_utils import generate_metric_charts, is_chart_available
-    from .suppression import SMALL_CELL_THRESHOLD
-
-    context = {
-        "report_data": report_data,
-        "generated_by": request.user.display_name,
-        "suppression_threshold": SMALL_CELL_THRESHOLD,
-    }
-
-    if sections:
-        context["sections"] = sections
-    if metric_results:
-        context["metric_results"] = metric_results
-
-        # Generate chart images for chart sections
-        if is_chart_available():
-            chart_images = generate_metric_charts(metric_results)
-            context["chart_images"] = chart_images
-
-    safe_name = sanitise_filename(report_data["program_name"].replace(" ", "_"))
-    fy_label = sanitise_filename(report_data["reporting_period"].replace(" ", "_"))
-    filename = f"Funder_Report_{safe_name}_{fy_label}.pdf"
-
-    audit_pdf_export(request, "export", "funder_report_pdf", {
-        "program": report_data["program_name"],
-        "organisation": report_data["organisation_name"],
-        "reporting_period": report_data["reporting_period"],
-        "total_individuals_served": report_data["total_individuals_served"],
-        "format": "pdf",
-    })
-
-    return render_pdf("reports/pdf_funder_outcome_report.html", context, filename)
 
 
 def _collect_client_data(client, include_plans, include_notes, include_metrics, include_events, include_custom_fields, user_program_ids=None, user=None):
@@ -375,7 +231,10 @@ def _collect_client_data(client, include_plans, include_notes, include_metrics, 
                 ).select_related(
                     "progress_note_target__progress_note__author"
                 ).order_by(
-                    "progress_note_target__progress_note__created_at"
+                    Coalesce(
+                        "progress_note_target__progress_note__backdate",
+                        "progress_note_target__progress_note__created_at"),
+                    "pk",
                 )
                 # Apply PHIPA consent: exclude metric values from
                 # cross-program notes when sharing is restricted.

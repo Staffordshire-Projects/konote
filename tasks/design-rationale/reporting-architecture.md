@@ -36,7 +36,7 @@ The executive does NOT choose a program. The template already knows its programs
 
 **Form fields (in order):**
 1. **Which report?** — dropdown of available templates, labelled by partner + report name (e.g., "United Way — Quarterly Outcome Report", "Board of Directors — Annual Report"). Only shows templates linked to programs the user can access.
-2. **Which period?** — dropdown populated from template's `period_type` and `period_alignment` (e.g., "Q3 FY2025-26"). Raw date inputs only for `period_type=custom`.
+2. **Which period?** — dropdown populated from template's `period_type` and `period_alignment` (e.g., "Q3 FY2025-26"). `period_type=custom` offers every fixed period. There are no free date fields (see "Counting and hiding rules").
 3. **Export format** — CSV/PDF/HTML, constrained by `template.output_format` if not "mixed". Hidden if template only supports one format.
 4. **Recipient details** — who and why (audit requirement).
 5. **Generate** button.
@@ -77,7 +77,7 @@ The period picker derives from the template, not from a generic fiscal year drop
 | `semi_annual` | `fiscal` | "H1 FY2025-26 (Apr-Sep)", "H2 FY2025-26 (Oct-Mar)" |
 | `annual` | `fiscal` | "FY2025-26", "FY2024-25", etc. |
 | `annual` | `grant` | Grant year derived from partner dates |
-| `custom` | any | Raw date_from / date_to inputs |
+| `custom` | any | Every fixed period: fiscal years, calendar years and quarters |
 
 This prevents the most common funder reporting error: submitting data for wrong period boundaries.
 
@@ -129,7 +129,7 @@ Goal Achievement Rate (%),64%,50%,71%,60%
 - Uses `ReportMetric.display_label` for column headers (partner terminology)
 - Applies `ReportMetric.aggregation` per metric (count, average, threshold_percentage, etc.)
 - Metadata header makes the file self-documenting
-- Small-cell suppression applied (groups < 10 shown as "< 10")
+- Small-cell suppression applied (groups under the template's threshold)
 
 ### Template-driven PDF output
 
@@ -254,7 +254,25 @@ Multi-select fields (e.g., Racial Identity) store values as **JSON arrays in a C
 
 Added 2026-03-04 per PR #289 review.
 
+## Counting and hiding rules (2026-12-29)
+
+A review with made-up agencies found that reports counted notes as people, left out group attendance and people who had finished, credited one program with another's work, and could show one person's scores beside a hidden count. The rules are now in one place (`service.py`, `outcomes.py`, `suppression.py`):
+
+- **Served** means a note about a contact, or presence at a group session, in the period. **New** means a first ever start in the program.
+- **No lowest or highest scores.** Each belongs to one person.
+- **When a group is small, hide its whole row.** The second group hidden with it is labelled "suppressed", never "< 5", because it may be large.
+- **Fixed periods only.** A free date range can single out a day when one person was seen.
+- **No breakdowns for confidential programs**, whatever the template says.
+- **No "achievement rate" against the top of a scale.** Show first and latest averages, or a target the template sets. Respect `higher_is_better`.
+- **No claim that the program caused the change.** Every report prints its definitions.
+
+`consent_to_aggregate_reporting` is still not enforced, and no form records it. That decision needs a privacy adviser.
+
 ## Anti-Patterns (rejected)
+
+- **Lowest and highest values in totals-only reports**: each is one person's score
+- **Free date ranges in reports**: comparing two nearly equal ranges reveals one person
+- **Counting people or notes outside `ServicePeriod`**: screens and files drift apart
 
 - **Removing aggregate-only enforcement on ad-hoc for executives** — executives may use Build a Report but MUST only receive aggregate output (enforced by `is_aggregate_only_user()`). Never expose individual participant data to executives via any path
 - **Manual metric selection when template exists** — the template defines the report, not the user
@@ -263,7 +281,7 @@ Added 2026-03-04 per PR #289 review.
 - **Single form for both paths** — different actions (report generation vs. data extraction) need different forms
 - **CSV download button on dashboard** — unaudited export path that bypasses template architecture, period logic, and privacy safeguards. The dashboard links to the report form; it does not produce files itself
 - **Inventing suppression thresholds per feature** — n < 5 is the system default (CIHI standard). Templates may override to n < 10 via `suppression_threshold` field, but thresholds below 5 are not permitted. Do not hardcode different thresholds in different features
-- **Suppressing without secondary suppression** — primary suppression alone is defeated by subtraction. Always use `apply_secondary_suppression()` from `suppression.py`
+- **Suppressing without secondary suppression** — primary suppression alone is defeated by subtraction. Always use `protect_counts()` or `cells_to_hide()` from `suppression.py`
 - **Reinstating n=50 floor** — removed 2026-03-03. Small-cell suppression with secondary suppression handles privacy at the cell level. The floor prevented useful reporting for small programs
 - **Giving executives raw audit log access** — rejected 2026-03-03 (expert panel QA-R8-PERM2). Creates surveillance dynamics, exposes PII unnecessarily. Use compliance summary page instead (`/audit/compliance/`)
 - **Bypassing consent checks in aggregate reports** — `consent_to_aggregate_reporting` must be checked. Data without consent is excluded, not suppressed

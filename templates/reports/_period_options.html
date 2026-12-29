@@ -1,19 +1,7 @@
 {% load i18n %}
 {# HTMX fragment: returned by template_period_options view when user selects a template. #}
 
-{% if is_custom_period %}
-{# Custom period: show raw date inputs #}
-<div class="grid">
-    <label for="id_date_from">
-        {% trans "Date from" %}
-        <input type="date" name="date_from" id="id_date_from" required>
-    </label>
-    <label for="id_date_to">
-        {% trans "Date to" %}
-        <input type="date" name="date_to" id="id_date_to" required>
-    </label>
-</div>
-{% elif period_choices %}
+{% if period_choices %}
 {# Structured period: show dropdown #}
 <label for="id_period">
     {% trans "Which period?" %}

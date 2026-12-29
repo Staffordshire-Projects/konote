@@ -1,0 +1,27 @@
+{% load i18n %}{# One program's results. Needs: program #}
+{% if program.metric_table %}
+<div class="table-responsive">
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{% trans "Measure" %}</th>
+            {% for group in program.metric_table.groups %}<th scope="col">{{ group }}</th>{% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for metric in program.metric_table.rows %}
+        <tr>
+            <th scope="row">{{ metric.label }}</th>
+            {% for cell in metric.cells %}
+            <td>{{ cell.value }}{% if cell.n != cell.value %} <small>(n = {{ cell.n }})</small>{% endif %}</td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% elif program.outcomes %}
+{% include "reports/_report_outcomes.html" with outcomes=program.outcomes %}
+{% else %}
+<p>{% trans "No results were recorded in this period." %}</p>
+{% endif %}

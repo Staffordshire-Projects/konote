@@ -257,7 +257,7 @@
         <div class="section-label">{% trans "Program Learning" %}</div>
         <div class="learning-block">
             {% if stat.learning.suppress %}
-            <span class="suppressed">{% trans "Outcome data suppressed (fewer than 5 participants with data)" %}</span>
+            <span class="suppressed">{% trans "Outcome figure hidden to protect a small group" %}</span>
             {% elif stat.learning.headline_pct is not None %}
             <div>
                 {% if stat.learning.headline_type == "achievement" %}

@@ -1923,124 +1923,19 @@ For coalitions that don't need shared client records:
 
 ---
 
-### Funder Reporting Enhancements
+### How Reports Count
 
-**Current State:** CSV export with flat data: Record ID, Metric Name, Value, Date, Author.
+One set of rules feeds every totals-only report, on screen, in a spreadsheet and in a PDF. Do not count people or notes in a view.
 
-**Common Funder Requirements:**
+| Module in `apps/reports/` | What it decides |
+|---------------------------|-----------------|
+| `service.py` | Whose notes belong to a program, who was served, who is new, and group attendance (`ServicePeriod`) |
+| `outcomes.py` | First and latest averages, results answered in words, and the definitions printed on each report |
+| `suppression.py` | Which figures are hidden to protect small groups |
+| `funder_report.py`, `aggregation.py`, `export_engine.py` | The Standard Report: one part per program, the measures a template names, and the overall totals |
+| `build_report.py` | Build a Report |
 
-| Funder Type | Requirements |
-|-------------|--------------|
-| Community Foundation | Demographic breakdowns, outcome achievement rates, funder report format |
-| Provincial (MCSS, MCCSS) | Specific templates, fiscal year grouping, service hours |
-| Federal grants | Logic model alignment, indicator tracking |
-| Foundations | Custom KPIs, narrative + quantitative |
-
-**Enhancement Opportunities:**
-
-#### 1. Aggregation Functions
-
-```python
-# apps/reports/aggregations.py
-
-def aggregate_metrics(queryset, group_by=None):
-    """
-    Aggregate metric values with optional grouping.
-
-    group_by options: 'program', 'month', 'quarter', 'fiscal_year', 'demographic'
-    """
-    aggregations = queryset.aggregate(
-        count=Count('id'),
-        avg_value=Avg('numeric_value'),
-        min_value=Min('numeric_value'),
-        max_value=Max('numeric_value'),
-    )
-
-    if group_by:
-        return queryset.values(group_by).annotate(**aggregations)
-    return aggregations
-```
-
-#### 2. Demographic Grouping
-
-Requires adding demographic fields to ClientFile or CustomFieldDefinition:
-
-```python
-# Standard demographic categories
-DEMOGRAPHIC_FIELDS = [
-    'age_range',      # 0-17, 18-24, 25-44, 45-64, 65+
-    'gender',         # Female, Male, Non-binary, Prefer not to say
-    'geography',      # Postal code prefix or region
-    'referral_source',
-]
-
-def report_by_demographics(metrics_qs, demographic_field):
-    return metrics_qs.values(
-        f'progress_note__client__{demographic_field}'
-    ).annotate(
-        count=Count('id'),
-        avg=Avg('numeric_value'),
-    )
-```
-
-#### 3. Pre-Built Report Templates
-
-```python
-# apps/reports/templates_config.py
-
-REPORT_TEMPLATES = {
-    'funder_outcome_report': {
-        'name': 'Funder Outcome Report',
-        'columns': ['outcome_indicator', 'baseline', 'target', 'actual', 'variance'],
-        'grouping': 'outcome',
-        'demographics': True,
-        'format': 'xlsx',
-    },
-    'quarterly_summary': {
-        'name': 'Quarterly Outcome Summary',
-        'columns': ['metric', 'q1', 'q2', 'q3', 'q4', 'ytd'],
-        'grouping': 'quarter',
-        'format': 'pdf',
-    },
-    'program_comparison': {
-        'name': 'Cross-Program Comparison',
-        'columns': ['metric', 'program', 'count', 'avg', 'achievement_rate'],
-        'grouping': 'program',
-        'format': 'xlsx',
-    },
-}
-```
-
-#### 4. Outcome Achievement Rates
-
-```python
-def calculate_achievement_rate(metric_def, client_metrics):
-    """
-    Calculate % of clients who achieved target for this metric.
-
-    Achievement = final value meets or exceeds target threshold.
-    """
-    if not metric_def.target_value:
-        return None
-
-    achieved = 0
-    total = 0
-
-    for client_id, values in client_metrics.items():
-        if values:
-            final_value = values[-1]  # Most recent
-            total += 1
-            if metric_def.higher_is_better:
-                if final_value >= metric_def.target_value:
-                    achieved += 1
-            else:
-                if final_value <= metric_def.target_value:
-                    achieved += 1
-
-    return (achieved / total * 100) if total > 0 else None
-```
-
-**Implementation Priority:** High — directly supports the core job of demonstrating program impact to funders.
+`tests/test_report_figures.py` covers these rules. See `tasks/design-rationale/reporting-architecture.md` for the reasons.
 
 ---
 

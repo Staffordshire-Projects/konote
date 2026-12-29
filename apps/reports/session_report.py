@@ -15,52 +15,13 @@ See tasks/design-rationale/reporting-architecture.md for architecture.
 """
 import logging
 from collections import defaultdict
-from datetime import date, datetime, time
 
-from django.db.models import Q, Sum, Count, Min, Max
+from django.db.models.functions import Coalesce
 from django.utils import timezone
-from django.utils.translation import gettext as _
 
-from apps.clients.models import ClientFile, ClientProgramEnrolment
-from apps.notes.models import ProgressNote
+from .service import UNANSWERED, ServicePeriod
 
 logger = logging.getLogger(__name__)
-
-
-def _effective_date_filter(date_from, date_to):
-    """Build a Q filter for notes within the given date range.
-
-    Uses backdate if set, otherwise created_at — matching the pattern
-    in export_engine._get_active_client_ids().
-    """
-    date_from_dt = timezone.make_aware(datetime.combine(date_from, time.min))
-    date_to_dt = timezone.make_aware(datetime.combine(date_to, time.max))
-    return (
-        Q(backdate__range=(date_from_dt, date_to_dt))
-        | Q(backdate__isnull=True, created_at__range=(date_from_dt, date_to_dt))
-    )
-
-
-def _get_enrolled_client_ids(program, user=None):
-    """Get IDs of clients enrolled in the program, filtered by demo/real."""
-    enrolled_ids = list(
-        ClientProgramEnrolment.objects.filter(
-            program=program, status="active",
-        ).values_list("client_file_id", flat=True)
-    )
-
-    if user is not None:
-        if user.is_demo:
-            accessible_ids = set(
-                ClientFile.objects.demo().values_list("pk", flat=True)
-            )
-        else:
-            accessible_ids = set(
-                ClientFile.objects.real().values_list("pk", flat=True)
-            )
-        enrolled_ids = [cid for cid in enrolled_ids if cid in accessible_ids]
-
-    return enrolled_ids
 
 
 def generate_session_report(program, date_from, date_to, user=None):
@@ -79,26 +40,17 @@ def generate_session_report(program, date_from, date_to, user=None):
           - summary: dict with report-level aggregates
           - metadata: dict with program name, date range, etc.
     """
-    enrolled_ids = _get_enrolled_client_ids(program, user)
-
     # PHIPA consent: no apply_consent_filter() needed here. This report is
     # program-scoped (single program enrolment), queries only session metadata
     # (dates, duration, modality), and never displays note content. Matches the
     # DRR exemption for aggregate/de-identified reports.
     # See tasks/design-rationale/phipa-consent-enforcement.md
 
-    # Query notes in the date range for enrolled clients
-    date_filter = _effective_date_filter(date_from, date_to)
     notes_qs = (
-        ProgressNote.objects.filter(
-            client_file_id__in=enrolled_ids,
-            status="default",
-        )
-        .filter(date_filter)
-        # Only this program's own sessions. Legacy notes have no program.
-        .filter(Q(author_program=program) | Q(author_program__isnull=True))
+        ServicePeriod([program], date_from, date_to, user).notes()
+        .exclude(outcome__in=UNANSWERED)
         .select_related("client_file", "author", "template")
-        .order_by("client_file_id", "created_at")
+        .order_by("client_file_id", Coalesce("backdate", "created_at"))
     )
 
     # Build per-participant aggregates
@@ -232,7 +184,7 @@ def generate_session_report(program, date_from, date_to, user=None):
         "program_name": program.translated_name if hasattr(program, "translated_name") else str(program),
         "date_from": date_from,
         "date_to": date_to,
-        "generated_at": timezone.now(),
+        "generated_at": timezone.localtime(),
         "generated_by": user.display_name if user and hasattr(user, "display_name") else str(user) if user else "",
     }
 

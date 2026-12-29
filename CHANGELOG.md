@@ -47,6 +47,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Reports that count people**
+- "People served" counts each person once, however many notes they have. It includes group attendance and people who have since finished. Someone in two programs is counted once in the overall total.
+- Reports now show group sessions, attendances and average attendance. Build a Report works without choosing any measures, so attendance-only programs can use it.
+- Someone who left and came back is no longer counted as new.
+- Results show the average first and latest score. On measures such as PHQ-9 and GAD-7, a fall is shown as better. Outcome Insights no longer labels the lowest scores on these measures as "more support needed".
+- Job Placement, Housing Secured and other results answered in words now appear in reports.
+- When a count is under five, everything about that group is hidden, and one more group is hidden with it. Lowest and highest scores are gone.
+- Reports cover fixed periods: a fiscal or calendar year, a quarter, or the periods a template sets.
+- Confidential programs are never broken down by age, gender or anything else.
+- Each report explains what its figures mean, and says that results do not show that the program caused the change.
+- The dashboard counts group attendance as contact.
+- Reports in French no longer mix in English.
+
 **A setup page instead of a long guide**
 - To install KoNote on a new Ubuntu server, type one command and finish in the browser. The page installs KoNote, makes the keys, checks that you saved them, makes the first account, sends a test alert, and sends the first backup copy.
 - An outside service now tells two people when the login page stops opening, a backup fails, the disk fills up or the certificate does not renew.

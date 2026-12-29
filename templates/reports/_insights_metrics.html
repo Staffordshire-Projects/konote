@@ -9,6 +9,7 @@
     <h4>{{ ach.name }} <small class="muted">(n={{ ach.total }})</small></h4>
 
     {# Horizontal progress bar #}
+    {% if ach.achieved_pct is not None %}
     <div class="insights-outcome-bar-container">
         <div class="insights-outcome-bar" role="progressbar"
              aria-valuenow="{{ ach.achieved_pct }}" aria-valuemin="0" aria-valuemax="100"
@@ -23,9 +24,10 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
 
     <div class="insights-outcome-detail">
-        <span>{{ ach.achieved_count }} {% trans "of" %} {{ ach.total }}</span>
+        <span>{{ ach.achieved_count }} {% trans "of" %} {{ ach.total }} ({{ ach.percent }})</span>
         {% if ach.target_rate %}
         <span class="muted">({% blocktrans with target=ach.target_rate %}target: {{ target }}%{% endblocktrans %})</span>
         {% endif %}
@@ -53,12 +55,12 @@
                 <tr>
                     <td>{% trans "Achieved" %}</td>
                     <td>{{ ach.achieved_count }}</td>
-                    <td>{{ ach.achieved_pct }}%</td>
+                    <td>{{ ach.percent }}</td>
                 </tr>
                 <tr>
                     <td>{% trans "Not yet achieved" %}</td>
                     <td>{{ ach.not_achieved_count }}</td>
-                    <td>{{ ach.not_achieved_pct }}%</td>
+                    <td>{% if ach.not_achieved_pct is None %}{% trans "suppressed" %}{% else %}{{ ach.not_achieved_pct }}%{% endif %}</td>
                 </tr>
             </tbody>
         </table>

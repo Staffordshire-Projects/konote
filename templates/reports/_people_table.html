@@ -1,0 +1,19 @@
+{% load i18n %}{# People counted by group. Needs: breakdown #}
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{{ breakdown.label }}</th>
+            <th scope="col">{% trans "People" %}</th>
+            <th scope="col">{% trans "Percentage" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in breakdown.rows %}
+        <tr>
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ row.count }}</td>
+            <td>{{ row.percent }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

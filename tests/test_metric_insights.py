@@ -179,10 +179,12 @@ class MetricDistributionTest(TestCase):
         self.assertIsNotNone(dist)
         # 3 in low band → suppressed
         self.assertEqual(dist["band_low_count"], "< 5")
-        # 0 in mid band → suppressed
-        self.assertEqual(dist["band_mid_count"], "< 5")
-        # 7 in high band → shown
-        self.assertEqual(dist["band_high_count"], 7)
+        self.assertIsNone(dist["band_low_pct"])
+        # Nobody is in the middle band, and that identifies nobody
+        self.assertEqual(dist["band_mid_count"], 0)
+        # 7 in the high band is hidden too: 10 people less 7 would give 3
+        self.assertEqual(dist["band_high_count"], "suppressed")
+        self.assertIsNone(dist["band_high_pct"])
 
     def test_n_less_than_10_metric_excluded(self):
         """Metrics with fewer than 10 participants should be excluded."""
@@ -254,15 +256,15 @@ class AchievementRateTest(TestCase):
         """Achievement rate should count success values correctly."""
         for i in range(7):
             self._create_participant_with_achievement(f"EMP-{i:03d}", "Employed")
-        for i in range(3):
+        for i in range(5):
             self._create_participant_with_achievement(f"UNEMP-{i:03d}", "Unemployed")
 
         result = get_achievement_rates(self.program, self.date_from, self.date_to)
         ach = result.get(self.metric.pk)
         self.assertIsNotNone(ach)
         self.assertEqual(ach["achieved_count"], 7)
-        self.assertEqual(ach["total"], 10)
-        self.assertEqual(ach["achieved_pct"], 70.0)
+        self.assertEqual(ach["total"], 12)
+        self.assertEqual(ach["percent"], "58.3%")
         self.assertEqual(ach["target_rate"], 70)
 
     def test_achievement_n_less_than_10_excluded(self):
@@ -639,7 +641,7 @@ class SummaryBuildersTest(TestCase):
     def test_outcomes_summary_with_data(self):
         from apps.reports.insights_views import _build_outcomes_summary
         achievements = {
-            1: {"achieved_pct": 70.0, "name": "Employment", "target_rate": 80},
+            1: {"achieved_pct": 70.0, "percent": "70.0%", "name": "Employment", "target_rate": 80},
         }
         result = _build_outcomes_summary(achievements)
         self.assertIn("70.0%", result)

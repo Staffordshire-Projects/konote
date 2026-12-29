@@ -1,0 +1,19 @@
+{% load i18n %}{# Service figures. Needs: service #}
+<table class="figures">
+    <tbody>
+        <tr><th scope="row">{% trans "People served" %}</th><td>{{ service.served }}</td></tr>
+        <tr><th scope="row">{% trans "New people" %}</th><td>{{ service.new }}</td></tr>
+        <tr><th scope="row">{% trans "Contacts" %}</th><td>{{ service.contacts }}</td></tr>
+        {% if service.attempts %}
+        <tr><th scope="row">{% trans "Unanswered calls and messages left" %}</th><td>{{ service.attempts }}</td></tr>
+        {% endif %}
+        {% if service.sessions %}
+        <tr><th scope="row">{% trans "Group sessions" %}</th><td>{{ service.sessions }}</td></tr>
+        <tr><th scope="row">{% trans "Attendances at group sessions" %}</th><td>{{ service.attendances }}</td></tr>
+        <tr><th scope="row">{% trans "Average attendance per session" %}</th><td>{{ service.average_attendance }}</td></tr>
+        {% endif %}
+        {% if outcomes %}
+        <tr><th scope="row">{% trans "People with a result" %}</th><td>{{ measured }}</td></tr>
+        {% endif %}
+    </tbody>
+</table>

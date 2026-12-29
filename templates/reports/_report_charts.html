@@ -1,0 +1,5 @@
+{% load i18n %}{% for chart in program.charts %}
+<div class="chart-container">
+    <img src="{{ chart.chart_data_uri }}" alt="{% blocktrans with label=chart.label %}Bar chart showing {{ label }} across demographic groups{% endblocktrans %}" class="chart-image">
+</div>
+{% endfor %}

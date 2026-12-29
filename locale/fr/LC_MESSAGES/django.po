@@ -11413,10 +11413,7 @@ msgid "Displayed in the footer for staff to contact."
 msgstr "Affiché dans le pied de page comme contact pour le personnel."
 
 msgid "Error applying configuration. Please check the logs and try again."
-msgstr ""
-"Erreur lors de l'application de la configuration. Veuillez vérifier les "
-"journaux et réessayer.Erreur lors de l’application de la configuration. "
-"Veuillez vérifier les journaux et réessayer."
+msgstr "Erreur lors de l'application de la configuration. Veuillez vérifier les journaux et réessayer."
 
 msgid "Feature Toggles"
 msgstr "Fonctionnalités"
@@ -15116,10 +15113,7 @@ msgid "Show data from"
 msgstr "Afficher les données de"
 
 msgid "Something went wrong generating the report. Please try again."
-msgstr ""
-"Une erreur s'est produite lors de la génération du rapport. Veuillez "
-"réessayer.Une erreur est survenue lors de la génération du rapport. Veuillez"
-" réessayer."
+msgstr "Une erreur s'est produite lors de la génération du rapport. Veuillez réessayer."
 
 msgid "This field is required for a custom date range."
 msgstr "Ce champ est requis pour une plage de dates personnalisée."
@@ -16111,10 +16105,7 @@ msgid "Information to Gather"
 msgstr "Information à recueillir"
 
 msgid "Invalid code. Please check your authenticator app and try again."
-msgstr ""
-"Code invalide. Veuillez vérifier votre application d'authentification et "
-"réessayer.Code invalide. Vérifiez votre application d’authentification et "
-"réessayez."
+msgstr "Code invalide. Veuillez vérifier votre application d'authentification et réessayer."
 
 msgid "Invalid code. Please enter a valid verification code to disable MFA."
 msgstr ""
@@ -16518,8 +16509,7 @@ msgstr ""
 msgid "Something went wrong generating the preview. Please try again."
 msgstr ""
 "Une erreur s'est produite lors de la génération de l'aperçu. Veuillez "
-"réessayer.Une erreur est survenue lors de la génération de l’aperçu. "
-"Veuillez réessayer."
+"réessayer."
 
 msgid "Statistic"
 msgstr "Statistique"
@@ -18238,10 +18228,7 @@ msgstr ""
 "contacter le support."
 
 msgid "Something went wrong generating your calendar link. Please try again."
-msgstr ""
-"Une erreur s'est produite lors de la génération de votre lien de calendrier."
-" Veuillez réessayer.Une erreur s'est produite lors de la génération de votre"
-" lien de calendrier. Veuillez réessayer."
+msgstr "Une erreur s'est produite lors de la génération de votre lien de calendrier. Veuillez réessayer."
 
 msgid "Skip to results"
 msgstr "Passer aux résultats"
@@ -18405,7 +18392,7 @@ msgid "Without Notes This Period"
 msgstr "Sans notes cette période"
 
 msgid "suppressed"
-msgstr "supprimé"
+msgstr "masqué"
 
 msgid "URL-safe identifier, e.g. 'youth-services'. Used as schema name."
 msgstr ""
@@ -19093,9 +19080,7 @@ msgid "Event updated."
 msgstr "Événement mis à jour."
 
 msgid "Too many requests. Please wait a few minutes before trying again."
-msgstr ""
-"Trop de demandes. Veuillez attendre quelques minutes avant de réessayer.Trop"
-" de requêtes. Veuillez patienter quelques minutes avant de réessayer."
+msgstr "Trop de demandes. Veuillez attendre quelques minutes avant de réessayer."
 
 msgid "Data & Measurement"
 msgstr "Données et mesure"
@@ -25678,3 +25663,198 @@ msgid "Add %(n)s person"
 msgid_plural "Add %(n)s people"
 msgstr[0] "Ajouter %(n)s personne"
 msgstr[1] "Ajouter %(n)s personnes"
+
+msgid "%(program)s has %(active)d active participants. In the last %(days)d days: %(new)s new people, %(contacts)d contacts, %(sessions)d group sessions. "
+msgstr "%(program)s compte %(active)d participants actifs. Au cours des %(days)d derniers jours : %(new)s nouvelles personnes, %(contacts)d contacts, %(sessions)d séances de groupe. "
+
+msgid "people who reached it"
+msgstr "personnes ayant atteint le résultat"
+
+msgid "people"
+msgstr "personnes"
+
+msgid "average"
+msgstr "moyenne"
+
+msgid "average change"
+msgstr "évolution moyenne"
+
+msgid "Average change"
+msgstr "Évolution moyenne"
+
+msgid "%(goal)s or higher"
+msgstr "%(goal)s ou plus"
+
+msgid "%(goal)s or lower"
+msgstr "%(goal)s ou moins"
+
+msgid "Everyone"
+msgstr "Tout le monde"
+
+msgid "People served"
+msgstr "Personnes servies"
+
+msgid "New people"
+msgstr "Nouvelles personnes"
+
+msgid "Unanswered calls and messages left"
+msgstr "Appels sans réponse et messages laissés"
+
+msgid "Attendances at group sessions"
+msgstr "Présences aux séances de groupe"
+
+msgid "Average attendance per session"
+msgstr "Présence moyenne par séance"
+
+msgid "Organization"
+msgstr "Organisme"
+
+msgid "People measured"
+msgstr "Personnes évaluées"
+
+msgid "People with two or more scores"
+msgstr "Personnes ayant au moins deux résultats"
+
+msgid "First average"
+msgstr "Première moyenne"
+
+msgid "Latest average"
+msgstr "Dernière moyenne"
+
+msgid "Better when"
+msgstr "Meilleur résultat"
+
+msgid "People who reached it"
+msgstr "Personnes ayant atteint le résultat"
+
+msgid "What these figures mean"
+msgstr "Ce que ces chiffres signifient"
+
+msgid "This program is confidential, so its people are not broken down by age or any other characteristic."
+msgstr "Ce programme est confidentiel. Les personnes servies ne sont donc pas réparties selon l'âge ni aucune autre caractéristique."
+
+msgid "People"
+msgstr "Personnes"
+
+msgid "All programs together"
+msgstr "Tous les programmes ensemble"
+
+msgid "No results were recorded in this period."
+msgstr "Aucun résultat n'a été consigné pendant cette période."
+
+msgid "lower"
+msgstr "plus bas"
+
+msgid "higher"
+msgstr "plus élevé"
+
+msgid "Your admin sets these up to match a specific partner's reporting format (e.g., age brackets, employment categories). Pick one to format your export the way that partner expects. You can preview what each template includes below."
+msgstr "Votre administrateur configure ces modèles selon le format de rapport d'un partenaire précis (p. ex., tranches d'âge, catégories d'emploi). Choisissez-en un pour présenter votre exportation comme ce partenaire l'attend. Vous pouvez voir ci-dessous ce que contient chaque modèle."
+
+msgid "— Select a period —"
+msgstr "— Sélectionner une période —"
+
+msgid "Confidential programs are not broken down by age or any other characteristic. Choose “No grouping”."
+msgstr "Les programmes confidentiels ne sont pas répartis selon l'âge ni aucune autre caractéristique. Choisissez « Aucun regroupement »."
+
+msgid "%(scored)d scored"
+msgstr "%(scored)d évalués"
+
+msgid "Calendar years"
+msgstr "Années civiles"
+
+msgid "January to December %(year)s"
+msgstr "Janvier à décembre %(year)s"
+
+msgid "You do not have permission to export data."
+msgstr "Vous n'avez pas l'autorisation d'exporter des données."
+
+msgid "Trend in staff ratings"
+msgstr "Tendance des évaluations du personnel"
+
+msgid "Distribution of participants across outcome bands, based on their most recent score. Each person is counted once. If several goals use the measure, the middle score is used."
+msgstr "Répartition des participants selon leur résultat le plus récent. Chaque personne est comptée une seule fois. Si plusieurs objectifs utilisent la même mesure, le résultat du milieu est retenu."
+
+msgid "Lower scores are better on this measure."
+msgstr "Pour cette mesure, un résultat plus bas est meilleur."
+
+msgid "Some figures are hidden because they describe fewer than five people."
+msgstr "Certains chiffres sont masqués parce qu'ils concernent moins de cinq personnes."
+
+msgid "Choose a program, a period and the measures to include."
+msgstr "Choisissez un programme, une période et les mesures à inclure."
+
+msgid "This report contains totals and averages only. Figures about fewer than five people are hidden. It has no participant names or record IDs, and no staff names."
+msgstr "Ce rapport contient seulement des totaux et des moyennes. Les chiffres concernant moins de cinq personnes sont masqués. Il ne contient ni nom ni numéro de dossier de participant, ni nom d'employé."
+
+msgid "The file starts with totals and averages for the program. Below them, each row is one score recorded for one participant, with these columns:"
+msgstr "Le fichier commence par les totaux et les moyennes du programme. Ensuite, chaque ligne correspond à un résultat consigné pour un participant, avec les colonnes suivantes :"
+
+msgid "This report contains %(strong_open)ssummary counts only%(strong_close)s — counts and percentages grouped by category. No personal identifiers are included."
+msgstr "Ce rapport contient %(strong_open)sseulement des chiffres sommaires%(strong_close)s : des nombres et des pourcentages regroupés par catégorie. Il ne contient aucun identifiant personnel."
+
+msgid "Someone in more than one program is counted once here."
+msgstr "Une personne inscrite à plus d'un programme est comptée une seule fois ici."
+
+msgid "Results"
+msgstr "Résultats"
+
+msgid "People with a result"
+msgstr "Personnes ayant un résultat"
+
+msgid "A confidential program is included, so its people are not broken down by age or any other characteristic."
+msgstr "Un programme confidentiel est inclus. Les personnes ne sont donc pas réparties selon l'âge ni aucune autre caractéristique."
+
+msgid "People served: people the program recorded a contact with, or marked present at a group session, during the period. Each person is counted once, and people who have since finished are included."
+msgstr "Personnes servies : les personnes avec qui le programme a consigné un contact, ou dont il a noté la présence à une séance de groupe, pendant la période. Chaque personne est comptée une seule fois, y compris celles qui ont terminé depuis."
+
+msgid "New people: people who started in the program for the first time during the period. Someone who left and came back is not new."
+msgstr "Nouvelles personnes : les personnes qui ont commencé le programme pour la première fois pendant la période. Une personne qui est partie puis revenue n'est pas nouvelle."
+
+msgid "Contacts: notes written by the program, except unanswered calls and messages left."
+msgstr "Contacts : les notes rédigées par le programme, sauf les appels sans réponse et les messages laissés."
+
+msgid "To protect people in small groups, counts under %(n)d are shown as “< %(n)d”. “Suppressed” marks a figure hidden because it would reveal a small group."
+msgstr "Pour protéger les personnes des petits groupes, les nombres inférieurs à %(n)d sont indiqués par « < %(n)d ». La mention « masqué » indique un chiffre caché parce qu'il révélerait un petit groupe."
+
+msgid "First and latest average: the average of the first and of the latest score in the period, for people with at least two scores."
+msgstr "Première et dernière moyennes : la moyenne du premier et du dernier résultat de la période, pour les personnes ayant au moins deux résultats."
+
+msgid "These results describe change among participants; they do not show that the program caused it."
+msgstr "Ces résultats décrivent l'évolution des participants. Ils ne démontrent pas que le programme en est la cause."
+
+msgid "Results by %(label)s"
+msgstr "Résultats selon %(label)s"
+
+msgid "lower is better"
+msgstr "un résultat plus bas est meilleur"
+
+msgid "%(goals)d goals are active. "
+msgstr "%(goals)d objectifs sont actifs. "
+
+msgid "%(joint_pct)d%% were developed jointly with participants. "
+msgstr "%(joint_pct)d %% ont été élaborés avec les participants. "
+
+msgid "%(ach_pct)d%% of tracked goals show improvement or achievement."
+msgstr "%(ach_pct)d %% des objectifs suivis montrent une amélioration ou une réussite."
+
+msgid "This export %(strong_open)sdoes not%(strong_close)s contain participant names, contact information, addresses, or session notes. However, it %(strong_open)sdoes%(strong_close)s contain client record IDs and staff names, which are considered personal information."
+msgstr "Cette exportation %(strong_open)sne contient pas%(strong_close)s les noms, les coordonnées, les adresses ni les notes de séance des participants. Elle %(strong_open)scontient%(strong_close)s toutefois des numéros de dossier et des noms d'employés, qui sont des renseignements personnels."
+
+msgid "Program Outcome Report — %(name)s"
+msgstr "Rapport sur les résultats du programme — %(name)s"
+
+msgid "%(date)s by %(author)s"
+msgstr "%(date)s par %(author)s"
+
+msgid "Showing first 100 of %(total)s rows. Download the full report to see all data."
+msgstr "Les 100 premières lignes sur %(total)s sont affichées. Téléchargez le rapport complet pour voir toutes les données."
+
+msgid "Leave them all unticked to report only on people served, contacts and group attendance."
+msgstr "Laissez toutes les cases vides pour un rapport portant seulement sur les personnes servies, les contacts et les présences aux séances de groupe."
+
+msgid "Nobody was served by this program in this period. Try another program or period."
+msgstr "Ce programme n'a servi personne pendant cette période. Essayez un autre programme ou une autre période."
+
+msgid "Outcome figure hidden to protect a small group"
+msgstr "Résultat masqué pour protéger un petit groupe"

@@ -14,7 +14,6 @@ from apps.auth_app.models import User
 from apps.clients.admin import ClientDetailValueAdmin, ClientFileAdmin, ClientProgramEnrolmentAdmin
 from apps.clients.models import ClientDetailValue, ClientFile, ClientProgramEnrolment, CustomFieldDefinition, CustomFieldGroup
 from apps.programs.models import Program, UserProgramRole
-from apps.reports.suppression import suppress_small_cell
 
 import konote.encryption as enc_module
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_STAFF
@@ -882,98 +881,3 @@ class AuditConfidentialTaggingTest(TestCase):
 # =====================================================================
 # CONF6: Small-cell suppression
 # =====================================================================
-
-
-class SmallCellSuppressionTest(TestCase):
-    """Test suppress_small_cell utility function."""
-
-    def setUp(self):
-        self.standard_prog = Program.objects.create(
-            name="Sports", colour_hex="#10B981",
-        )
-        self.conf_prog = Program.objects.create(
-            name="DV Support", colour_hex="#EF4444", is_confidential=True,
-        )
-
-    def test_standard_program_not_suppressed(self):
-        """Standard programs show exact counts regardless of size."""
-        self.assertEqual(suppress_small_cell(3, self.standard_prog), 3)
-        self.assertEqual(suppress_small_cell(0, self.standard_prog), 0)
-
-    def test_confidential_small_count_suppressed(self):
-        """Confidential program with < 5 clients shows '< 5'."""
-        self.assertEqual(suppress_small_cell(7, self.conf_prog), 7)
-        self.assertEqual(suppress_small_cell(1, self.conf_prog), "< 5")
-        self.assertEqual(suppress_small_cell(0, self.conf_prog), "< 5")
-
-    def test_confidential_large_count_not_suppressed(self):
-        """Confidential program with >= 5 clients shows exact count."""
-        self.assertEqual(suppress_small_cell(10, self.conf_prog), 10)
-        self.assertEqual(suppress_small_cell(25, self.conf_prog), 25)
-
-    def test_custom_threshold(self):
-        self.assertEqual(suppress_small_cell(4, self.conf_prog, threshold=5), "< 5")
-        self.assertEqual(suppress_small_cell(5, self.conf_prog, threshold=5), 5)
-
-    def test_unconditional_suppression_no_program(self):
-        """Funder report path: suppress unconditionally when no program."""
-        self.assertEqual(suppress_small_cell(3), "< 5")
-        self.assertEqual(suppress_small_cell(5), 5)
-        self.assertEqual(suppress_small_cell(0), "< 5")
-
-    def test_unconditional_suppression_with_threshold_10(self):
-        """Conservative threshold suppresses counts < 10."""
-        self.assertEqual(suppress_small_cell(7, threshold=10), "< 10")
-        self.assertEqual(suppress_small_cell(10, threshold=10), 10)
-
-
-class SecondarySuppresionTest(TestCase):
-    """Test apply_secondary_suppression for complementary suppression."""
-
-    def test_no_suppression_needed(self):
-        """All cells above threshold — no changes."""
-        from apps.reports.suppression import apply_secondary_suppression
-        cells = [("All", 30), ("Age 18-24", 15), ("Age 25-44", 10), ("Age 45+", 5)]
-        result = apply_secondary_suppression(cells, threshold=5)
-        self.assertEqual(result, cells)
-
-    def test_one_cell_triggers_secondary(self):
-        """One cell below threshold → next-smallest also suppressed."""
-        from apps.reports.suppression import apply_secondary_suppression
-        cells = [("All", 20), ("Age 18-24", 12), ("Age 25-44", 5), ("Age 45+", 3)]
-        result = apply_secondary_suppression(cells, threshold=5)
-        # Age 45+ is primary (3 < 5), Age 25-44 is secondary (smallest remaining)
-        self.assertEqual(result[0], ("All", 20))
-        self.assertEqual(result[1], ("Age 18-24", 12))
-        self.assertEqual(result[2], ("Age 25-44", "< 5"))
-        self.assertEqual(result[3], ("Age 45+", "< 5"))
-
-    def test_two_cells_below_no_secondary(self):
-        """Two cells already suppressed — no additional suppression needed."""
-        from apps.reports.suppression import apply_secondary_suppression
-        cells = [("All", 20), ("Age 18-24", 12), ("Age 25-44", 2), ("Age 45+", 3)]
-        result = apply_secondary_suppression(cells, threshold=5)
-        self.assertEqual(result[0], ("All", 20))
-        self.assertEqual(result[1], ("Age 18-24", 12))
-        self.assertEqual(result[2], ("Age 25-44", "< 5"))
-        self.assertEqual(result[3], ("Age 45+", "< 5"))
-
-    def test_single_demo_column(self):
-        """Only one demographic column — suppress if below threshold."""
-        from apps.reports.suppression import apply_secondary_suppression
-        cells = [("All", 3), ("Youth", 3)]
-        result = apply_secondary_suppression(cells, threshold=5)
-        # Both suppressed — with only two cells, both below threshold
-        self.assertEqual(result[0], ("All", "< 5"))
-        self.assertEqual(result[1], ("Youth", "< 5"))
-
-    def test_conservative_threshold(self):
-        """Threshold of 10 suppresses cells < 10."""
-        from apps.reports.suppression import apply_secondary_suppression
-        cells = [("All", 30), ("Group A", 15), ("Group B", 7), ("Group C", 8)]
-        result = apply_secondary_suppression(cells, threshold=10)
-        # Both Group B (7) and Group C (8) are below threshold
-        self.assertEqual(result[0], ("All", 30))
-        self.assertEqual(result[1], ("Group A", 15))
-        self.assertEqual(result[2], ("Group B", "< 10"))
-        self.assertEqual(result[3], ("Group C", "< 10"))

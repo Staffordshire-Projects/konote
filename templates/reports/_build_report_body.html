@@ -1,0 +1,20 @@
+{% load i18n %}<h2>{% trans "Service" %}</h2>
+{% include "reports/_report_service.html" %}
+{% for breakdown in people %}
+{% include "reports/_people_table.html" %}
+{% endfor %}
+{% if metric_names %}
+<h2>{% trans "Results" %}</h2>
+{% if outcomes %}
+{% include "reports/_report_outcomes.html" %}
+{% else %}
+<p>{% trans "No results were recorded in this period." %}</p>
+{% endif %}
+{% endif %}
+{% if breakdowns_withheld %}
+<p>{% trans "A confidential program is included, so its people are not broken down by age or any other characteristic." %}</p>
+{% endif %}
+{% for breakdown in breakdowns %}{% if breakdown.rows %}
+<h2>{% blocktrans with label=breakdown.label %}Results by {{ label }}{% endblocktrans %}</h2>
+{% include "reports/_report_outcomes.html" with outcomes=breakdown.rows group_label=breakdown.label %}
+{% endif %}{% endfor %}

@@ -228,8 +228,7 @@ class TemplateReportPreviewTest(TestCase):
         """Build POST data for template-driven preview."""
         data = {
             "report_template": str(self.template.pk),
-            "date_from": "2025-04-01",
-            "date_to": "2026-03-31",
+            "period": "2025-04-01|2026-03-31",
             "format": "csv",
             "recipient": "Board of Directors",
             "recipient_reason": "Quarterly update",
@@ -269,8 +268,8 @@ class TemplateReportPreviewTest(TestCase):
             self._preview_post_data(),
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Service Statistics")
-        self.assertContains(resp, "Total Individuals Served")
+        self.assertContains(resp, "People served")
+        self.assertContains(resp, "What these figures mean")
 
     def test_preview_contains_download_buttons(self):
         """Preview page should have Download PDF and Download CSV buttons."""
@@ -450,9 +449,7 @@ class AdhocReportPreviewTest(TestCase):
         data = {
             "program": str(self.program.pk),
             "metrics": [str(self.metric.pk)],
-            "fiscal_year": "",
-            "date_from": "2025-04-01",
-            "date_to": "2026-03-31",
+            "period": "2025",
             "format": "csv",
             "recipient": "Internal team",
             "recipient_reason": "Program review",
@@ -480,7 +477,7 @@ class AdhocReportPreviewTest(TestCase):
             self._preview_post_data(),
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Summary Statistics")
+        self.assertContains(resp, "People measured")
         self.assertContains(resp, "Engagement Score")
 
     def test_preview_shows_program_name(self):
@@ -574,8 +571,7 @@ class AdhocReportPreviewTest(TestCase):
         resp = self.http_client.post(
             "/reports/export/",
             self._preview_post_data(
-                date_from="2020-01-01",
-                date_to="2020-01-31",
+                period="2024",
             ),
         )
         self.assertEqual(resp.status_code, 200)

@@ -59,7 +59,7 @@ Use this checklist once a year (or after any security incident) to verify that c
 ## 5. Reports & Exports
 
 - [ ] Exported CSV files do **not** include confidential program client data for non-authorised users
-- [ ] Aggregate reports use small-cell suppression (show "< 10" for confidential programs with fewer than 10 clients)
+- [ ] Reports show counts under 5 as "< 5", and do not break down the confidential program by age or any other characteristic
 - [ ] PDF exports do **not** leak confidential program enrolment information
 - [ ] Funder reports do **not** include confidential program data unless the funder is explicitly authorised
 

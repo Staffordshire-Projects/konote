@@ -1,0 +1,45 @@
+{% load i18n %}{# Results. Needs: outcomes; optional group_label for a breakdown #}
+{% regroup outcomes|dictsort:"is_answer" by is_answer as kinds %}
+{% for kind in kinds %}
+<div class="table-responsive">
+<table>
+    <thead>
+        <tr>
+            {% if group_label %}<th scope="col">{{ group_label }}</th>{% endif %}
+            {% if kind.grouper %}
+            <th scope="col">{% trans "Result" %}</th>
+            <th scope="col">{% trans "People measured" %}</th>
+            <th scope="col">{% trans "People who reached it" %}</th>
+            <th scope="col">{% trans "Percentage" %}</th>
+            {% else %}
+            <th scope="col">{% trans "Measure" %}</th>
+            <th scope="col">{% trans "People measured" %}</th>
+            <th scope="col">{% trans "People with two or more scores" %}</th>
+            <th scope="col">{% trans "First average" %}</th>
+            <th scope="col">{% trans "Latest average" %}</th>
+            <th scope="col">{% trans "Average change" %}</th>
+            {% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in kind.list %}
+        <tr>
+            {% if group_label %}<td>{{ row.group }}</td>{% endif %}
+            <th scope="row">{{ row.name }}{% if row.lower_is_better and not row.is_answer %}
+                <small>({% trans "lower is better" %})</small>{% endif %}</th>
+            <td>{{ row.measured }}</td>
+            {% if row.is_answer %}
+            <td>{{ row.success }}</td>
+            <td>{{ row.percent }}</td>
+            {% else %}
+            <td>{{ row.measured_twice }}</td>
+            <td>{{ row.first }}</td>
+            <td>{{ row.latest }}</td>
+            <td>{% if row.change > 0 %}+{% endif %}{{ row.change }}</td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endfor %}

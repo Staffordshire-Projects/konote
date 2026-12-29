@@ -25,6 +25,8 @@ from apps.programs.access import in_programs
 from apps.clients.models import ClientProgramEnrolment
 from apps.notes.models import ProgressNote, ProgressNoteTarget
 
+from .service import own_notes
+
 logger = logging.getLogger(__name__)
 
 # ── Language detection (EN/FR heuristic) ─────────────────────────────
@@ -105,11 +107,7 @@ def get_structured_insights(program=None, client_file=None, date_from=None, date
         notes_qs = notes_qs.filter(in_programs(program_ids))
     if program:
         # Only this program's own notes, not other work with the same people
-        notes_qs = notes_qs.filter(
-            in_programs([program.pk]),
-            client_file__enrolments__program=program,
-            client_file__enrolments__status="active",
-        )
+        notes_qs = notes_qs.filter(pk__in=own_notes([program]).values("pk"))
     if date_from:
         notes_qs = notes_qs.filter(_effective_date__date__gte=date_from)
     if date_to:
@@ -286,15 +284,11 @@ def collect_quotes(program=None, client_file=None, date_from=None, date_to=None,
             plan_target__plan_section__program_id__in=program_ids,
         )
     if program:
+        # Only this program's own work, never another program's words
         targets_qs = targets_qs.filter(
-            progress_note__client_file__enrolments__program=program,
-            progress_note__client_file__enrolments__status="active",
-        ).filter(
-            # Only this program's own work, never another program's words
-            Q(progress_note__author_program=program)
-            | Q(progress_note__author_program__isnull=True),
             Q(plan_target__plan_section__program=program)
             | Q(plan_target__plan_section__program__isnull=True),
+            progress_note__in=own_notes([program]),
         )
     if date_from:
         targets_qs = targets_qs.filter(_effective_date__date__gte=date_from)
@@ -362,12 +356,7 @@ def collect_quotes(program=None, client_file=None, date_from=None, date_to=None,
                 Q(author_program_id__in=program_ids) | Q(author_program__isnull=True),
             )
         if program:
-            notes_qs = notes_qs.filter(
-                client_file__enrolments__program=program,
-                client_file__enrolments__status="active",
-            ).filter(
-                Q(author_program=program) | Q(author_program__isnull=True),
-            )
+            notes_qs = notes_qs.filter(pk__in=own_notes([program]).values("pk"))
         if date_from:
             notes_qs = notes_qs.filter(_effective_date__date__gte=date_from)
         if date_to:
