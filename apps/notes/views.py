@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
 logger = logging.getLogger(__name__)
 
@@ -545,15 +546,6 @@ def quick_note_create(request, client_id):
                     note.circle_id = circle_id
                 note.save()
 
-                # Auto-complete any pending follow-ups from this author for this client
-                ProgressNote.objects.filter(
-                    client_file=client,
-                    author=request.user,
-                    follow_up_date__isnull=False,
-                    follow_up_completed_at__isnull=True,
-                    status="default",
-                ).update(follow_up_completed_at=timezone.now())
-
             discard_draft(request.user, client, "quick")
             messages.success(request, _("Quick note saved."))
             _portal_access_reminder(request, client)
@@ -622,15 +614,6 @@ def quick_note_inline(request, client_id):
                 if circle_id:
                     note.circle_id = circle_id
                 note.save()
-
-                # Auto-complete pending follow-ups
-                ProgressNote.objects.filter(
-                    client_file=client,
-                    author=request.user,
-                    follow_up_date__isnull=False,
-                    follow_up_completed_at__isnull=True,
-                    status="default",
-                ).update(follow_up_completed_at=timezone.now())
 
             response = render(request, "notes/_quick_note_inline_buttons.html", {
                 "client": client,
@@ -845,15 +828,6 @@ def note_create(request, client_id):
                                         mf, val, note, request.user,
                                     )
 
-                # Auto-complete any pending follow-ups from this author for this client
-                ProgressNote.objects.filter(
-                    client_file=client,
-                    author=request.user,
-                    follow_up_date__isnull=False,
-                    follow_up_completed_at__isnull=True,
-                    status="default",
-                ).exclude(pk=note.pk).update(follow_up_completed_at=timezone.now())
-
             # Tier 1: Auto-link suggestion to existing themes (non-blocking).
             if note.participant_suggestion and note.suggestion_priority:
                 try:
@@ -1051,6 +1025,23 @@ def note_summary(request, note_id):
             getattr(request, 'user', None), note_id, e
         )
         raise
+
+
+@login_required
+@require_POST
+def follow_up_done(request, note_id):
+    """Mark the reader's own reminder as done. Nothing else closes one."""
+    note = get_object_or_404(ProgressNote, pk=note_id, author=request.user)
+    if _get_client_or_403(request, note.client_file_id) is None:
+        raise PermissionDenied(
+            _("You do not have access to this %(client)s.")
+            % {"client": request.get_term("client", _("participant"))}
+        )
+    if note.follow_up_date and note.follow_up_completed_at is None:
+        note.follow_up_completed_at = timezone.now()
+        note.save(update_fields=["follow_up_completed_at"])
+    messages.success(request, _("Follow-up marked as done."))
+    return redirect("home")
 
 
 @login_required

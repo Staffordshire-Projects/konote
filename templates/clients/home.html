@@ -174,7 +174,7 @@
     <dl class="stat-card{% if needs_attention_count > 0 %} stat-card-warning{% endif %}">
         <dt>{% trans "Needs Attention" %}</dt>
         <dd class="stat-value">{{ needs_attention_count }}</dd>
-        <dd class="stat-subtext">{% trans "no notes in 30 days" %}</dd>
+        <dd class="stat-subtext">{% trans "no contact in 30 days" %}</dd>
     </dl>
     <dl class="stat-card">
         <dt>{% trans "Notes Today" %}</dt>
@@ -228,7 +228,7 @@
                     </a>
                     <span class="priority-detail">{{ alert.content|truncatechars:40 }}</span>
                     <small class="secondary">{{ alert.created_at|date:"M j" }}</small>
-                    <button type="button" class="dismiss-btn hide-today-btn" aria-label="{% blocktrans with name=alert.client_file.display_name %}Hide alert for {{ name }} until tomorrow{% endblocktrans %}" title="{% trans 'Hide until tomorrow' %}">{% trans "Hide" %}</button>
+                    <button type="button" class="hide-today-btn" aria-label="{% blocktrans with name=alert.client_file.display_name %}Hide alert for {{ name }} until tomorrow{% endblocktrans %}" title="{% trans 'Hide until tomorrow' %}">{% trans "Hide" %}</button>
                 </li>
                 {% endfor %}
             </ul>
@@ -245,7 +245,11 @@
                     </a>
                     <span class="priority-detail">{{ note.notes_text|truncatechars:40 }}</span>
                     <small class="secondary">{{ note.follow_up_date|date:"M j" }}</small>
-                    <button type="button" class="dismiss-btn hide-today-btn" aria-label="{% blocktrans with name=note.client_file.display_name %}Hide follow-up for {{ name }} until tomorrow{% endblocktrans %}" title="{% trans 'Hide until tomorrow' %}">{% trans "Hide" %}</button>
+                    <form method="post" action="{% url 'notes:follow_up_done' note_id=note.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="compact-btn outline" aria-label="{% blocktrans with name=note.client_file.display_name %}Mark the follow-up for {{ name }} as done{% endblocktrans %}">{% trans "Done" %}</button>
+                    </form>
+                    <button type="button" class="hide-today-btn" aria-label="{% blocktrans with name=note.client_file.display_name %}Hide follow-up for {{ name }} until tomorrow{% endblocktrans %}" title="{% trans 'Hide until tomorrow' %}">{% trans "Hide" %}</button>
                 </li>
                 {% endfor %}
             </ul>
@@ -253,13 +257,13 @@
         {% endif %}
         {% if needs_attention %}
         <div class="priority-section">
-            <h2 class="priority-label">{% trans "No Recent Notes" %}</h2>
+            <h2 class="priority-label">{% trans "No Recent Contact" %}</h2>
             <ul class="card-list">
                 {% for item in needs_attention %}
                 <li class="priority-item dismissable-item" data-dismiss-key="attention-{{ item.client.pk }}">
                     <a href="{% url 'clients:client_detail' client_id=item.client.pk %}">{{ item.name }}</a>
-                    <span class="priority-detail secondary">{% trans "30+ days without notes" %}</span>
-                    <button type="button" class="dismiss-btn hide-today-btn" aria-label="{% blocktrans with name=item.name %}Hide attention item for {{ name }} until tomorrow{% endblocktrans %}" title="{% trans 'Hide until tomorrow' %}">{% trans "Hide" %}</button>
+                    <span class="priority-detail secondary">{% trans "30+ days without contact" %}</span>
+                    <button type="button" class="hide-today-btn" aria-label="{% blocktrans with name=item.name %}Hide attention item for {{ name }} until tomorrow{% endblocktrans %}" title="{% trans 'Hide until tomorrow' %}">{% trans "Hide" %}</button>
                 </li>
                 {% endfor %}
             </ul>
@@ -323,7 +327,7 @@
     });
 
     // Dismiss on click
-    document.querySelectorAll(".dismiss-btn").forEach(function (btn) {
+    document.querySelectorAll(".hide-today-btn").forEach(function (btn) {
         btn.addEventListener("click", function (e) {
             e.preventDefault();
             var item = btn.closest(".dismissable-item");

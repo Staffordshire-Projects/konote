@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n permissions_tags %}
 {# Partial: collapsed session summary card #}
 <article>
     <header>
@@ -19,6 +19,10 @@
                 <span class="badge badge-danger">{% trans "Rough" %}</span>
             {% endif %}
             <small>{{ session.present_count }}/{{ session.total_count }} {% trans "present" %}</small>
+            {% has_permission "group.log_session" as can_log_session %}
+            {% if can_log_session %}
+            <a href="{% url 'groups:session_edit' session_id=session.pk %}" aria-label="{% blocktrans with date=session.session_date|date:'Y-m-d' %}Correct the session of {{ date }}{% endblocktrans %}">{% trans "Correct" %}</a>
+            {% endif %}
         </div>
     </header>
     {% if session.notes %}

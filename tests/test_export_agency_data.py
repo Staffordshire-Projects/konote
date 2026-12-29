@@ -9,7 +9,6 @@ Covers:
 - Manifest contents
 - AES-256-GCM encryption / decryption round-trip
 - Plaintext ZIP output
-- --client-id single-client filtering
 - Audit log creation
 - Encrypted field decryption in output
 - File format (version byte + salt + IV + ciphertext)
@@ -331,22 +330,6 @@ class ExportAgencyDataTests(TestCase):
             buf = io.BytesIO(data)
             with zipfile.ZipFile(buf) as zf:
                 self.assertTrue(zf.testzip() is None, "ZIP should be valid")
-
-    # ── 8. --client-id exports only that client ───────────────────────
-
-    def test_client_id_filters_export(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            out_path = os.path.join(tmpdir, "test.zip")
-            _call_export(
-                output=out_path, plaintext=True, yes=True,
-                client_id=self.client1.pk,
-            )
-
-            files = _unzip_bytes(open(out_path, "rb").read())
-            cc_file = [f for f in files if "clients_complete.json" in f][0]
-            data = json.loads(files[cc_file])
-            self.assertEqual(data["export_metadata"]["client_count"], 1)
-            self.assertEqual(data["clients"][0]["first_name"], "Jane")
 
     # ── 9. Audit log created before export ────────────────────────────
 

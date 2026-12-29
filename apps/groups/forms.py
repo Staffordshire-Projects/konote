@@ -1,5 +1,6 @@
 """Group forms for session logging and membership."""
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.programs.models import Program
@@ -63,6 +64,35 @@ class SessionLogForm(forms.Form):
         required=False,
         label=_("Session notes"),
     )
+    save_anyway = forms.BooleanField(
+        required=False,
+        label=_("Yes, there was more than one session that day"),
+    )
+
+    def __init__(self, *args, group=None, session=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.group = group
+        self.session = session
+        self.same_day = False
+
+    def clean_session_date(self):
+        session_date = self.cleaned_data["session_date"]
+        if session_date > timezone.localdate():
+            raise forms.ValidationError(_("The date is in the future."))
+        return session_date
+
+    def clean(self):
+        cleaned = super().clean()
+        session_date = cleaned.get("session_date")
+        if session_date and not (self.session and self.session.session_date == session_date):
+            others = GroupSession.objects.filter(group=self.group, session_date=session_date)
+            if self.session:
+                others = others.exclude(pk=self.session.pk)
+            self.same_day = others.exists()
+            if self.same_day and not cleaned.get("save_anyway"):
+                self.add_error("save_anyway", _(
+                    "A session is already saved for this day. Tick the box to save another."))
+        return cleaned
 
 
 # ---------------------------------------------------------------------------
@@ -87,8 +117,16 @@ class SessionAttendanceForm(forms.Form):
             self.fields[f"highlight_{member.pk}"] = forms.CharField(
                 required=False,
                 max_length=500,
+                widget=forms.TextInput(attrs={"placeholder": _("Quick observation...")}),
                 label=_("Highlight for %(name)s") % {"name": member.display_name},
             )
+
+    def rows(self):
+        """Return (membership, present field, highlight field) to print."""
+        return [
+            (member, self[f"present_{member.pk}"], self[f"highlight_{member.pk}"])
+            for member in self._members
+        ]
 
     def get_attendance_data(self):
         """Return list of (membership, present, highlight_notes) tuples."""

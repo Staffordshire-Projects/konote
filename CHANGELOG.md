@@ -47,6 +47,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Evaluator Export and the small-population export are gone, with their access pages and approval steps. Even without names, files with one row per person can identify people in small programs. Funder reports, charts and the export of one participant's own file stay.
 - Records of past exports and who was given access stay in the database.
 
+**Everyday work**
+- A follow-up reminder stays on the home page until the worker presses "Done". Before, writing any other note removed it.
+- A saved group session can be corrected or deleted. The activity log keeps the earlier attendance.
+- KoNote refuses future dates for notes and group sessions, and asks before saving a second session for the same group on the same day.
+- In a detailed note, ticking a goal opens it fully. The whole form works from the keyboard.
+- The session date in a detailed note is filled in with today's date.
+- The home page lists people with "No Recent Contact". It counts group attendance as contact, and shows the full number, not only the first ten.
+- Charts and dates in the participant portal follow the day of the session, not the day the note was typed.
+- About 430 French messages that appeared twice in a row now appear once.
+- The `--client-id` option of `export_agency_data` is gone. For one person's file, use "Export All Data" on their page.
+
 **Reports that count people**
 - "People served" counts each person once, however many notes they have. It includes group attendance and people who have since finished. Someone in two programs is counted once in the overall total.
 - Reports now show group sessions, attendances and average attendance. Build a Report works without choosing any measures, so attendance-only programs can use it.

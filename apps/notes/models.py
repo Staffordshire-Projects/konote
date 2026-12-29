@@ -430,7 +430,7 @@ class ProgressNote(models.Model):
     def effective_date(self):
         """The date this note is for (backdate if set, otherwise created_at)."""
         from django.utils import timezone
-        return self.backdate or self.created_at or timezone.now()
+        return timezone.localtime(self.backdate or self.created_at or timezone.now())
 
 
 class ProgressNoteTarget(models.Model):

@@ -366,6 +366,7 @@ does not connect as `audit_reader`.
 - `group_detail` — Group detail with members and sessions
 - `group_create` / `group_edit` — Create and edit groups
 - `session_log` — Log a group session with attendance, notes, and member highlights
+- `session_edit` / `session_delete` — Correct or remove a saved session (the earlier attendance is kept in the audit log)
 - `membership_add` / `membership_remove` — Manage group membership
 - `attendance_report` — Attendance summary for a group
 
@@ -894,6 +895,7 @@ MIDDLEWARE = [
 /notes/<id>/full/               GET, POST   Full note
 /notes/<id>/                    GET         View note
 /notes/<id>/cancel/             POST        Cancel note
+/notes/<id>/follow-up-done/     POST        Mark own follow-up as done
 /notes/templates/               GET         Note templates (admin)
 ```
 
@@ -997,6 +999,8 @@ MIDDLEWARE = [
 /groups/<id>/                                       GET         Group detail
 /groups/<id>/edit/                                  GET, POST   Edit group
 /groups/<id>/session/                               GET, POST   Log group session
+/groups/session/<id>/edit/                          GET, POST   Correct a saved session
+/groups/session/<id>/delete/                        GET, POST   Delete a saved session
 /groups/<id>/member/add/                            GET, POST   Add group member
 /groups/member/<membership_id>/remove/              POST        Remove group member
 /groups/<id>/attendance/                            GET         Attendance report

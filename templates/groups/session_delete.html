@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete Session" %} — {{ group.name }} — {{ site.product_name|default:"KoNote" }}{% endblock %}
+
+{% block content %}
+{% include "_breadcrumbs.html" %}
+
+<h1>{% trans "Delete Session" %} — {{ group.name }}, {{ session.session_date|date:"Y-m-d" }}</h1>
+<p>{% trans "This removes the session, its attendance and its notes. It cannot be undone. Delete a session only if it was saved by mistake." %}</p>
+
+<form method="post">
+    {% csrf_token %}
+    <div role="group">
+        <button type="submit">{% trans "Delete Session" %}</button>
+        <a href="{% url 'groups:session_edit' session_id=session.pk %}" role="button" class="outline">{% trans "Cancel" %}</a>
+    </div>
+</form>
+{% endblock %}
