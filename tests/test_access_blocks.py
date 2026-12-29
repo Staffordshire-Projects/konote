@@ -367,6 +367,16 @@ class BlockHoldsEverywhereTest(BlockBase):
         block.save()
         self.assertEqual(self.client.get(f"/reports/download/{about.pk}/").status_code, 200)
 
+    def test_opening_a_link_does_not_remove_a_role(self):
+        role = UserProgramRole.objects.get(user=self.worker)
+        url = f"/programs/{self.program.pk}/roles/{role.pk}/remove/"
+        self.assertEqual(self._get(self.admin, url).status_code, 405)
+        role.refresh_from_db()
+        self.assertEqual(role.status, "active")
+        self.assertEqual(self._post(self.admin, url, {}).status_code, 200)
+        role.refresh_from_db()
+        self.assertEqual(role.status, "removed")
+
     def test_program_activity_log(self):
         # What a manager opens and changes in the file is logged
         self._post(self.pm2, self.url, {"worker": self.pm.pk, "reason": "x"})

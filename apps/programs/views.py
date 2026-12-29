@@ -9,6 +9,7 @@ from django.http import HttpResponseForbidden, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER, ROLE_RECEPTIONIST
 from apps.auth_app.decorators import admin_required
@@ -216,6 +217,7 @@ def program_add_role(request, program_id):
 
 @login_required
 @admin_required
+@require_POST
 def program_remove_role(request, program_id, role_id):
     """HTMX: remove a user from a program (set status to removed)."""
     role = get_object_or_404(UserProgramRole, pk=role_id, program_id=program_id)
@@ -247,8 +249,6 @@ def select_program(request):
         "options": options,
     })
 
-
-from django.views.decorators.http import require_POST
 
 @login_required
 @require_POST
