@@ -18,7 +18,7 @@
         {% for match in duplicate_matches %}
         <li style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
             <span>
-                <a href="{% url 'clients:client_detail' pk=match.client.pk %}">
+                <a href="{% url 'clients:client_detail' client_id=match.client.pk %}">
                     {{ match.client.first_name }} {{ match.client.last_name }}
                 </a>
                 {% if match.match_type == "email_exact" %}
@@ -91,7 +91,7 @@
     <h2>{% trans "Review Details" %}</h2>
     <dl>
         <dt>{% trans "Client Record" %}</dt>
-        <dd><a href="{% url 'clients:client_detail' pk=submission.client_file.pk %}">
+        <dd><a href="{% url 'clients:client_detail' client_id=submission.client_file.pk %}">
             {{ submission.client_file.first_name }} {{ submission.client_file.last_name }}
         </a></dd>
 

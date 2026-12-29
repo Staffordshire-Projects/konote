@@ -232,9 +232,12 @@ def pending_erasures(request):
     count = cache.get(cache_key)
     if count is None:
         from apps.clients.models import ErasureRequest
+        from apps.programs.access import get_blocked_client_ids
 
         # Requests to approve, and approved deletions that have not run
-        waiting = ErasureRequest.objects.filter(status__in=["pending", "scheduled"])
+        waiting = ErasureRequest.objects.filter(
+            status__in=["pending", "scheduled"],
+        ).exclude(client_file__in=get_blocked_client_ids(request.user))
         if request.user.is_admin:
             count = sum(1 for r in waiting if r.status == "pending" or r.is_overdue)
         else:

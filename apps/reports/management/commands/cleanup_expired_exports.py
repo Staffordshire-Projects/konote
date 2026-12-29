@@ -13,10 +13,11 @@ import os
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.reports.models import SecureExportLink
+from apps.tenants.schemas import every_schema, in_schema, run_for_each
 
 
 class Command(BaseCommand):
@@ -38,7 +39,26 @@ class Command(BaseCommand):
         if dry_run:
             self.stdout.write(self.style.WARNING("DRY RUN — nothing will be deleted.\n"))
 
-        # --- Step 1: Clean up expired links ---
+        self.dry_run = dry_run
+        self.db_deleted = self.files_deleted = self.file_delete_errors = 0
+        failed = run_for_each(self._delete_expired_links)
+
+        orphan_count = self._delete_orphan_files()
+        self._summary(orphan_count)
+        if failed:
+            raise CommandError(f"Could not complete for: {', '.join(failed)}")
+
+    def _paths_in_use(self):
+        """Files that any agency still has a link to: they share one folder."""
+        paths = set()
+        for name in every_schema():
+            with in_schema(name):
+                paths.update(SecureExportLink.objects.values_list("file_path", flat=True))
+        return paths
+
+    def _delete_expired_links(self):
+        """Step 1, for one agency: links past their expiry, and their files."""
+        dry_run = self.dry_run
         # Grace period: only delete links that expired more than 1 day ago.
         # This avoids deleting a link moments after it expires while a user
         # might still be mid-download.
@@ -46,9 +66,6 @@ class Command(BaseCommand):
         expired_links = SecureExportLink.objects.filter(expires_at__lt=cutoff)
 
         expired_count = expired_links.count()
-        db_deleted = 0
-        files_deleted = 0
-        file_delete_errors = 0
 
         self.stdout.write(
             f"Found {expired_count} expired export link(s) "
@@ -67,9 +84,9 @@ class Command(BaseCommand):
                     f"expired: {link.expires_at.strftime('%Y-%m-%d %H:%M')}, "
                     f"file exists: {file_exists}"
                 )
-                db_deleted += 1
+                self.db_deleted += 1
                 if file_exists:
-                    files_deleted += 1
+                    self.files_deleted += 1
                 continue
 
             # Delete DB record FIRST, then the file.
@@ -79,7 +96,7 @@ class Command(BaseCommand):
             # would show "file missing" errors to users.
             try:
                 link.delete()
-                db_deleted += 1
+                self.db_deleted += 1
             except Exception as exc:
                 self.stdout.write(
                     self.style.ERROR(
@@ -92,9 +109,9 @@ class Command(BaseCommand):
             if file_path and os.path.exists(file_path):
                 try:
                     os.remove(file_path)
-                    files_deleted += 1
+                    self.files_deleted += 1
                 except OSError as exc:
-                    file_delete_errors += 1
+                    self.file_delete_errors += 1
                     self.stdout.write(
                         self.style.WARNING(
                             f"  DB record deleted but could not remove file "
@@ -102,7 +119,9 @@ class Command(BaseCommand):
                         )
                     )
 
-        # --- Step 2: Clean up orphan files ---
+    def _delete_orphan_files(self):
+        """Step 2, once for the server. Returns how many were deleted."""
+        dry_run = self.dry_run
         # Files in SECURE_EXPORT_DIR that have no matching database record.
         # These can appear if a DB delete succeeded but a file delete failed,
         # or if files were created manually / left behind by crashes.
@@ -111,9 +130,7 @@ class Command(BaseCommand):
 
         if export_dir and os.path.isdir(export_dir):
             # Build a set of normalised file paths that still have live DB records
-            active_paths = set(
-                SecureExportLink.objects.values_list("file_path", flat=True)
-            )
+            active_paths = self._paths_in_use()
             active_normalised = {os.path.normpath(p) for p in active_paths}
 
             for filename in os.listdir(export_dir):
@@ -156,21 +173,24 @@ class Command(BaseCommand):
                 )
             )
 
-        # --- Summary ---
+        return orphan_count
+
+    def _summary(self, orphan_count):
+        dry_run = self.dry_run
         self.stdout.write("")  # blank line before summary
         action = "Would delete" if dry_run else "Deleted"
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"{action} {db_deleted} expired link(s) "
-                f"({files_deleted} file(s) removed)."
+                f"{action} {self.db_deleted} expired link(s) "
+                f"({self.files_deleted} file(s) removed)."
             )
         )
 
-        if file_delete_errors:
+        if self.file_delete_errors:
             self.stdout.write(
                 self.style.WARNING(
-                    f"{file_delete_errors} file(s) could not be removed "
+                    f"{self.file_delete_errors} file(s) could not be removed "
                     f"(orphan files will be caught on next run)."
                 )
             )

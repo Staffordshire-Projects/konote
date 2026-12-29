@@ -11,6 +11,7 @@ from apps.clients.models import (
     ClientProgramEnrolment,
     CustomFieldDefinition,
 )
+from apps.programs.access import get_blocked_client_ids
 
 
 def approve_submission(submission, reviewed_by=None):
@@ -69,9 +70,11 @@ def approve_submission(submission, reviewed_by=None):
     return client
 
 
-def find_duplicate_clients(submission):
+def find_duplicate_clients(submission, user=None):
     """
     Find existing clients that might match this submission.
+
+    Leaves out clients that ``user``, who will see the list, is blocked from.
 
     Returns list of potential matches with confidence:
     [{"client": ClientFile, "match_type": "email_exact", "confidence": "high"}, ...]
@@ -80,7 +83,9 @@ def find_duplicate_clients(submission):
     client names in Python. This is acceptable for agencies with up to ~2,000 clients.
     """
     matches = []
-    seen_client_ids = set()
+    seen_client_ids = set(
+        get_blocked_client_ids(user).values_list("client_file_id", flat=True)
+    ) if user else set()
 
     # 1. Email exact match (high confidence)
     # Compare submission email_hash with stored client email hashes

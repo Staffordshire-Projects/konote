@@ -61,6 +61,11 @@ def _is_involved(user, er):
     )
 
 
+def _is_blocked(user, er):
+    """True if the user is blocked from the client the request is about."""
+    return get_blocked_client_ids(user).filter(client_file=er.client_file_id).exists()
+
+
 def _may_identify_client(user, er):
     """True if the user may see who the request is about.
 
@@ -70,7 +75,7 @@ def _may_identify_client(user, er):
     return (
         er.client_file is not None
         and _is_involved(user, er)
-        and not get_blocked_client_ids(user).filter(client_file=er.client_file).exists()
+        and not _is_blocked(user, er)
     )
 
 
@@ -82,10 +87,15 @@ def _has_open_enrolment(client):
 def _get_visible_requests(user, status_filter=None):
     """Get erasure requests visible to this user (PM-scoped or admin-all).
 
+    Nobody sees requests about a client they are blocked from, not even
+    administrators: the record ID alone can identify the person.
+
     Filters in Python since erasure requests are a small dataset and
     JSONField __contains is not supported on all backends (e.g. SQLite).
     """
-    qs = ErasureRequest.objects.all().order_by("-requested_at")
+    qs = ErasureRequest.objects.exclude(
+        client_file__in=get_blocked_client_ids(user)
+    ).order_by("-requested_at")
     if status_filter:
         qs = qs.filter(status=status_filter)
 
@@ -252,7 +262,9 @@ def erasure_request_detail(request, pk):
         return HttpResponseForbidden(_("Access denied."))
 
     er = get_object_or_404(ErasureRequest, pk=pk)
-    if not request.user.is_admin and not _is_involved(request.user, er):
+    if _is_blocked(request.user, er) or (
+        not request.user.is_admin and not _is_involved(request.user, er)
+    ):
         return HttpResponseForbidden(_("You do not have access to this request."))
     may_identify = _may_identify_client(request.user, er)
 
@@ -347,7 +359,7 @@ def erasure_approve(request, pk):
 
     if program.pk not in user_pm_ids and not is_admin_fb:
         return HttpResponseForbidden(_("You are not a program manager for this program."))
-    if get_blocked_client_ids(request.user).filter(client_file=er.client_file).exists():
+    if _is_blocked(request.user, er):
         return HttpResponseForbidden(_("You cannot approve this request."))
 
     form = ErasureApprovalForm(request.POST)
@@ -401,6 +413,8 @@ def erasure_reject(request, pk):
     user_pm_ids = set(_get_user_pm_program_ids(request.user))
     if not (set(er.programs_required) & user_pm_ids):
         return HttpResponseForbidden(_("You are not a program manager for this participant's programs."))
+    if _is_blocked(request.user, er):
+        return HttpResponseForbidden(_("You do not have access to this request."))
 
     er.status = "rejected"
     er.rejection_reason = form.cleaned_data["review_notes"]
@@ -454,7 +468,7 @@ def erasure_cancel(request, pk):
     user_pm_ids = set(_get_user_pm_program_ids(request.user))
     is_pm_for_client = bool(set(er.programs_required) & user_pm_ids)
 
-    if not is_requester and not is_pm_for_client:
+    if (not is_requester and not is_pm_for_client) or _is_blocked(request.user, er):
         return HttpResponseForbidden(_("You cannot cancel this request."))
 
     er.status = "cancelled"
@@ -576,7 +590,10 @@ def _notify_pms_erasure_request(erasure_request, request):
         .exclude(user=erasure_request.requested_by)
         .select_related("user")
     )
-    emails = [upr.user.email for upr in pm_users if upr.user.email]
+    emails = [
+        upr.user.email for upr in pm_users
+        if upr.user.email and not _is_blocked(upr.user, erasure_request)
+    ]
     if not emails:
         return True  # No one to notify — not a failure
 
@@ -630,7 +647,10 @@ def _notify_erasure_scheduled(erasure_request, request):
     if erasure_request.requested_by and erasure_request.requested_by.email:
         involved_users.add(erasure_request.requested_by.email)
     for approval in erasure_request.approvals.select_related("approved_by"):
-        if approval.approved_by and approval.approved_by.email:
+        if (
+            approval.approved_by and approval.approved_by.email
+            and not _is_blocked(approval.approved_by, erasure_request)
+        ):
             involved_users.add(approval.approved_by.email)
 
     if not involved_users:
@@ -729,7 +749,9 @@ def erasure_cancel_scheduled(request, pk):
         return redirect("erasure_request_detail", pk=pk)
 
     er = get_object_or_404(ErasureRequest, pk=pk)
-    if not request.user.is_admin and not _is_involved(request.user, er):
+    if _is_blocked(request.user, er) or (
+        not request.user.is_admin and not _is_involved(request.user, er)
+    ):
         return HttpResponseForbidden(_("You cannot cancel this request."))
 
     if er.status != "scheduled":

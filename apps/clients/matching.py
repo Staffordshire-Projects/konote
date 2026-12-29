@@ -9,6 +9,8 @@ when phone is unavailable or produces no match.
 """
 from datetime import date
 
+from apps.programs.access import get_blocked_client_ids
+
 from .models import ClientFile, ClientProgramEnrolment
 from .validators import normalize_phone_number
 from konote.viewed_clients import record_shown
@@ -18,7 +20,7 @@ def _iter_matchable_clients(user, exclude_client_id=None):
     """Yield clients eligible for duplicate matching.
 
     Handles demo/real separation, client exclusion (for edit forms),
-    and confidential program filtering in one place so every matching
+    access blocks and confidential program filtering in one place so every matching
     function applies the same security rules.
     """
     if user.is_demo:
@@ -28,6 +30,9 @@ def _iter_matchable_clients(user, exclude_client_id=None):
 
     if exclude_client_id:
         base_qs = base_qs.exclude(pk=exclude_client_id)
+
+    # Someone blocked from a client must not find them through a match
+    base_qs = base_qs.exclude(pk__in=get_blocked_client_ids(user))
 
     # Exclude clients enrolled in ANY confidential program — they must
     # never appear in matching results, even if also in standard programs.

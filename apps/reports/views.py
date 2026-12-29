@@ -731,6 +731,26 @@ def adhoc_template_autofill(request):
 # ─── Secure link views ──────────────────────────────────────────────
 
 
+def _blocked_since_export(user, link):
+    """True if the file may show a client this user is now blocked from.
+
+    New files leave blocked clients out, so only a block made after the file
+    matters. A file about one client names that client in its filters. Any
+    other file with client data might include them, so it is refused.
+    """
+    from apps.clients.models import ClientAccessBlock
+
+    blocks = ClientAccessBlock.objects.filter(user=user, is_active=True)
+    if link.export_type == "individual_client":
+        try:
+            client_id = json.loads(link.filters_json or "{}").get("client_id")
+        except (TypeError, ValueError):
+            client_id = None
+        if client_id:
+            return blocks.filter(client_file_id=client_id).exists()
+    return blocks.filter(created_at__gte=link.created_at).exists()
+
+
 @login_required
 def download_export(request, link_id):
     """
@@ -787,6 +807,17 @@ def download_export(request, link_id):
                 "This report contains participant names. "
                 "Only the program's manager can download it."
             )
+
+    # Someone blocked from a client since the file was made must not open it
+    if link.contains_pii and _blocked_since_export(request.user, link):
+        logger.warning(
+            "Blocked export download after an access block link=%s user=%s",
+            link.id, request.user.pk,
+        )
+        return HttpResponseForbidden(
+            _("You no longer have access to everything in this file. "
+              "Please create a new one.")
+        )
 
     # Check link validity (revoked / expired)
     if not link.is_valid():

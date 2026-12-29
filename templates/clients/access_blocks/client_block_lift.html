@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Lift block" %} — {{ client.display_name }} {{ client.last_name }}{% endblock %}
+
+{% block content %}
+<h1>{% blocktrans with name=access_block.user.get_display_name %}Lift the block on {{ name }}{% endblocktrans %}</h1>
+<p>{% blocktrans with worker=access_block.user.get_display_name name=client %}{{ worker }} will be able to open the file of {{ name }} again if their role allows it.{% endblocktrans %}</p>
+
+<article>
+    <dl class="info-grid-compact">
+        <div class="info-field">
+            <dt>{% trans "Why the worker was blocked" %}</dt>
+            <dd style="overflow-wrap: anywhere;">{{ access_block.reason|linebreaksbr }}</dd>
+        </div>
+        <div class="info-field">
+            <dt>{% trans "Blocked by" %}</dt>
+            <dd>{{ access_block.created_by.get_display_name|default:"—" }}, {{ access_block.created_at|date:"Y-m-d" }}</dd>
+        </div>
+    </dl>
+</article>
+
+<form method="post">
+    {% csrf_token %}
+    {% include "includes/_form_errors.html" %}
+    {% include "includes/_form_field.html" with field=form.reason %}
+    <button type="submit">{% trans "Lift block" %}</button>
+    <a href="{% url 'clients:client_block_list' client_id=client.pk %}" role="button" class="outline secondary">{% trans "Cancel" %}</a>
+</form>
+{% endblock %}

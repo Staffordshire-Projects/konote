@@ -170,6 +170,8 @@ def is_deadlocked(erasure_request):
     """
     from apps.programs.models import UserProgramRole
 
+    from .models import ClientAccessBlock
+
     if erasure_request.status != "pending":
         return False
 
@@ -189,13 +191,18 @@ def is_deadlocked(erasure_request):
     if not remaining_program_ids:
         return False  # All approved, not deadlocked
 
+    # A manager blocked from the client cannot approve
+    blocked = ClientAccessBlock.objects.filter(
+        client_file=erasure_request.client_file_id, is_active=True,
+    ).values("user_id")
+
     # For each remaining program, check if there's an active PM who isn't the requester
     for program_id in remaining_program_ids:
         other_pms = UserProgramRole.objects.filter(
             program_id=program_id,
             role=ROLE_PROGRAM_MANAGER,
             status="active",
-        ).exclude(user=requester)
+        ).exclude(user=requester).exclude(user__in=blocked)
         if other_pms.exists():
             return False  # At least one other PM can approve this program
 

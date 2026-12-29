@@ -33,12 +33,14 @@ def _schemas_using_main_key():
     """Agencies on a shared server that have no key of their own."""
     if not hasattr(connection, "set_schema"):
         return []
+    from django_tenants.utils import schema_exists
+
     from apps.tenants.models import Agency
 
     return [
         name for name in Agency.objects.filter(encryption_key__isnull=True)
         .values_list("schema_name", flat=True)
-        if name != "public" and name in connection.introspection.schema_names()
+        if name != "public" and schema_exists(name)
     ]
 
 

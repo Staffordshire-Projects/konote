@@ -92,6 +92,7 @@
 | Delete clients | — | — | — | — | — |
 | Delete plans | — | — | — | — | — |
 | Manage data erasure | — | — | Scoped | — | — |
+| Block a worker from a client's file, or lift a block | — | — | Scoped | — | By record ID |
 | **System Administration** | | | | | |
 | **Manage users** | — | — | Scoped | — | Yes |
 | **System settings** | — | — | — | — | Yes |
@@ -172,6 +173,11 @@ Every user only sees clients enrolled in programs where they have an active role
 ### Negative Access Blocks
 
 A `ClientAccessBlock` (for conflict of interest or safety reasons) **overrides all other access**. Even admins with program roles are blocked. This is checked first, before any other permission.
+
+- **Who makes and lifts them:** a manager of a program the client attends, on the file's **Blocked workers** page, or an administrator under **Admin → Blocked workers**. The administrator works by record ID and sees no names or reasons.
+- **Nobody can lift a block on themselves**, or see that there is one. A manager may block themselves; someone else must then lift it.
+- A block has no end date. A lifted block is kept, with who lifted it, when and why. The audit log records each change without the reason.
+- Merging two files keeps the blocks from both.
 
 ### Two-Person Safety Rule (Alerts)
 

@@ -99,6 +99,26 @@ They can no longer log in, but historical data is preserved.
 
 ---
 
+## Block a Worker from a Participant's File
+
+Use a block when a worker must not see one participant: a relative, a neighbour, a conflict of interest, or a safety concern. It overrides every role, including manager and administrator. The worker can no longer open the file or see the person in lists, search, messages, meetings, groups or reports.
+
+**As a program manager:** open the participant's file, go to **Info → Blocked workers → Manage blocked workers**, choose the worker and give a reason.
+
+**As an administrator:** go to **Admin → Blocked workers** and type the record ID. Use this when the manager is the one with the conflict, or when nobody else can open the file. The page shows record IDs only, not names or reasons.
+
+Good to know:
+
+- A block starts at once and has no end date. To end it, open the same page, choose **Lift block** and give a reason. The history stays.
+- Nobody can lift a block on themselves. The blocked worker is not told, but will see that they have no access if they try to open the file.
+- Managers can block themselves to declare a conflict.
+- Only managers who can open the file see the reason. The audit log records who made or lifted the block, without the reason.
+- Totals in reports still count the participant.
+- If the worker is the main worker, choose someone else for that job.
+- A block does not reach files already downloaded or printed. If the worker is an administrator and safety is at stake, also remove their administrator access: administrators can read the audit log and manage accounts.
+
+---
+
 ## Program Manager Administration
 
 Program managers can manage configuration for their own programs without needing a full system administrator. This reduces the administrative burden on admins and lets PMs customise their program workflows independently.

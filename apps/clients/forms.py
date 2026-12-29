@@ -614,3 +614,68 @@ class DataAccessCompleteForm(forms.Form):
         choices=DELIVERY_METHOD_CHOICES,
         label=_("How was the information delivered?"),
     )
+
+
+# --- Blocking a worker from a file ---
+
+class WorkerChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        # The username tells apart two people with the same name
+        name = obj.get_display_name()
+        return name if name == obj.username else f"{name} ({obj.username})"
+
+
+class BlockWorkerForm(forms.Form):
+    """Choose who may no longer open a client's file, and say why."""
+
+    worker = WorkerChoiceField(
+        queryset=None,
+        label=_("Worker"),
+        empty_label=_("Choose a person"),
+    )
+    reason = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 3}),
+        max_length=2000,
+        label=_("Reason"),
+        help_text=_("Required. Managers who can open this file will see it. "
+                    "The person you block will not."),
+    )
+
+    def __init__(self, *args, user, client=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .access_blocks import blockable_workers
+
+        self.user = user
+        self.fields["worker"].queryset = blockable_workers(user, client)
+
+
+class AdminBlockWorkerForm(BlockWorkerForm):
+    """The same, for an administrator who knows only the record ID."""
+
+    record_id = forms.CharField(
+        max_length=100,
+        label=_("Record ID"),
+        help_text=_("If the file has no record ID, type # and the number in the "
+                    "address of the file, such as #12."),
+    )
+    field_order = ["record_id", "worker", "reason"]
+
+    def clean_record_id(self):
+        from .access_blocks import find_client_by_code
+
+        client = find_client_by_code(self.user, self.cleaned_data["record_id"])
+        if client is None:
+            raise forms.ValidationError(_("There is no single file with this record ID."))
+        self.cleaned_data["client"] = client
+        return self.cleaned_data["record_id"]
+
+
+class LiftBlockForm(forms.Form):
+    """Say why a worker may open the file again."""
+
+    reason = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 3}),
+        max_length=2000,
+        label=_("Reason for lifting the block"),
+        help_text=_("Required. It is kept with the block."),
+    )

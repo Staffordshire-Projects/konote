@@ -17,6 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from .access_blocks import move_blocks
 from .matching import _iter_matchable_clients
 from .models import (
     ClientDetailValue,
@@ -532,6 +533,9 @@ def execute_merge(kept, archived, pii_choices, field_resolutions, user, ip_addre
             summary["portal_account"] = "none"
     except ImportError:
         pass  # Portal app not installed
+
+    # 7d. A worker blocked from either file must stay blocked from the merged one
+    summary["access_blocks"] = move_blocks(archived, kept)
 
     # 8. Anonymise archived client
     archived._first_name_encrypted = b""

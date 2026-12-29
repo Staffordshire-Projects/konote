@@ -40,7 +40,7 @@ Client identity and free text are encrypted at rest using **Fernet** (AES-128-CB
 
 **Admin users:** Have system configuration access only. They cannot access client data unless also assigned program roles.
 
-**Blocked workers:** A `ClientAccessBlock` (used for DV safety and conflicts of interest) is checked by `ProgramAccessMiddleware` on every client-scoped URL and by `get_program_from_client()`, so it overrides program roles for every page about one client. Pages that cover several clients (participant list, search, home page, staff messages, meetings, group rosters, alert approvals) leave blocked clients out using `get_blocked_client_ids()`. Any new list must do the same.
+**Blocked workers:** A `ClientAccessBlock` (used for DV safety and conflicts of interest) is checked by `ProgramAccessMiddleware` on every client-scoped URL and by `get_program_from_client()`, so it overrides program roles for every page about one client. Pages that cover several clients (participant list, search, home page, staff messages, meetings, group rosters, alert approvals) leave blocked clients out using `get_blocked_client_ids()`. Any new list must do the same. Blocks are made and lifted only through `apps/clients/access_blocks.py`, which writes the audit log and refuses to lift a block for the person it is about. The Django admin site shows blocks but cannot change them.
 
 **Program managers:** Can edit and deactivate only front desk and staff accounts in their own programs. They cannot set anyone's password, and cannot edit administrators or other managers.
 

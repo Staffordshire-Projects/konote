@@ -1370,7 +1370,11 @@ These commands are run manually during deployment, maintenance, or development.
 | `apply_setup` | `admin_settings` | Configure a new instance from a YAML/JSON configuration file. |
 | `send_reminders` | `communications` | Send SMS/email reminders for meetings in the next 36 hours. |
 | `send_export_summary` | `reports` | Email admins a digest of all export activity for privacy oversight. |
-| `cleanup_expired_exports` | `reports` | Delete export files past their expiry date. |
+| `cleanup_expired_exports` | `reports` | Delete export files past their expiry date, for every agency. |
+| `execute_pending_erasures` | `clients` | Permanently delete files whose approved deletion is due, for every agency. Run hourly by the ops container. |
+| `delete_old_drafts` | `notes` | Delete old note drafts, for every agency. Run hourly by the ops container. |
+
+A scheduled command starts in the main schema and sees one agency only. A task for the whole server must use `run_for_each()` from `apps/tenants/schemas.py`.
 
 ---
 

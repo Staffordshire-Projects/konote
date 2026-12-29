@@ -657,6 +657,11 @@ class ClientAccessBlock(models.Model):
 
     Used for conflict of interest, dual relationships, and DV safety.
     Checked FIRST in get_client_or_403 — overrides all other access.
+
+    A lifted block is kept (is_active=False) with who lifted it and why, so
+    the history of who could open the file stays complete. Blocking the same
+    person again makes a new record. Make and lift blocks through
+    apps.clients.access_blocks, which writes the audit log.
     """
 
     user = models.ForeignKey(
@@ -680,11 +685,26 @@ class ClientAccessBlock(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
+    ended_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ended_access_blocks",
+    )
+    ended_at = models.DateTimeField(null=True, blank=True)
+    end_reason = EncryptedTextField(blank=True, default="")
 
     class Meta:
         app_label = "clients"
         db_table = "client_access_blocks"
-        unique_together = ("user", "client_file")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "client_file"],
+                condition=models.Q(is_active=True),
+                name="one_active_block_per_user_client",
+            ),
+        ]
         verbose_name = "Client Access Block"
         verbose_name_plural = "Client Access Blocks"
 

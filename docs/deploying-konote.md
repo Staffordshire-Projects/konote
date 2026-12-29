@@ -566,12 +566,16 @@ You should see no errors about `FIELD_ENCRYPTION_KEY`, `SECRET_KEY`, or `CSRF`.
 |---------|------|---------|----------|
 | `seed` | Automatic at startup unless `KONOTE_SKIP_SEED=true` | Create metrics, features, settings, event types, templates, intake fields; demo data if `DEMO_MODE` | No |
 | `startup_check` | Automatic (startup) | Validate encryption key, SECRET_KEY, middleware; block startup in production if critical checks fail | No |
+| `execute_pending_erasures` | Automatic (hourly, ops container) | Permanently delete files whose approved deletion is due | Yes (`--dry-run`) |
+| `delete_old_drafts` | Automatic (hourly, ops container) | Delete note drafts nobody came back to | No |
 | `cleanup_expired_exports` | Manual/cron (daily) | Remove expired export links and orphan files from disk | Yes (`--dry-run`) |
 | `rotate_encryption_key` | Manual (as needed) | Move all encrypted data to a new key, while staff keep working | Yes (`--dry-run`) |
 | `check_translations` | Manual/CI | Validate .po/.mo files for duplicates, coverage, staleness | No (`--strict` for CI) |
 | `security_audit` | Manual/CI | Audit encryption, RBAC, audit logging, configuration | Yes (`--json`, `--fail-on-warn`) |
 | `lockdown_audit_db` | Manual (post-setup) | Restrict audit DB user to INSERT/SELECT only | No |
 | `check_document_url` | Manual (after config) | Test document folder URL generation with a sample record ID | No (`--check-reachable`) |
+
+On a server with several agencies, `execute_pending_erasures`, `delete_old_drafts` and `cleanup_expired_exports` cover every agency. To run one for a single agency, use `python manage.py tenant_command <command> --schema=<schema>`. Other commands cover only the main site: run them for every agency with `python manage.py all_tenants_command <command>`.
 
 ---
 

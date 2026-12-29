@@ -19,6 +19,8 @@ from collections import defaultdict
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.programs.access import get_blocked_client_ids
+
 from .service import UNANSWERED, ServicePeriod
 
 logger = logging.getLogger(__name__)
@@ -38,6 +40,9 @@ def generate_session_report(program, date_from, date_to, user=None):
           - participants: list of dicts, one per participant, with session stats
           - sessions: list of dicts, one per session (note), for detail rows
           - summary: dict with report-level aggregates
+
+        A client the user is blocked from (ClientAccessBlock) is counted in
+        the summary, like in every other report, but has no named rows.
           - metadata: dict with program name, date range, etc.
     """
     # PHIPA consent: no apply_consent_filter() needed here. This report is
@@ -187,6 +192,13 @@ def generate_session_report(program, date_from, date_to, user=None):
         "generated_at": timezone.localtime(),
         "generated_by": user.display_name if user and hasattr(user, "display_name") else str(user) if user else "",
     }
+
+    if user is not None:
+        blocked = set(
+            get_blocked_client_ids(user).values_list("client_file_id", flat=True)
+        )
+        participants = [p for p in participants if p["client_id"] not in blocked]
+        sessions_list = [s for s in sessions_list if s["client_id"] not in blocked]
 
     return {
         "participants": participants,

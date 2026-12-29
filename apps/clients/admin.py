@@ -130,9 +130,27 @@ class ClientProgramEnrolmentAdmin(admin.ModelAdmin):
 
 @admin.register(ClientAccessBlock)
 class ClientAccessBlockAdmin(admin.ModelAdmin):
-    list_display = ("user", "client_file", "reason", "created_by", "created_at", "is_active")
+    """Read-only. KoNote's own pages (access_blocks.py) make and lift blocks:
+    they write the audit log and stop people lifting a block on themselves."""
+
+    list_display = ("client_file_id", "created_by", "created_at", "is_active")
     list_filter = ("is_active",)
-    raw_id_fields = ("user", "client_file", "created_by")
+    fields = ("client_file_id", "user", "created_by", "created_at", "is_active", "ended_by", "ended_at")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        from .access_blocks import blocks_visible_to
+
+        return blocks_visible_to(request.user)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CustomFieldGroup)
