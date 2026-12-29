@@ -21,6 +21,7 @@ from apps.clients.models import (
 )
 from apps.notes.models import ProgressNote
 import konote.encryption as enc_module
+from konote.fields import raw_encrypted_values
 
 TEST_KEY = Fernet.generate_key().decode()
 
@@ -307,7 +308,10 @@ class ClientViewsTest(TestCase):
         self.assertIsNotNone(log)
         self.assertTrue(log.metadata["transfer"])
         self.assertIn(self.prog_b.pk, log.metadata["programs_added"])
-        self.assertEqual(log.metadata["reason"], "Client needs housing support")
+        # What was typed goes on the encrypted episode history, not in the log
+        self.assertNotIn("reason", log.metadata)
+        change = cf.enrolments.get(program=self.prog_b).status_changes.get()
+        self.assertIn("Client needs housing support", change.reason)
 
     def test_transfer_preserves_confidential_enrollments(self):
         """Confidential program enrolments are not touched by transfer."""
@@ -667,7 +671,9 @@ class CustomFieldTest(TestCase):
         # Value should be retrievable via get_value() (decrypted)
         self.assertEqual(cdv.get_value(), "secret-value-123")
         # Plain value field should be empty (stored encrypted instead)
-        self.assertEqual(cdv.value, "")
+        with raw_encrypted_values():
+            stored = ClientDetailValue.objects.get(pk=cdv.pk).value
+        self.assertNotIn(cdv.get_value().encode(), stored)
 
     def test_seed_intake_fields_reuses_oldest_duplicate_field(self):
         """Seed command should not crash if old duplicate field definitions already exist."""
@@ -799,8 +805,9 @@ class ShowOnCreateFieldTest(TestCase):
         cf = ClientFile.objects.last()
         cdv = ClientDetailValue.objects.get(client_file=cf, field_def=sensitive)
         self.assertEqual(cdv.get_value(), "123-456-789")
-        self.assertEqual(cdv.value, "")  # Plain text field empty
-        self.assertTrue(cdv._value_encrypted)  # Encrypted field populated
+        with raw_encrypted_values():
+            stored = ClientDetailValue.objects.get(pk=cdv.pk).value
+        self.assertNotIn(cdv.get_value().encode(), stored)
 
 
 @override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
@@ -867,7 +874,9 @@ class SelectOtherFieldTest(TestCase):
         cdv = ClientDetailValue.objects.get(client_file=self.cf, field_def=self.pronouns_field)
         self.assertEqual(cdv.get_value(), "She/her")
         # Plain value should be empty — stored encrypted instead
-        self.assertEqual(cdv.value, "")
+        with raw_encrypted_values():
+            stored = ClientDetailValue.objects.get(pk=cdv.pk).value
+        self.assertNotIn(cdv.get_value().encode(), stored)
 
     def test_other_value_detected_in_context(self):
         """Custom (Other) values are flagged as is_other_value in the view context."""

@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedCharField, EncryptedTextField
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +86,7 @@ class ParticipantUser(AbstractBaseUser):
     )
     _email_encrypted = models.BinaryField(default=b"", blank=True)
 
-    display_name = models.CharField(
+    display_name = EncryptedCharField(
         max_length=255,
         help_text="Preferred name shown in the portal UI.",
     )
@@ -570,7 +571,7 @@ class CorrectionRequest(models.Model):
         choices=STATUS_CHOICES,
         default="pending",
     )
-    staff_response = models.TextField(
+    staff_response = EncryptedTextField(
         blank=True,
         default="",
         help_text="Staff explanation of the correction outcome.",
@@ -735,9 +736,9 @@ class ClientResourceLink(models.Model):
         on_delete=models.CASCADE,
         related_name="portal_client_resource_links",
     )
-    title = models.CharField(max_length=255)
+    title = EncryptedCharField(max_length=255)
     url = models.URLField()
-    description = models.TextField(blank=True, default="")
+    description = EncryptedTextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

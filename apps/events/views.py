@@ -569,7 +569,6 @@ def alert_cancel(request, alert_id):
                 resource_type="alert",
                 resource_id=alert.pk,
                 is_demo_context=getattr(user, "is_demo", False),
-                metadata={"reason": form.cleaned_data["status_reason"]},
             )
             messages.success(request, _("Alert cancelled."))
             return redirect("events:event_list", client_id=client.pk)
@@ -724,7 +723,6 @@ def alert_recommendation_review(request, recommendation_id):
                     resource_id=alert.pk,
                     is_demo_context=getattr(request.user, "is_demo", False),
                     metadata={
-                        "reason": alert.status_reason,
                         "recommendation_id": recommendation.pk,
                         "review_action": "approved",
                     },
@@ -744,7 +742,6 @@ def alert_recommendation_review(request, recommendation_id):
                     is_demo_context=getattr(request.user, "is_demo", False),
                     metadata={
                         "review_action": "rejected",
-                        "review_note": review_note,
                         "alert_id": alert.pk,
                     },
                 )

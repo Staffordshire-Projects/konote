@@ -146,7 +146,6 @@ def dv_safe_request_remove(request, client_id):
             new_values={
                 "client_id": client.pk,
                 "requested_by": request.user.username,
-                "reason": reason,
             },
         )
 
@@ -215,7 +214,6 @@ def dv_safe_review_remove(request, client_id, request_id):
                     "is_dv_safe": False,
                     "approved_by": request.user.username,
                     "removal_request_id": removal_request.pk,
-                    "review_note": review_note,
                 },
             )
 
@@ -239,7 +237,6 @@ def dv_safe_review_remove(request, client_id, request_id):
                     "client_id": client.pk,
                     "rejected_by": request.user.username,
                     "removal_request_id": removal_request.pk,
-                    "review_note": review_note,
                 },
             )
 

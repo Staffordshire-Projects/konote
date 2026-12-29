@@ -7,6 +7,7 @@ from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedTextField
 
 
 class ProgressNoteTemplate(models.Model):
@@ -209,7 +210,7 @@ class ProgressNote(models.Model):
         default="",
     )
     status = models.CharField(max_length=20, default="default", choices=STATUS_CHOICES)
-    status_reason = models.TextField(default="", blank=True)
+    status_reason = EncryptedTextField(default="", blank=True)
     template = models.ForeignKey(ProgressNoteTemplate, on_delete=models.SET_NULL, null=True, blank=True)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="authored_notes")
     author_program = models.ForeignKey(

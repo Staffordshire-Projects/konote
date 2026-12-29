@@ -60,7 +60,6 @@ def access_grant_request(request):
                     program_id=program.pk,
                     new_values={
                         "reason": str(grant.reason),
-                        "justification": grant.justification,
                         "duration_days": form.cleaned_data["duration_days"],
                         "expires_at": grant.expires_at.isoformat(),
                         "permission_key": permission_key,

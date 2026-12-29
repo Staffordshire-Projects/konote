@@ -20,6 +20,9 @@ A secure, web-based Participant Outcome Management system for nonprofits. Agenci
 - Use `{{ term.client }}` in templates — never hardcode terminology
 - Use `{{ features.programs }}` to check feature toggles
 - PII fields use property accessors: `client.first_name = "Jane"` (not `_first_name_encrypted`)
+- Anything staff or participants type about a person goes in `EncryptedTextField` / `EncryptedCharField` (`konote/fields.py`), never a plain text field. They cannot be searched or sorted in the database
+- Never put typed text about a person in audit log metadata; the audit log is not encrypted
+- The audit log records whose files each page showed. Pages that print names are covered; a view that puts names in a list, dict or file itself must call `record_shown(ids)` (`konote/viewed_clients.py`)
 - All `/admin/*` routes are admin-only (enforced by RBAC middleware)
 - Audit logs go to separate database: `AuditLog.objects.using("audit")`
 - Canadian spelling: colour, centre, behaviour, organisation, **program** (never "programme" in English — "programme" is British/French only). French translations correctly use "programme".

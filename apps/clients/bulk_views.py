@@ -23,7 +23,7 @@ from apps.programs.access import get_accessible_programs
 
 from .bulk_forms import BulkDischargeConfirmForm, BulkFilterForm, BulkTransferConfirmForm
 from .models import ClientProgramEnrolment, ServiceEpisodeStatusChange
-from .views import _get_accessible_clients
+from .views import _get_accessible_clients, _with_reason
 
 
 SESSION_EXPIRY_SECONDS = 30 * 60  # 30 minutes
@@ -264,7 +264,7 @@ def _bulk_transfer_execute(request, available_programs):
                     ServiceEpisodeStatusChange.objects.create(
                         episode=ep,
                         status="finished",
-                        reason="Bulk transfer to another program",
+                        reason=_with_reason("Bulk transfer to another program", reason),
                         changed_by=request.user,
                     )
                     removed = True
@@ -278,7 +278,7 @@ def _bulk_transfer_execute(request, available_programs):
                 ServiceEpisodeStatusChange.objects.create(
                     episode=enrolment,
                     status="active",
-                    reason="Enrolled via bulk transfer",
+                    reason=_with_reason("Enrolled via bulk transfer", reason),
                     changed_by=request.user,
                 )
                 added = True
@@ -304,7 +304,6 @@ def _bulk_transfer_execute(request, available_programs):
                     "bulk_transfer": True,
                     "source_program_id": source_program_id,
                     "destination_program_id": destination.pk,
-                    "reason": reason,
                 },
             )
 
@@ -515,7 +514,6 @@ def _bulk_discharge_execute(request, available_programs):
                     "bulk_discharge": True,
                     "program_id": source_program.pk,
                     "end_reason": end_reason,
-                    "status_reason": status_reason,
                 },
             )
 

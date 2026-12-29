@@ -29,7 +29,6 @@ class ParticipantUserAdmin(admin.ModelAdmin):
         "created_at",
     ]
     list_filter = ["is_active", "mfa_method", "preferred_language"]
-    search_fields = ["display_name"]
     readonly_fields = [
         "id",
         "email_hash",
@@ -103,5 +102,5 @@ class ClientResourceLinkAdmin(admin.ModelAdmin):
 
     list_display = ["title", "client_file", "url", "is_active", "created_at"]
     list_filter = ["is_active"]
-    search_fields = ["title", "url"]
+    search_fields = ["url"]
     readonly_fields = ["created_at"]

@@ -308,7 +308,6 @@ def _log_erasure_audit(erasure_request, client_pk, action, ip_address):
             "erasure_tier": erasure_request.erasure_tier,
             "requested_by": erasure_request.requested_by_display,
             "reason_category": erasure_request.reason_category,
-            "reason": erasure_request.request_reason,
             "data_summary": erasure_request.data_summary,
             "programs_required": erasure_request.programs_required,
             "approvals": [

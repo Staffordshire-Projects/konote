@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 from apps.clients.models import ClientFile, ClientProgramEnrolment, ServiceEpisode
 
 from .models import Program, UserProgramRole
+from konote.viewed_clients import record_shown
 
 logger = logging.getLogger(__name__)
 
@@ -239,6 +240,7 @@ def get_client_or_403(request, client_id):
         ).values_list("program_id", flat=True)
     )
     if user_program_ids & client_program_ids:
+        record_shown([client.pk])
         return client
     return None
 

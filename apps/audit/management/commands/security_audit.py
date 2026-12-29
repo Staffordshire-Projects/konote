@@ -179,41 +179,25 @@ class Command(BaseCommand):
                 CheckResult.SKIP, "No encryption key configured"
             ))
 
-        # ENC004: Sensitive custom fields encrypted
-        results.append(self._check_sensitive_custom_fields())
-
         return results
 
     def _check_encrypted_fields(self):
         """ENC003: Verify encrypted fields contain valid ciphertext."""
-        from apps.auth_app.models import User
-        from apps.clients.models import ClientDetailValue, ClientFile
+        from apps.auth_app.management.commands.rotate_encryption_key import _get_encrypted_models
+        from konote.fields import raw_encrypted_values
 
         issues = []
         scanned = 0
 
-        # Check ClientFile
-        for client in ClientFile.objects.all().iterator():
-            scanned += 1
-            for field in ["_first_name_encrypted", "_middle_name_encrypted",
-                          "_last_name_encrypted", "_birth_date_encrypted"]:
-                raw = getattr(client, field)
-                if raw and not self._is_valid_ciphertext(raw):
-                    issues.append(f"ClientFile pk={client.pk} {field}")
-
-        # Check User
-        for user in User.objects.all().iterator():
-            scanned += 1
-            raw = getattr(user, "_email_encrypted", None)
-            if raw and not self._is_valid_ciphertext(raw):
-                issues.append(f"User pk={user.pk} _email_encrypted")
-
-        # Check ClientDetailValue
-        for cdv in ClientDetailValue.objects.all().iterator():
-            scanned += 1
-            raw = getattr(cdv, "_value_encrypted", None)
-            if raw and not self._is_valid_ciphertext(raw):
-                issues.append(f"ClientDetailValue pk={cdv.pk} _value_encrypted")
+        with raw_encrypted_values():
+            for model, field_names in _get_encrypted_models():
+                for row in model.objects.values_list("pk", *field_names).iterator():
+                    scanned += 1
+                    issues.extend(
+                        f"{model.__name__} pk={row[0]} {name}"
+                        for name, raw in zip(field_names, row[1:])
+                        if raw and not self._is_valid_ciphertext(raw)
+                    )
 
         if issues:
             detail = f"{len(issues)} fields with invalid ciphertext"
@@ -245,35 +229,6 @@ class Command(BaseCommand):
             return len(decoded) >= 57 and decoded[0] == 0x80
         except Exception:
             return False
-
-    def _check_sensitive_custom_fields(self):
-        """ENC004: Verify sensitive custom fields use encryption."""
-        from apps.clients.models import ClientDetailValue, CustomFieldDefinition
-
-        sensitive_defs = CustomFieldDefinition.objects.filter(is_sensitive=True)
-        if not sensitive_defs.exists():
-            return CheckResult(
-                "ENC004", "Sensitive custom fields encrypted",
-                CheckResult.PASS, "No sensitive fields defined"
-            )
-
-        issues = []
-        for field_def in sensitive_defs:
-            # Check if any values have plaintext instead of encrypted
-            for cdv in ClientDetailValue.objects.filter(field_def=field_def):
-                if cdv.value and cdv.value.strip():  # Has plaintext
-                    if not cdv._value_encrypted:  # No encrypted value
-                        issues.append(f"CustomField '{field_def.name}' pk={cdv.pk}")
-
-        if issues:
-            return CheckResult(
-                "ENC004", "Sensitive custom fields encrypted",
-                CheckResult.FAIL, f"{len(issues)} unencrypted sensitive values"
-            )
-        return CheckResult(
-            "ENC004", "Sensitive custom fields encrypted",
-            CheckResult.PASS, f"{sensitive_defs.count()} sensitive fields checked"
-        )
 
     # -------------------------------------------------------------------------
     # RBAC Checks

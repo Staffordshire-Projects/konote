@@ -10,6 +10,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedCharField
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +83,7 @@ class GroupMembership(models.Model):
         blank=True,
         related_name="group_memberships",
     )
-    member_name = models.CharField(max_length=255, blank=True, default="")
+    member_name = EncryptedCharField(max_length=255, blank=True, default="")
     role = models.CharField(max_length=20, default="member", choices=ROLE_CHOICES)
     status = models.CharField(max_length=20, default="active", choices=STATUS_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)

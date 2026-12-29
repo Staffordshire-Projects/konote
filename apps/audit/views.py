@@ -21,9 +21,20 @@ from apps.reports.csv_utils import sanitise_csv_row
 from .models import AuditLog
 
 # Filter keys supported by the admin audit log views.
-_ADMIN_FILTER_KEYS = ("date_from", "date_to", "user_display", "action", "resource_type", "demo_filter")
+_ADMIN_FILTER_KEYS = ("date_from", "date_to", "user_display", "action", "resource_type", "client", "demo_filter")
 # Filter keys supported by the program-scoped audit log view.
 _PROGRAM_FILTER_KEYS = ("date_from", "date_to", "user_display", "action")
+
+# Page views are logged under the first part of the address, other events
+# under the older name
+CLIENT_RESOURCE_TYPES = ("clients", "participants")
+
+
+def _about_client(client_id):
+    """Match entries about one client, including lists that showed them."""
+    return Q(resource_type__in=CLIENT_RESOURCE_TYPES, resource_id=client_id) | Q(
+        metadata__clients_shown__icontains=f",{client_id},"
+    )
 
 
 def _apply_audit_filters(qs, request, filter_keys=_ADMIN_FILTER_KEYS):
@@ -64,6 +75,19 @@ def _apply_audit_filters(qs, request, filter_keys=_ADMIN_FILTER_KEYS):
 
     if vals.get("resource_type"):
         qs = qs.filter(resource_type__icontains=vals["resource_type"])
+
+    if vals.get("client"):
+        from apps.clients.models import ClientFile
+
+        # A record ID, or the file number shown in the address of their page
+        typed = vals["client"].strip()
+        ids = set(ClientFile.objects.filter(record_id__iexact=typed).values_list("pk", flat=True))
+        if typed.isdecimal():
+            ids.add(int(typed))
+        match = Q(pk__in=[])
+        for client_id in ids:
+            match |= _about_client(client_id)
+        qs = qs.filter(match)
 
     filter_query = urlencode({k: v for k, v in vals.items() if v})
     return qs, vals, filter_query
@@ -113,6 +137,7 @@ def audit_log_list(request):
         "user_display": vals["user_display"],
         "action_filter": vals["action"],
         "resource_type": vals["resource_type"],
+        "client_filter": vals["client"],
         "demo_filter": vals["demo_filter"],
         "nav_active": "admin",
     }
@@ -133,7 +158,7 @@ def audit_log_export(request):
     response["Content-Disposition"] = f'attachment; filename="audit_log_{today}.csv"'
 
     writer = csv.writer(response)
-    writer.writerow(sanitise_csv_row(["Timestamp", "User", "IP Address", "Action", "Resource Type", "Resource ID", "Program ID", "Demo Context"]))
+    writer.writerow(sanitise_csv_row(["Timestamp", "User", "IP Address", "Action", "Resource Type", "Resource ID", "Program ID", "Demo Context", "Page", "Participant files shown"]))
 
     for entry in qs.iterator():
         writer.writerow(sanitise_csv_row([
@@ -145,6 +170,8 @@ def audit_log_export(request):
             entry.resource_id or "",
             entry.program_id or "",
             "Yes" if entry.is_demo_context else "No",
+            (entry.metadata or {}).get("path", ""),
+            entry.clients_shown,
         ]))
 
     # Log the export action
@@ -194,7 +221,7 @@ def program_audit_log(request, program_id):
     # Query audit log for entries related to these clients
     qs = AuditLog.objects.using("audit").filter(
         models.Q(program_id=program.pk) |
-        models.Q(resource_type="clients", resource_id__in=client_ids)
+        models.Q(resource_type__in=CLIENT_RESOURCE_TYPES, resource_id__in=client_ids)
     )
 
     qs, vals, filter_query = _apply_audit_filters(qs, request, _PROGRAM_FILTER_KEYS)
@@ -341,7 +368,7 @@ def compliance_summary(request):
 
     # Anomaly: bulk record access in a single day
     bulk_daily = (
-        qs.filter(action="view", resource_type="clients")
+        qs.filter(action="view", resource_type__in=CLIENT_RESOURCE_TYPES)
         .annotate(day=TruncDate("event_timestamp"))
         .values("day")
         .annotate(count=Count("id"))

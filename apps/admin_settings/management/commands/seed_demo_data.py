@@ -2848,11 +2848,13 @@ class Command(BaseCommand):
                 mural_members.append(membership)
 
         # Non-client volunteer artist
-        vol_membership, _ = GroupMembership.objects.get_or_create(
-            group=mural,
-            client_file=None,
-            member_name="Alex (Volunteer Artist)",
-            defaults={"role": "leader"},
+        # Names are encrypted, so compare them here rather than in the query
+        volunteer_name = "Alex (Volunteer Artist)"
+        vol_membership = next(
+            (m for m in GroupMembership.objects.filter(group=mural, client_file=None)
+             if m.member_name == volunteer_name), None,
+        ) or GroupMembership.objects.create(
+            group=mural, member_name=volunteer_name, role="leader",
         )
         mural_members.append(vol_membership)
 

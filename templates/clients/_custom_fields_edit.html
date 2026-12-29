@@ -29,7 +29,6 @@
                 {{ item.field_def.name }}
                 {% if item.is_editable and item.field_def.is_required %}<abbr title="{% trans 'required' %}">*</abbr>{% endif %}
                 {% if not item.is_editable %}<small class="secondary">({% trans "view only" %})</small>{% endif %}
-                {% if item.field_def.is_sensitive %}<small class="secondary">({% trans "encrypted" %})</small>{% endif %}
             </label>
             {% if item.is_editable %}
                 {# Editable field: show input #}

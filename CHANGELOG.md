@@ -34,6 +34,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The progress, working-relationship and engagement choices appear again in detailed notes, and "No change" is saved.
 - A goal in a detailed note can be opened with the keyboard.
 
+**Encryption and the audit log**
+- All intake answers, message subjects, meeting locations, portal display names, group members' names and typed reasons and review notes are now encrypted, like names and notes. The update encrypts what is already stored.
+- **Back up before this update.** Text typed earlier stays readable in older backups until they expire, and in audit log entries already written.
+- The audit log records every page or report that shows a participant, not only the participant's own page. Administrators can filter it by record ID to see who has seen a file.
+- Typed reasons are no longer copied into the audit log.
+- Changing the encryption key now covers every encrypted field. Some were missed before.
+- The program audit log shows participant page views again.
+
 **Installer**
 - The setup script asks whether this is a demo site or a live site. A live site has no demo login. Sites already installed keep their setting; to turn the demo login off, set `DEMO_MODE=false` in `.env` and restart.
 - Running the setup script again keeps the existing encryption key and no longer creates or shows a new one.

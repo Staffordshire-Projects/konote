@@ -11,6 +11,7 @@ from datetime import date
 
 from .models import ClientFile, ClientProgramEnrolment
 from .validators import normalize_phone_number
+from konote.viewed_clients import record_shown
 
 
 def _iter_matchable_clients(user, exclude_client_id=None):
@@ -57,6 +58,7 @@ def _get_program_names(client):
 
 def _client_match_dict(client):
     """Build the standard match result dict for a client."""
+    record_shown([client.pk])
     return {
         "client_id": client.pk,
         "first_name": client.first_name,

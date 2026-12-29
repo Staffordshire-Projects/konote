@@ -23,6 +23,7 @@ from apps.clients.models import ClientFile
 from apps.clients.views import _get_accessible_clients, _get_user_program_ids
 from apps.programs.access import get_blocked_client_ids
 from apps.programs.models import UserProgramRole
+from konote.viewed_clients import record_shown
 
 from .forms import (
     GroupForm,
@@ -700,6 +701,8 @@ def attendance_report(request, group_id):
             "present": 0,
             "total": 0,
         }
+
+    record_shown(m.client_file_id for m in all_memberships)
 
     # Fill in attendance data
     for att in attendance_qs:

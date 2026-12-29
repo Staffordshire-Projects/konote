@@ -403,7 +403,8 @@ def erasure_reject(request, pk):
         return HttpResponseForbidden(_("You are not a program manager for this participant's programs."))
 
     er.status = "rejected"
-    er.save(update_fields=["status"])
+    er.rejection_reason = form.cleaned_data["review_notes"]
+    er.save(update_fields=["status", "rejection_reason"])
 
     # Clear the convenience flag on the client (if still exists)
     if er.client_file:
@@ -421,7 +422,6 @@ def erasure_reject(request, pk):
         metadata={
             "client_pk": er.client_pk,
             "record_id": er.client_record_id,
-            "review_notes": form.cleaned_data["review_notes"],
             "rejected_by": request.user.get_display_name(),
         },
     )

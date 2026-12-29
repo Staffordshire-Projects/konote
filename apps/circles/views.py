@@ -15,6 +15,7 @@ from apps.auth_app.decorators import requires_permission_global
 from apps.clients.models import ClientFile
 from apps.clients.views import get_client_queryset
 from apps.programs.access import get_user_program_ids
+from konote.viewed_clients import record_shown
 
 from .forms import CircleForm, CircleMembershipForm
 from .helpers import get_accessible_notes_for_circle, get_visible_circles
@@ -83,6 +84,7 @@ def _get_accessible_clients_for_search(user):
         name = f"{client.display_name} {client.last_name}".strip()
         results.append((client.pk, name or f"#{client.pk}"))
     results.sort(key=lambda x: x[1].lower())
+    record_shown(pk for pk, _name in results)
     return results
 
 

@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedTextField
 
 
 def generate_unique_slug():
@@ -169,7 +170,7 @@ class RegistrationSubmission(models.Model):
         related_name="reviewed_submissions",
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
-    review_notes = models.TextField(blank=True)
+    review_notes = EncryptedTextField(blank=True)
 
     class Meta:
         app_label = "registration"

@@ -8,6 +8,8 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.auth_app.constants import ROLE_RECEPTIONIST
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedTextField
+from konote.viewed_clients import name_was_read
 
 
 class ClientFileQuerySet(models.QuerySet):
@@ -61,7 +63,7 @@ class ClientFile(models.Model):
 
     record_id = models.CharField(max_length=100, default="", blank=True)
     status = models.CharField(max_length=20, default="active", choices=STATUS_CHOICES)
-    status_reason = models.TextField(default="", blank=True)
+    status_reason = EncryptedTextField(default="", blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -110,6 +112,7 @@ class ClientFile(models.Model):
     # Encrypted property accessors
     @property
     def first_name(self):
+        name_was_read(self.pk)
         try:
             return decrypt_field(self._first_name_encrypted)
         except DecryptionError:
@@ -121,6 +124,7 @@ class ClientFile(models.Model):
 
     @property
     def preferred_name(self):
+        name_was_read(self.pk)
         try:
             return decrypt_field(self._preferred_name_encrypted)
         except DecryptionError:
@@ -157,6 +161,7 @@ class ClientFile(models.Model):
 
     @property
     def last_name(self):
+        name_was_read(self.pk)
         try:
             return decrypt_field(self._last_name_encrypted)
         except DecryptionError:
@@ -273,7 +278,7 @@ class ClientFile(models.Model):
     # Consent withdrawal tracking (CASL requires proof)
     sms_consent_withdrawn_date = models.DateField(null=True, blank=True)
     email_consent_withdrawn_date = models.DateField(null=True, blank=True)
-    consent_notes = models.TextField(blank=True, default="")
+    consent_notes = EncryptedTextField(blank=True, default="")
 
     def save(self, *args, **kwargs):
         # Auto-set existence flags for quick checks without decryption
@@ -435,7 +440,7 @@ class ConsentEvent(models.Model):
         default="",
         help_text=_("How the withdrawal request was received (written, verbal, representative)."),
     )
-    notes = models.TextField(blank=True, default="")
+    notes = EncryptedTextField(blank=True, default="")
 
     class Meta:
         app_label = "clients"
@@ -511,7 +516,7 @@ class ServiceEpisode(models.Model):
     unenrolled_at = models.DateTimeField(null=True, blank=True)
 
     # --- New FHIR-informed fields ---
-    status_reason = models.TextField(
+    status_reason = EncryptedTextField(
         blank=True, default="",
         help_text=_("Why the status changed."),
     )
@@ -625,7 +630,7 @@ class ServiceEpisodeStatusChange(models.Model):
         max_length=20,
         help_text="The new status value.",
     )
-    reason = models.TextField(
+    reason = EncryptedTextField(
         blank=True, default="",
         help_text="Why the status changed.",
     )
@@ -664,7 +669,7 @@ class ClientAccessBlock(models.Model):
         on_delete=models.CASCADE,
         related_name="access_blocks",
     )
-    reason = models.TextField(
+    reason = EncryptedTextField(
         help_text="Why this block exists (e.g., conflict of interest, safety concern)",
     )
     created_by = models.ForeignKey(
@@ -709,7 +714,7 @@ class DvFlagRemovalRequest(models.Model):
         related_name="+",
     )
     requested_at = models.DateTimeField(auto_now_add=True)
-    reason = models.TextField(
+    reason = EncryptedTextField(
         help_text=_("Explain why the DV safety flag should be removed."),
     )
     reviewed_by = models.ForeignKey(
@@ -726,7 +731,7 @@ class DvFlagRemovalRequest(models.Model):
         default=None,
         help_text="None = pending, True = approved (flag removed), False = rejected.",
     )
-    review_note = models.TextField(
+    review_note = EncryptedTextField(
         default="",
         blank=True,
         help_text=_("Reviewer's note on approval or rejection."),
@@ -821,7 +826,7 @@ class CustomFieldDefinition(models.Model):
     input_type = models.CharField(max_length=20, choices=INPUT_TYPE_CHOICES, default="text")
     placeholder = models.CharField(max_length=255, default="", blank=True)
     is_required = models.BooleanField(default=False)
-    is_sensitive = models.BooleanField(default=False, help_text="Encrypt this field's values.")
+    is_sensitive = models.BooleanField(default=False, help_text=_("Leave this field out of reports about groups of people. All answers are encrypted."))
     front_desk_access = models.CharField(
         max_length=10,
         default="none",
@@ -882,8 +887,7 @@ class ClientDetailValue(models.Model):
 
     client_file = models.ForeignKey(ClientFile, on_delete=models.CASCADE, related_name="detail_values")
     field_def = models.ForeignKey(CustomFieldDefinition, on_delete=models.CASCADE)
-    value = models.TextField(default="", blank=True)
-    _value_encrypted = models.BinaryField(default=b"", blank=True)
+    value = EncryptedTextField(default="", blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -892,22 +896,12 @@ class ClientDetailValue(models.Model):
         unique_together = ["client_file", "field_def"]
 
     def get_value(self):
-        """Return decrypted value if field is sensitive, plain value otherwise."""
-        if self.field_def.is_sensitive:
-            try:
-                return decrypt_field(self._value_encrypted)
-            except DecryptionError:
-                return "[DECRYPTION ERROR]"
+        """Return the answer. Every answer is encrypted in the database."""
         return self.value
 
     def set_value(self, val):
-        """Store encrypted or plain based on field sensitivity."""
-        if self.field_def.is_sensitive:
-            self._value_encrypted = encrypt_field(val)
-            self.value = ""
-        else:
-            self.value = val
-            self._value_encrypted = b""
+        """Set the answer."""
+        self.value = val
 
 
 class ErasureRequest(models.Model):
@@ -970,7 +964,8 @@ class ErasureRequest(models.Model):
     reason_category = models.CharField(
         max_length=30, choices=REASON_CATEGORY_CHOICES, default="other",
     )
-    request_reason = models.TextField(
+    rejection_reason = EncryptedTextField(default="", blank=True)
+    request_reason = EncryptedTextField(
         help_text="Why this data should be erased. Do not include client names.",
     )
 
@@ -1056,7 +1051,7 @@ class ErasureApproval(models.Model):
     )
     approved_by_display = models.CharField(max_length=255, default="")
     approved_at = models.DateTimeField(auto_now_add=True)
-    review_notes = models.TextField(default="", blank=True)
+    review_notes = EncryptedTextField(default="", blank=True)
 
     class Meta:
         app_label = "clients"

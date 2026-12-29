@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from konote.encryption import decrypt_field, encrypt_field, DecryptionError
+from konote.fields import EncryptedTextField
 
 
 class UserManager(BaseUserManager):
@@ -290,7 +291,7 @@ class AccessGrant(models.Model):
         on_delete=models.PROTECT,
         related_name="grants",
     )
-    justification = models.TextField(
+    justification = EncryptedTextField(
         help_text="Brief description of why access is needed.",
     )
     granted_at = models.DateTimeField(auto_now_add=True)

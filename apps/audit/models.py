@@ -65,6 +65,7 @@ class AuditLog(models.Model):
         "auth": _("Account"),
         "session": _("Account"),
         "clients": _("Participant record"),
+        "participants": _("Participant record"),
         "notes": _("Progress note"),
         "plans": _("Plan"),
         "events": _("Event"),
@@ -78,6 +79,12 @@ class AuditLog(models.Model):
         "registration": _("Registration"),
         "settings": _("Settings"),
     }
+
+    @property
+    def clients_shown(self):
+        """File numbers of the clients a page showed, as readable text."""
+        shown = (self.metadata or {}).get("clients_shown", "")
+        return ", ".join(shown.strip(",").split(",")) if isinstance(shown, str) else ""
 
     @property
     def resource_type_display(self):
