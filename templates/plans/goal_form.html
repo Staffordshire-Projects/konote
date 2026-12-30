@@ -10,7 +10,6 @@
     <p>{{ client.display_name }} {{ client.last_name }}</p>
 </hgroup>
 
-
 {% if form.errors %}
 <div class="form-notice" role="alert" id="error-summary" tabindex="-1">
     <strong>{% trans "Almost there — a few things need your attention:" %}</strong>
@@ -27,10 +26,51 @@
 </div>
 {% endif %}
 
-<form method="post" id="goal-form" novalidate>
+{% if ai_enabled %}
+<article class="goal-entry-intro" role="note">
+    <strong>{% trans "Choose how to start" %}</strong>
+    <p>{% blocktrans with target=term.target|default:"target" %}You can ask AI for a draft, pick a similar {{ target }}, or open the full form yourself.{% endblocktrans %}</p>
+</article>
+
+{# ====== Entry points (AI-assisted page) ====== #}
+<div id="entry-points" {% if form.errors %}hidden{% endif %}>
+
+    {# R11: Conditional layout — show quick picks first if 3+ common goals #}
+    {% if quick_pick_first %}
+    {% include "plans/_goal_quick_pick_entry.html" %}
+    {% if common_goals %}
+    <div class="entry-divider" aria-hidden="true">
+        <span>{% trans "or" %}</span>
+    </div>
+    {% endif %}
+    {% include "plans/_goal_ai_entry.html" %}
+    {% else %}
+    {% include "plans/_goal_ai_entry.html" %}
+    <div class="entry-divider" aria-hidden="true">
+        <span>{% trans "or" %}</span>
+    </div>
+    {% include "plans/_goal_quick_pick_entry.html" %}
+    {% endif %}{# end quick_pick_first conditional #}
+
+    <p id="manual-entry-row" class="manual-entry-row"><a href="#" id="btn-manual-entry" class="secondary">
+        {% trans "Or fill in the form manually" %}
+    </a></p>
+</div>
+
+{# Container for AI suggestion (HTMX swaps here) #}
+<div id="suggestion-container" aria-live="polite"></div>
+{% endif %}
+
+{% comment %}
+    UNIFIED FORM (T-4): Single form for both AI and non-AI paths.
+    Non-AI path uses phase 1 (listen) + phase 2 (shape) progressive disclosure.
+    AI-enabled path starts with AI/quick-pick entry points and reveals the manual form only when needed.
+{% endcomment %}
+<form method="post" id="goal-form" novalidate {% if ai_enabled and not form.errors %}hidden{% endif %}>
     {% csrf_token %}
 
-    {# ====== Phase 1: Listen (hidden on POST) ====== #}
+    {% if not ai_enabled %}
+    {# ====== Phase 1: Listen (non-AI only, hidden on POST) ====== #}
     <div id="goal-phase-1" {% if form.is_bound %}hidden{% endif %}>
 
         <p class="step-indicator" aria-live="polite"><strong>{% trans "Step 1 of 2" %}</strong> — {% trans "Listen" %}</p>
@@ -85,11 +125,14 @@
             {% trans "Show all fields" %}
         </a>
     </div>
+    {% endif %}
 
-    {# ====== Form fields (Phase 2) ====== #}
-    <div id="goal-phase-2" {% if not form.is_bound %}hidden{% endif %}>
+    {# ====== Form fields (Phase 2 for non-AI, main content for AI) ====== #}
+    <div id="goal-phase-2" {% if not ai_enabled and not form.is_bound %}hidden{% endif %}>
 
+        {% if not ai_enabled %}
         <p class="step-indicator" aria-live="polite"><strong>{% trans "Step 2 of 2" %}</strong> — {% trans "Shape the goal" %}</p>
+        {% endif %}
 
         {# R21: Persistent participant-words blockquote #}
         <blockquote id="participant-echo" class="participant-words-echo" hidden>
@@ -98,10 +141,11 @@
         </blockquote>
 
         {# ── 1. Participant's words ── #}
+        {% if not ai_enabled %}
         <fieldset>
             <legend>{{ form.client_goal.label }}</legend>
             <small>{{ form.client_goal.help_text }}</small>
-            {# Hidden field preserves Phase 1 value for POST #}
+            {# Non-AI: hidden field preserves Phase 1 value for POST #}
             <input type="hidden"
                    id="{{ form.client_goal.id_for_label }}-phase2"
                    name="client_goal"
@@ -110,6 +154,23 @@
             <small class="error" role="alert">{{ form.client_goal.errors.0 }}</small>
             {% endif %}
         </fieldset>
+        {% else %}
+        <input type="hidden"
+               id="{{ form.client_goal.id_for_label }}"
+               name="client_goal"
+               value="{{ form.client_goal.value|default_if_none:'' }}">
+        {% endif %}
+
+        {# ── SMART guidance (AI path only — non-AI gets it via the phase 1 flow) ── #}
+        {% if ai_enabled %}
+        <aside class="smart-guidance" role="note">
+            <details>
+                <summary>{% blocktrans with target=term.target|default:"target" %}Tips for writing a good {{ target }}{% endblocktrans %}</summary>
+                <p>{% blocktrans with target=term.target|default:"target" %}Try turning their words into a {{ target }} that is Specific, Measurable, Achievable, Relevant, and Time-bound (SMART).{% endblocktrans %}</p>
+                <p class="secondary">{% trans "For example:" %} <em>&ldquo;{% trans "Make a friend" %}&rdquo;</em> <span aria-hidden="true">&rarr;</span> <em>&ldquo;{% trans "Build one social connection outside of program activities within 3 months" %}&rdquo;</em></p>
+            </details>
+        </aside>
+        {% endif %}
 
         {# ── 2. Goal name with autocomplete ── #}
         <fieldset>
@@ -277,6 +338,20 @@
             {% endif %}
         </fieldset>
 
+        {# ── Scale that came with an AI draft: shown, so staff can leave it out ── #}
+        {% if ai_enabled %}
+        <fieldset id="custom-scale-row" hidden>
+            <legend>{% trans "Custom scale" %}</legend>
+            <label for="custom-metric-accepted">
+                <input type="checkbox" name="custom_metric_accepted" id="custom-metric-accepted" value="true">
+                {% trans "Add this scale:" %} <strong id="custom-metric-label"></strong>
+            </label>
+            <pre class="metric-levels" id="custom-metric-levels"></pre>
+            <input type="hidden" name="custom_metric_name" id="custom-metric-name" value="">
+            <input type="hidden" name="custom_metric_definition" id="custom-metric-definition" value="">
+        </fieldset>
+        {% endif %}
+
         {# R10: Reassurance text before submit #}
         <p class="secondary"><small>{% blocktrans with target=term.target|default:"target" %}You can revise this {{ target }} later as things become clearer.{% endblocktrans %}</small></p>
 
@@ -289,7 +364,7 @@
 
     {# ── Screen reader announcement region ── #}
     <div aria-live="assertive" class="sr-only" id="form-announce"></div>
-    {# Phase transition announcer #}
+    {# Non-AI phase transition announcer #}
     <div aria-live="polite" class="sr-only" id="phase-announce"></div>
 </form>
 {% endblock %}
@@ -299,6 +374,9 @@
 (function() {
     "use strict";
 
+    var goalForm = document.getElementById("goal-form");
+    var entryPoints = document.getElementById("entry-points");
+    var suggestionContainer = document.getElementById("suggestion-container");
     var nameInput = document.getElementById("{{ form.name.id_for_label }}");
     var participantEcho = document.getElementById("participant-echo");
     var participantEchoText = document.getElementById("participant-echo-text");
@@ -313,7 +391,7 @@
     }
 
     // ────────────────────────────────────────
-    // Two-phase disclosure
+    // Non-AI two-phase disclosure
     // ────────────────────────────────────────
 
     var phase1 = document.getElementById("goal-phase-1");
@@ -350,7 +428,7 @@
         });
     }
 
-    // Trigger 2: Quick pick cards
+    // Trigger 2: Quick pick cards (non-AI phase 1)
     if (phase1) {
         var phase1Cards = phase1.querySelectorAll(".goal-card");
         phase1Cards.forEach(function(card) {
@@ -386,6 +464,287 @@
         showAllBtn.addEventListener("click", function(e) {
             e.preventDefault();
             revealPhase2();
+        });
+    }
+
+    // ────────────────────────────────────────
+    // AI path: Progressive disclosure helpers
+    // ────────────────────────────────────────
+
+    function revealForm() {
+        if (entryPoints) entryPoints.hidden = true;
+        if (goalForm) {
+            goalForm.hidden = false;
+            var firstInput = goalForm.querySelector("input:not([type=hidden]):not([disabled]), textarea, select");
+            if (firstInput) firstInput.focus();
+        }
+    }
+
+    function populateForm(suggestion, sectionPk, newSectionName) {
+        if (!goalForm) return;
+
+        // Participant's words
+        var clientGoal = goalForm.querySelector("[name=client_goal]");
+        if (clientGoal && suggestion.client_goal) clientGoal.value = suggestion.client_goal;
+
+        // R21: Show echo
+        if (suggestion.client_goal) showParticipantEcho(suggestion.client_goal);
+
+        // Goal name
+        if (nameInput && suggestion.name) nameInput.value = suggestion.name;
+
+        // Description — R8: open <details> if pre-filled
+        var desc = goalForm.querySelector("[name=description]");
+        if (desc && suggestion.description) desc.value = suggestion.description;
+
+        // Section
+        var sectionSelect = goalForm.querySelector("[name=section_choice]");
+        var newSectionRow = document.getElementById("new-section-row");
+        var newSectionInput = goalForm.querySelector("[name=new_section_name]");
+        if (sectionSelect) {
+            if (sectionPk) {
+                // Select existing section
+                sectionSelect.value = sectionPk;
+                if (newSectionRow) newSectionRow.hidden = true;
+                if (newSectionInput) newSectionInput.value = "";
+            } else if (newSectionName) {
+                // R9: Create new section with AI's suggested name pre-filled
+                sectionSelect.value = "new";
+                if (newSectionRow) {
+                    newSectionRow.hidden = false;
+                    newSectionRow.setAttribute("aria-expanded", "true");
+                }
+                if (newSectionInput) newSectionInput.value = newSectionName;
+            } else {
+                // Fallback: pick the first real section if one exists
+                var firstReal = sectionSelect.querySelector("option:not([value='new'])");
+                if (firstReal) {
+                    sectionSelect.value = firstReal.value;
+                    if (newSectionRow) newSectionRow.hidden = true;
+                    if (newSectionInput) newSectionInput.value = "";
+                }
+            }
+        }
+
+        // Metrics — check boxes matching suggestion metric IDs
+        if (suggestion.metrics && suggestion.metrics.length) {
+            suggestion.metrics.forEach(function(m) {
+                var cb = document.getElementById("metric-" + m.metric_id);
+                if (cb) cb.checked = true;
+            });
+        }
+
+        // Populate custom metric fields
+        var scaleRemoved = document.querySelector(".suggestion-actions [name=skip_custom_metric]");
+        if (suggestion.custom_metric && !scaleRemoved) {
+            var scale = suggestion.custom_metric;
+            document.getElementById("custom-metric-name").value = scale.name || "";
+            document.getElementById("custom-metric-definition").value = scale.definition || "";
+            document.getElementById("custom-metric-label").textContent = scale.name || "";
+            document.getElementById("custom-metric-levels").textContent = scale.definition || "";
+            document.getElementById("custom-metric-accepted").checked = true;
+            document.getElementById("custom-scale-row").hidden = false;
+        }
+    }
+
+    // ────────────────────────────────────────
+    // AI suggestion card actions (event delegation)
+    // ────────────────────────────────────────
+
+    if (suggestionContainer) {
+        // After HTMX swaps the suggestion card in, scroll and focus
+        document.addEventListener("htmx:afterSwap", function(evt) {
+            if (evt.detail.target.id !== "suggestion-container") return;
+
+            var card = document.getElementById("ai-suggestion");
+            if (card) {
+                card.scrollIntoView({ behavior: "smooth" });
+                card.focus();
+                if (entryPoints) entryPoints.hidden = true;
+            }
+            // If error partial was loaded, wire up its button
+            var showFormBtn = document.getElementById("btn-show-manual-form");
+            if (showFormBtn) {
+                showFormBtn.addEventListener("click", function() {
+                    suggestionContainer.innerHTML = "";
+                    // Copy participant words to the form's client_goal field
+                    var pw = document.getElementById("participant-words");
+                    var clientGoal = goalForm ? goalForm.querySelector("[name=client_goal]") : null;
+                    if (pw && clientGoal) clientGoal.value = pw.value;
+                    revealForm();
+                });
+            }
+            // Wire up "Start over" button in error partial
+            var retryBtn = document.getElementById("btn-retry-suggestion");
+            if (retryBtn) {
+                retryBtn.addEventListener("click", function() {
+                    suggestionContainer.innerHTML = "";
+                    if (entryPoints) entryPoints.hidden = false;
+                    var pw = document.getElementById("participant-words");
+                    if (pw) { pw.value = ""; pw.focus(); }
+                });
+            }
+        });
+
+        // Handle suggestion card button clicks
+        suggestionContainer.addEventListener("click", function(e) {
+            var btn = e.target.closest("button");
+            if (!btn) return;
+
+            // "Use this suggestion" is now handled by HTMX (hx-post on the button).
+
+            if (btn.id === "btn-edit-suggestion") {
+                var editSuggestion;
+                try { editSuggestion = JSON.parse(btn.dataset.suggestion); }
+                catch (_) { editSuggestion = null; }
+                if (!editSuggestion) {
+                    suggestionContainer.innerHTML = "";
+                    revealForm();
+                    return;
+                }
+                populateForm(editSuggestion, btn.dataset.sectionPk, btn.dataset.newSection);
+                suggestionContainer.innerHTML = "";
+                revealForm();
+                return;
+            }
+
+            if (btn.id === "btn-start-over") {
+                suggestionContainer.innerHTML = "";
+                if (entryPoints) entryPoints.hidden = false;
+                var pw = document.getElementById("participant-words");
+                if (pw) {
+                    pw.value = "";
+                    pw.focus();
+                }
+                return;
+            }
+        });
+    }
+
+    // ────────────────────────────────────────
+    // HTMX request lifecycle — screen reader + loading text (R17, T-5)
+    // ────────────────────────────────────────
+    var loadingTextTimer = null;
+    document.addEventListener("htmx:beforeRequest", function(evt) {
+        if (!evt.detail.elt) return;
+        var id = evt.detail.elt.id;
+        if (id === "btn-use-suggestion") {
+            var announce = document.getElementById("save-announce");
+            if (announce) announce.textContent = "{% blocktrans with target=term.target|default:'target' %}Saving your {{ target }}…{% endblocktrans %}";
+        }
+        if (id === "btn-shape-target") {
+            var loadingEl = document.querySelector("#ai-loading small");
+            if (loadingEl) {
+                loadingEl.textContent = "{% trans 'Working on a suggestion…' %}";
+                loadingTextTimer = setTimeout(function() {
+                    if (loadingEl) loadingEl.textContent = "{% trans 'Almost there…' %}";
+                }, 4000);
+            }
+        }
+    });
+    document.addEventListener("htmx:afterRequest", function(evt) {
+        if (evt.detail.elt && evt.detail.elt.id === "btn-shape-target" && loadingTextTimer) {
+            clearTimeout(loadingTextTimer);
+            loadingTextTimer = null;
+        }
+    });
+
+    // ────────────────────────────────────────
+    // Custom metric remove link (R5)
+    // ────────────────────────────────────────
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('#btn-remove-custom-metric')) {
+            e.preventDefault();
+            var preview = e.target.closest('.custom-metric-preview');
+            if (preview) preview.innerHTML = '<small class="secondary"><span aria-hidden="true">✕</span> ' + "{% trans 'Custom scale removed.' %}" + '</small>';
+            // Add hidden field to skip custom metric on save
+            var actions = document.querySelector('.suggestion-actions');
+            if (actions) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'skip_custom_metric';
+                input.value = 'true';
+                actions.appendChild(input);
+            }
+        }
+    });
+
+    // ────────────────────────────────────────
+    // Entry point: "Or fill in the form manually"
+    // ────────────────────────────────────────
+
+    var manualBtn = document.getElementById("btn-manual-entry");
+    if (manualBtn) {
+        manualBtn.addEventListener("click", function(e) {
+            e.preventDefault();
+            // Copy participant words to the form's client_goal field
+            var pw = document.getElementById("participant-words");
+            var clientGoal = goalForm ? goalForm.querySelector("[name=client_goal]") : null;
+            if (pw && pw.value && clientGoal) clientGoal.value = pw.value;
+            if (pw && pw.value) showParticipantEcho(pw.value);
+            revealForm();
+        });
+    }
+
+    // ────────────────────────────────────────
+    // R22: Quick pick cards (entry point — AI mode) with words prompt
+    // ────────────────────────────────────────
+
+    var entryGoalCards = entryPoints ? entryPoints.querySelectorAll(".goal-card") : [];
+    var quickPickWords = document.getElementById("quick-pick-words");
+    var continueQuickPickBtn = document.getElementById("btn-continue-quick-pick");
+    var selectedQuickPickName = "";
+    var selectedQuickPickMetricId = "";
+
+    entryGoalCards.forEach(function(card) {
+        card.addEventListener("click", function() {
+            selectedQuickPickName = this.dataset.goalName;
+            selectedQuickPickMetricId = this.dataset.metricId || "";
+
+            // Show the words prompt instead of immediately revealing the form
+            if (quickPickWords) {
+                // Hide entry points, show words prompt
+                var aiEntry = document.getElementById("ai-entry");
+                var quickPickEntry = document.getElementById("quick-pick-entry");
+                var dividers = entryPoints ? entryPoints.querySelectorAll(".entry-divider") : [];
+                var manualLink = document.getElementById("manual-entry-row");
+
+                if (aiEntry) aiEntry.hidden = true;
+                if (quickPickEntry) quickPickEntry.hidden = true;
+                dividers.forEach(function(d) { d.hidden = true; });
+                if (manualLink) manualLink.hidden = true;
+
+                quickPickWords.hidden = false;
+                var wordsTextarea = quickPickWords.querySelector("textarea");
+                if (wordsTextarea) wordsTextarea.focus();
+            } else {
+                // Fallback: no words prompt, just reveal form
+                if (nameInput) nameInput.value = selectedQuickPickName;
+                if (selectedQuickPickMetricId) {
+                    var cb = document.getElementById("metric-" + selectedQuickPickMetricId);
+                    if (cb) cb.checked = true;
+                }
+                revealForm();
+            }
+        });
+    });
+
+    if (continueQuickPickBtn) {
+        continueQuickPickBtn.addEventListener("click", function() {
+            // Pre-fill goal name and metric
+            if (nameInput) nameInput.value = selectedQuickPickName;
+            if (selectedQuickPickMetricId) {
+                var cb = document.getElementById("metric-" + selectedQuickPickMetricId);
+                if (cb) cb.checked = true;
+            }
+            // Copy optional words to client_goal and show echo
+            var wordsTextarea = quickPickWords ? quickPickWords.querySelector("textarea") : null;
+            var clientGoal = goalForm ? goalForm.querySelector("[name=client_goal]") : null;
+            if (wordsTextarea && wordsTextarea.value.trim() && clientGoal) {
+                clientGoal.value = wordsTextarea.value;
+                showParticipantEcho(wordsTextarea.value);
+            }
+            revealForm();
         });
     }
 
@@ -556,6 +915,10 @@
 
     var errorSummary = document.getElementById("error-summary");
     if (errorSummary) {
+        // If form had errors, make sure it's visible (not hidden behind entry points)
+        if (goalForm && goalForm.hidden) {
+            revealForm();
+        }
         errorSummary.focus();
     }
 })();

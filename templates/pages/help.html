@@ -340,6 +340,16 @@
 
         <p><strong>{% trans "Privacy protection:" %}</strong> {% blocktrans with clients=term.client_plural|default:"Participants" %}At program level, quotes only appear when 15 or more {{ clients }} have notes in the selected period. This prevents anyone from being identified from their words.{% endblocktrans %}</p>
 
+        <h3>{% trans "AI Report Summaries (Optional)" %}</h3>
+        <p>{% trans "If your administrator has enabled AI assistance, you can click" %} <strong>{% trans "Draft report summary" %}</strong> {% trans "to generate a narrative draft you can include in reports." %}</p>
+        <ul>
+            <li>{% trans "Always review and edit before using — AI summaries are starting points, not final text" %}</li>
+            <li>{% trans "KoNote removes the names it knows, phone numbers, email addresses, postal codes, SINs and most street addresses before it sends anything" %}</li>
+            <li>{% trans "Other details can remain, such as a family member's name, a place or a health condition" %}</li>
+            <li>{% trans "The draft is not saved. Copy what you need before you leave the page" %}</li>
+            <li>{% trans "The AI can only cite exact quotes from the original data — if it tries to make up or change a quote, the system removes it automatically" %}</li>
+        </ul>
+
         <h3>{% blocktrans with client=term.client|default:"Participant" %}{{ client }}-Level Insights{% endblocktrans %}</h3>
         <p>{% blocktrans with client=term.client|default:"Participant" file=term.file|default:"File" %}You can also see insights for an individual {{ client }}. Open their {{ file }}, go to the Analysis tab, and scroll down to Qualitative Insights.{% endblocktrans %}</p>
     </section>

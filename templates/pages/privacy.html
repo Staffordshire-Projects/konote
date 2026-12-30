@@ -21,6 +21,7 @@
             <li><a href="#audit">{% trans "Audit Logging" %}</a></li>
             <li><a href="#erasure">{% trans "Data Erasure" %}</a></li>
             <li><a href="#exports">{% trans "Data Exports" %}</a></li>
+            <li><a href="#ai-analysis">{% trans "AI-Assisted Analysis" %}</a></li>
             <li><a href="#rights">{% trans "Your Rights" %}</a></li>
         </ul>
     </nav>
@@ -141,6 +142,33 @@
             <li>{% trans "All exports are recorded in the audit log" %}</li>
             <li>{% trans "Exported files include protections against formula injection" %}</li>
         </ul>
+    </section>
+
+    <section id="ai-analysis">
+        <h2>{% trans "AI-Assisted Analysis (Optional)" %}</h2>
+
+        <p>{% trans "AI on participant text is off unless an administrator turns it on. It can draft a goal from a participant's own words, summarise participant feedback, and answer a manager's question about suggestions." %}</p>
+
+        <h3>{% trans "What is sent" %}</h3>
+        <ul>
+            <li>{% trans "What a participant said about a goal, their feedback and their suggestions, as staff typed them" %}</li>
+            <li>{% trans "Goal, plan section and program names, metric definitions, and program totals" %}</li>
+        </ul>
+
+        <h3>{% trans "What is removed first, and what can remain" %}</h3>
+        <ul>
+            <li>{% trans "Removed: the names of the program's participants and of staff, email addresses, phone numbers, postal codes, SINs, dates and most street addresses" %}</li>
+            <li>{% trans "Can remain: other people's names, places, health details and anything else that could identify someone" %}</li>
+        </ul>
+
+        <h3>{% trans "Where it goes" %}</h3>
+        <p>{% trans "Only to the AI service your agency chose. If that service is not set or not working, nothing is sent anywhere else. Administrators can see its address on the Features page, and the audit log records each use." %}</p>
+        <p>{% trans "Drafts are labelled as AI-generated, and staff must review them before use." %}</p>
+
+        <h3>{% trans "Sample Notice for Your Privacy Policy" %}</h3>
+        <blockquote>
+            <p>{% trans "We may use an AI service to help write goals and to summarise feedback. Before we send your words, we remove the names we have on file, phone numbers and similar details. Other details that could identify you may remain. The service is [NAME], in [COUNTRY]. You can ask us not to use AI with your information." %}</p>
+        </blockquote>
     </section>
 
     <section id="rights">

@@ -1,6 +1,6 @@
 # Self-Hosted LLM Infrastructure — Design Rationale Record
 
-> **No longer in effect.** KoNote has had no AI features since December 2026. This record is kept in case they return.
+> **Changed in December 2026.** Participant text goes only to `INSIGHTS_API_BASE`, with no fallback to OpenRouter, and the minimum is 15 participants for every service. See `ai-feature-toggles.md`.
 
 Task ID: AI-SELFHOST1
 Date: 2026-03-03

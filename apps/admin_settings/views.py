@@ -281,6 +281,37 @@ DEFAULT_FEATURES = {
         "depends_on": [],
         "used_by": [],
     },
+    "ai_assist_tools_only": {
+        "label": _lazy("AI Tools"),
+        "description": _lazy("AI writes a short note on why a metric is worth tracking, in English and French. It is sent the metric's definition, not participant text."),
+        "when_on": [
+            _lazy("New metrics get a rationale written by AI, if an OpenRouter key is set"),
+            _lazy("AI on participant text can be turned on separately"),
+        ],
+        "when_off": [
+            _lazy("All AI features are off, including AI on participant text"),
+            _lazy("New metrics get a standard note instead"),
+        ],
+        "depends_on": [],
+        "used_by": ["ai_assist_participant_data"],
+    },
+    "ai_assist_participant_data": {
+        "label": _lazy("AI on Participant Text"),
+        "description": _lazy("AI drafts goals from a participant's own words, summarises participant feedback and answers questions about suggestions. The text is sent to the AI service your agency chose. Known names and number patterns are removed first, but other identifying details can remain."),
+        "when_on": [
+            _lazy("Staff can ask for a goal draft based on what the participant said"),
+            _lazy("Outcome Insights can draft a summary of participant feedback"),
+            _lazy("Managers can ask a question about participant suggestions"),
+            _lazy("Participants' words are sent to your agency's AI service, and each use is in the audit log"),
+        ],
+        "when_off": [
+            _lazy("Goals are written by staff, and feedback is grouped by keywords"),
+            _lazy("No participant text is sent to AI services"),
+        ],
+        "depends_on": ["ai_assist_tools_only"],
+        "used_by": [],
+        "requires_config": ["INSIGHTS_API_BASE"],
+    },
     "groups": {
         "label": _lazy("Groups"),
         "description": _lazy("Group sessions and attendance tracking."),
@@ -330,7 +361,64 @@ DEFAULT_FEATURES = {
 }
 
 # Features that default to enabled (most default to disabled)
-FEATURES_DEFAULT_ENABLED = {"require_client_consent", "cross_program_note_sharing"}
+FEATURES_DEFAULT_ENABLED = {
+    "require_client_consent", "cross_program_note_sharing", "ai_assist_tools_only",
+}
+
+
+def _build_ai_processing_summary(current_flags):
+    """Say which AI service gets what, for the Features page."""
+    from django.conf import settings as django_settings
+
+    from konote import ai
+
+    tools_enabled = current_flags.get("ai_assist_tools_only", True)
+    participant_enabled = current_flags.get("ai_assist_participant_data", False)
+
+    if ai.is_ai_available():
+        tools_detail = _("Metric definitions go to OpenRouter, model %(model)s.") % {
+            "model": django_settings.OPENROUTER_MODEL,
+        }
+    else:
+        tools_detail = _("No OpenRouter key is set, so nothing is sent.")
+
+    provider = ai.participant_provider()
+    service = {"host": provider["host"], "model": provider["model"]}
+    if provider["problem"] == "missing":
+        participant_detail = _("No service is set for participant text (INSIGHTS_API_BASE), so nothing is sent.")
+    elif provider["problem"]:
+        participant_detail = _("The address in INSIGHTS_API_BASE cannot be used: it needs https, and must be in INSIGHTS_ALLOWED_HOSTS if that is set. Nothing is sent.")
+    elif not (tools_enabled and participant_enabled):
+        participant_detail = _("Turned off, so nothing is sent. If you turn it on, participant text will go to %(host)s, model %(model)s.") % service
+    elif provider["is_local"]:
+        participant_detail = _("Participant text goes to an AI service on this server, model %(model)s.") % service
+    else:
+        participant_detail = _("Participant text goes to %(host)s, model %(model)s. Check which country it is in and what it keeps.") % service
+
+    return {
+        "tools_enabled": tools_enabled,
+        "tools_detail": tools_detail,
+        "participant_enabled": tools_enabled and participant_enabled,
+        "participant_detail": participant_detail,
+    }
+
+
+def _log_participant_ai_switch(request, enabled):
+    """Record who turned AI on participant text on or off."""
+    from apps.audit.models import AuditLog
+
+    AuditLog.objects.using("audit").create(
+        event_timestamp=tz.now(),
+        user_id=request.user.pk,
+        user_display=getattr(request.user, "display_name", str(request.user)),
+        action="update",
+        resource_type="feature_toggle",
+        resource_id=0,
+        metadata={
+            "feature_key": "ai_assist_participant_data",
+            "new_state": "enabled" if enabled else "disabled",
+        },
+    )
 
 
 @login_required
@@ -346,6 +434,8 @@ def features(request):
                 feature_key=feature_key,
                 defaults={"is_enabled": action == "enable"},
             )
+            if feature_key == "ai_assist_participant_data":
+                _log_participant_ai_switch(request, action == "enable")
             if action == "enable":
                 messages.success(request, _("Feature '%(feature)s' enabled.") % {"feature": feature_key})
             else:
@@ -370,9 +460,11 @@ def features(request):
             "is_enabled": current_flags.get(key, default_state),
         })
 
+    ai_processing_summary = _build_ai_processing_summary(current_flags)
 
     return render(request, "admin_settings/features.html", {
         "feature_rows": feature_rows,
+        "ai_processing_summary": ai_processing_summary,
     })
 
 
@@ -437,6 +529,9 @@ def feature_toggle_action(request, feature_key):
         defaults={"is_enabled": new_state},
     )
     cache.delete("feature_toggles")
+
+    if feature_key == "ai_assist_participant_data":
+        _log_participant_ai_switch(request, new_state)
 
     return render(request, "admin_settings/_feature_toggle_success.html", {
         "feature_key": feature_key,

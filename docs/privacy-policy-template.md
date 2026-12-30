@@ -203,7 +203,25 @@ is stored in **[COUNTRY/REGION]**.
 
 ---
 
-## 7. Third-Party Authentication (If Applicable)
+## 7. AI-Assisted Writing and Analysis (If Applicable)
+
+> **Complete this section if you turn on "AI on Participant Text". Delete it if you do not.** Do not promise that all identifying details are removed. They are not.
+
+We use an AI service to [draft goals from what participants tell us / summarise participant feedback / answer questions about suggestions].
+
+**What we send:** what participants said, as staff wrote it down, with goal, plan section and program names, and program totals.
+
+**What we remove first:** the names of the program's participants and staff, email addresses, phone numbers, SINs, postal codes, dates and most street addresses.
+
+**What can remain:** other people's names, places, health details, and anything else that could identify someone.
+
+**Who receives it:** [NAME OF AI SERVICE], in [COUNTRY]. It keeps the text for [PERIOD] and [does / does not] use it to train AI. See [LINK TO ITS PRIVACY POLICY].
+
+Staff review everything AI writes before they use it. You can ask us not to use AI with your information. [DESCRIBE HOW. KoNote has no setting for one person, so staff must not use goal drafts for them, and their feedback should not be entered as a quote.]
+
+---
+
+## 8. Third-Party Authentication (If Applicable)
 
 > **Complete this section if using Azure AD SSO. Delete if using local authentication only.**
 
@@ -218,9 +236,9 @@ If your organisation uses Azure AD single sign-on:
 
 ---
 
-## 8. Cookies and Session Management
+## 9. Cookies and Session Management
 
-### 8.1 Essential Cookies
+### 9.1 Essential Cookies
 
 We use only essential cookies required for the application to function:
 
@@ -229,7 +247,7 @@ We use only essential cookies required for the application to function:
 | `sessionid` | Maintains your login session | [SESSION DURATION - default: 30 minutes of inactivity] |
 | `csrftoken` | Prevents cross-site request forgery attacks | 1 year |
 
-### 8.2 No Tracking Cookies
+### 9.2 No Tracking Cookies
 
 We do not use:
 - Advertising cookies
@@ -238,7 +256,7 @@ We do not use:
 
 ---
 
-## 9. Data Retention
+## 10. Data Retention
 
 > **For a detailed retention schedule with recommended periods for Canadian nonprofits**, see [Data Retention Schedule](retention-schedule.md).
 
@@ -253,7 +271,7 @@ We do not use:
 
 > **Note:** Retention periods should align with your organisation's record retention policy and applicable regulations (e.g., funder requirements, professional standards).
 
-### 9.1 Data Erasure
+### 10.1 Data Erasure
 
 KoNote supports formal data erasure requests in compliance with PIPEDA:
 
@@ -270,7 +288,7 @@ KoNote supports formal data erasure requests in compliance with PIPEDA:
 
 Self-approval is prevented — the person requesting erasure cannot also be the sole approver. A single rejection from any program manager cancels the entire request.
 
-### 9.2 Data Deletion on Retention Expiry
+### 10.2 Data Deletion on Retention Expiry
 
 After retention periods expire, data is securely deleted:
 - Database records permanently deleted with verification
@@ -279,7 +297,7 @@ After retention periods expire, data is securely deleted:
 
 ---
 
-## 10. Your Rights Under PIPEDA
+## 11. Your Rights Under PIPEDA
 
 You have the right to:
 
@@ -289,7 +307,7 @@ You have the right to:
 4. **Withdrawal of Consent** — Withdraw consent for specific uses (where consent is the legal basis)
 5. **Complaint** — File a complaint with the Office of the Privacy Commissioner of Canada
 
-### 10.1 For Clients
+### 11.1 For Clients
 
 If you are a client whose information is recorded in this system, contact us at **[CONTACT EMAIL]** to:
 - Request access to your records
@@ -297,19 +315,19 @@ If you are a client whose information is recorded in this system, contact us at 
 - Ask questions about how your information is used
 - Withdraw consent (subject to legal and service requirements)
 
-### 10.2 For Staff
+### 11.2 For Staff
 
 Contact your system administrator or **[PRIVACY OFFICER EMAIL]** for:
 - Access to your employment-related data
 - Questions about workplace privacy
 
-### 10.3 Response Time
+### 11.3 Response Time
 
 We respond to access requests within **30 days** as required by PIPEDA. If we need additional time, we will notify you of the extension and the reasons.
 
 ---
 
-## 11. Data Breach Response
+## 12. Data Breach Response
 
 > **For the complete step-by-step breach response checklist**, see [Breach Response Workflow](breach-response-workflow.md).
 
@@ -324,13 +342,13 @@ In the event of a data breach involving personal information:
 4. **Documentation** — Maintain records of all breaches regardless of notification requirement
 5. **Remediation** — Implement measures to prevent recurrence
 
-### 11.1 Breach Contact
+### 12.1 Breach Contact
 
 Report suspected breaches to: **[SECURITY CONTACT EMAIL]**
 
 ---
 
-## 12. Changes to This Policy
+## 13. Changes to This Policy
 
 We may update this Privacy Policy to reflect changes in our practices or legal requirements. When we make changes:
 
@@ -340,7 +358,7 @@ We may update this Privacy Policy to reflect changes in our practices or legal r
 
 ---
 
-## 13. Contact Us
+## 14. Contact Us
 
 **Privacy Officer:** [NAME]
 **Email:** [EMAIL]
@@ -369,6 +387,7 @@ Before publishing this privacy policy, ensure you have:
 - [ ] Documented your backup procedures
 - [ ] Set appropriate retention periods based on your policies and regulations
 - [ ] Designated a privacy officer and contact information
+- [ ] If AI on Participant Text is on: completed Section 7
 - [ ] Reviewed with legal counsel or privacy advisor
 - [ ] Configured your instance's session timeout to match the policy
 - [ ] Published the policy on your instance (link from login page or footer)

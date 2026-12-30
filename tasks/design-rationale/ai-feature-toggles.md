@@ -1,6 +1,13 @@
 # AI Feature Toggle Split — Design Rationale Record
 
-> **No longer in effect.** KoNote has had no AI features since December 2026. This record is kept in case they return.
+> **Changed in December 2026.** AI was removed, then restored with these changes. Where the text below differs, this list is right.
+>
+> - Goal drafting is participant-data AI, off by default, because it sends the participant's own words. "Goal builder: a borderline case" no longer applies.
+> - Participant text goes only to `INSIGHTS_API_BASE`. There is no fallback to OpenRouter.
+> - Scrubbed text is not called de-identified, because other names, places and health details can remain.
+> - The minimum is 15 participants for every service. The lower limit of 5 never worked, because quotes were already withheld below 15.
+> - Feedback summaries are not stored.
+> - Not restored: the Goal Builder chat, separate metric, wording and note-structure suggestions, and the narrative from totals, because no page linked to them. CIDS matching stays out with the other CIDS features.
 
 Task ID: AI-TOGGLE1
 Date: 2026-02-25

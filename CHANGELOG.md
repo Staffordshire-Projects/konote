@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+**AI features are back, with participant text off until you turn it on**
+- **Goal drafts:** staff write what the participant said, and AI drafts a measurable goal with metrics. **Feedback summaries:** Outcome Insights can draft a summary for reports. **Ask a Question:** managers can ask about participant suggestions. **Metric rationales:** a note, in English and French, on why a metric is worth tracking.
+- The first three send what participants said to an AI service. They stay off until an administrator turns on "AI on Participant Text" and a service is set in `INSIGHTS_API_BASE`. Demo mode no longer turns it on.
+- Participant text goes only to that service. Before, KoNote used OpenRouter without a warning if the setting was missing, and Docker never passed the setting on. The Features page now shows where text goes.
+- KoNote removes known names and number patterns first, now also from goal and plan section names. **Other details that could identify someone can remain**, and the screens and guides now say so.
+- Each use is in the audit log, without the text. Summaries are not saved.
+- **If you used an earlier version:** check both AI switches on the Features page. If `OPENROUTER_API_KEY` is still in your `.env` file, metric rationales start working again.
+- Not brought back: the Goal Builder chat and four other tools that no page linked to, and matching to CIDS codes.
+
 ---
 
 ## [0.9.0] — 2026-12-29 (pre-release)

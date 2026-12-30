@@ -245,6 +245,10 @@ The release workflow runs the tests and publishes the web and backup images. It 
 
 Never move or reuse a tag that has been published.
 
+## AI During Development
+
+AI is optional, and tests never call a real service. See the [AI Provider Guide](ai-provider-guide.md) for the settings. Use made-up people only.
+
 ## Troubleshooting
 
 - `relation "users" does not exist`: run `migrate_default` before creating a

@@ -74,6 +74,7 @@ class AuditLog(models.Model):
         "circles": _("Circle"),
         "audit_log": _("Audit log"),
         "export": _("Export"),
+        "ai_request": _("Text sent to AI"),
         "consent": _("Consent"),
         "erasure": _("Erasure request"),
         "client_access_block": _("Block on a worker"),

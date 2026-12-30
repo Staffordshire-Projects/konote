@@ -152,7 +152,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 
 ### Suggestion Tracking & Outcome Insights
 - Capture participant suggestions and reflections in every progress note
-- Automated theme identification from feedback (keyword matching)
+- Automated theme identification from feedback (keyword matching, and AI if turned on)
 - Responsiveness tracking — themes move through open → in progress → addressed
 - Executive dashboard shows top themes per program
 
@@ -168,6 +168,12 @@ For the research basis behind these design choices, see [Design Principles](docs
 - Funder profiles with custom age bins, demographic merging, and small-cell suppression
 - Audit log viewer for compliance (program-scoped for managers)
 - Weekly export summary emails for privacy oversight
+
+### AI (Optional)
+- **Goal drafts** — turn a participant's own words into a measurable goal with suggested metrics
+- **Feedback summaries** — draft a report summary from participant quotes and trends, or ask a question about suggestions
+- **Metric rationales** — a short note on why a metric is worth tracking, in English and French
+- AI on participant text is off until an administrator turns it on, and goes only to the service the agency sets. Known names and number patterns are removed first, but other identifying details can remain. See the [AI Provider Guide](docs/ai-provider-guide.md)
 
 ### Dashboard Roles
 - **Coach view** — active clients, priority items, recent notes, upcoming meetings

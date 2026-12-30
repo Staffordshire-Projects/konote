@@ -24,6 +24,7 @@
 | 12 | **Encrypted backups** | 90 days (rolling) | Standard backup rotation; oldest backup deleted when new one is created | __________ |
 | 13 | **Session data** (browser sessions) | 30 minutes of inactivity (auto-expire) | KoNote default; configurable in settings | __________ |
 | 14 | **Error logs** (application logs) | 30 days | Sufficient for troubleshooting; no PII in error logs by design | __________ |
+| 15 | **AI-generated drafts** (outcome insights, suggestions) | Not retained after staff review | Feedback summaries are shown once and not stored. A goal draft stays, encrypted, in the browser session until it is used or the session ends. Suggestion theme names and descriptions made by AI are kept until staff change them. | __________ |
 | 16 | **Erasure request records** (audit trail of data deletion) | Permanent | PIPEDA requires evidence that erasure requests were processed. The audit log records the request and approval but retains no PII about the erased client. | __________ |
 | 17 | **Unsaved notes** (drafts of progress notes) | 7 days after the last change | Kept only so that work is not lost. Encrypted, visible only to their author, and deleted when the note is saved or the client file is erased. | Fixed in KoNote |
 
