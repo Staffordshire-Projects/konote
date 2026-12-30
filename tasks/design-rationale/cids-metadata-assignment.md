@@ -1,6 +1,6 @@
 # CIDS Metadata Assignment Timing — Design Rationale Record
 
-> **No longer in effect.** The sector-standard features were removed from KoNote in December 2026. This record is kept in case they return as a separate add-on.
+> **Partly in effect.** Codes are assigned later, by a person, on the Standard Codes page. Nothing is assigned when a program, metric or goal is created.
 
 Task ID: CIDS-META1
 Date: 2026-03-07

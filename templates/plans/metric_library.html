@@ -21,6 +21,9 @@
     <a href="{% url 'metrics:metric_export' %}" role="button" class="outline secondary">
         {% trans "Export to CSV" %}
     </a>
+    <a href="{% url 'standard_codes:list' %}?kind=metric" role="button" class="outline secondary">
+        {% trans "Match to Codes" %}
+    </a>
 </div>
 
 {% if category_choices %}

@@ -1,0 +1,5 @@
+{% csrf_token %}
+<input type="hidden" name="kind" value="{{ chosen.kind }}">
+<input type="hidden" name="list" value="{{ chosen.list }}">
+{% if chosen.uncoded %}<input type="hidden" name="uncoded" value="on">{% endif %}
+<input type="hidden" name="page" value="{{ page.number }}">

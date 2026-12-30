@@ -150,6 +150,20 @@ def outcome_csv_rows(rows, group_label=None):
     return lines
 
 
+def code_csv_rows(codes):
+    """Approved standard codes, each table followed by a blank row."""
+    lines = []
+    if codes and codes["work"]:
+        lines.append([_("Program or measure"), _("Code list"), _("Code"), _("Meaning")])
+        lines += [[row["item"], row["list"], row["code"], row["label"]] for row in codes["work"]]
+        lines.append([])
+    if codes and codes["goals"]:
+        lines.append([_("Goals about"), _("Code list"), _("Code"), _("People")])
+        lines += [[row["label"], row["list"], row["code"], row["people"]] for row in codes["goals"]]
+        lines.append([])
+    return lines
+
+
 def definition_csv_rows(lines, note):
     return [[_("What these figures mean")]] + [[line] for line in lines] + [[note]]
 
@@ -187,6 +201,7 @@ def report_csv_rows(report):
         else:
             rows.append([_("No results were recorded in this period.")])
         rows.append([])
+        rows += code_csv_rows(program["codes"])
     return rows + definition_csv_rows(report["definitions"], report["hiding_note"])
 
 

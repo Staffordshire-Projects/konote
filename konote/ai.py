@@ -312,6 +312,59 @@ def default_metric_rationale(name, category, metric_type, date_str):
     return {"note": note, "note_fr": note_fr}
 
 
+def suggest_codes(texts, entries, participant_text, limit=2):
+    """Match items to the codes of one published list.
+
+    Args:
+        texts: {item id: text}. Text about participants must already be scrubbed.
+        entries: list of (code, label, description), the whole list.
+        participant_text: True sends the request to the agency's own service.
+
+    Returns:
+        {item id: [(code, reason)]}, or None if there is no usable answer.
+        Codes that are not in the list are dropped.
+    """
+    system = (
+        "You match the programs, measures and goals of a nonprofit to the codes of one "
+        "published code list, for funder reports. Use only codes from the list. "
+        f"Give each item up to {limit} codes, best first. Give an empty list if nothing "
+        "in the list fits well: a wrong code is worse than none. "
+        "Items may be in English or French.\n\n"
+        'Return ONLY a JSON object: {"items": [{"id": 1, "codes": '
+        '[{"code": "...", "reason": "one short sentence"}]}]}'
+    )
+    # Long lists go without descriptions, so that they fit in one request
+    with_details = len(entries) <= 60
+    codes = "\n".join(
+        f"{code} = {label}" + (f": {detail[:160]}" if with_details and detail else "")
+        for code, label, detail in entries
+    )
+    items = [{"id": item_id, "text": text[:1500]} for item_id, text in texts.items()]
+    user_msg = f"Code list:\n{codes}\n\nItems:\n{json.dumps(items, ensure_ascii=False)}"
+
+    call = _call_participant_ai if participant_text else _call_openrouter
+    result = call(system, user_msg, max_tokens=2000)
+    if result is None:
+        return None
+    parsed = _parse_ai_json(result, "code suggestions")
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("items"), list):
+        return None
+
+    known = {code for code, _label, _detail in entries}
+    ids = {str(item_id): item_id for item_id in texts}
+    found = {}
+    for item in parsed["items"]:
+        if not isinstance(item, dict) or str(item.get("id")) not in ids:
+            continue
+        chosen = {}
+        for choice in item.get("codes") if isinstance(item.get("codes"), list) else []:
+            code = str(choice.get("code", "")) if isinstance(choice, dict) else ""
+            if code in known:
+                chosen.setdefault(code, str(choice.get("reason") or "")[:300])
+        found[ids[str(item["id"])]] = list(chosen.items())[:limit]
+    return found
+
+
 def suggest_target(participant_words, program_name, metric_catalogue, existing_sections):
     """
     Single-turn AI call: turn participant words into a structured target suggestion.

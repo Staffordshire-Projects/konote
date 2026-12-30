@@ -1,0 +1,17 @@
+{% load i18n %}{# Approved standard codes. Needs: codes #}
+{% if codes.work %}
+<div class="table-responsive">
+<table>
+    <thead><tr><th scope="col">{% trans "Program or measure" %}</th><th scope="col">{% trans "Code list" %}</th><th scope="col">{% trans "Code" %}</th><th scope="col">{% trans "Meaning" %}</th></tr></thead>
+    <tbody>{% for row in codes.work %}<tr><th scope="row">{{ row.item }}</th><td>{{ row.list }}</td><td>{{ row.code }}</td><td>{{ row.label }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+{% if codes.goals %}
+<div class="table-responsive">
+<table>
+    <thead><tr><th scope="col">{% trans "Goals about" %}</th><th scope="col">{% trans "Code list" %}</th><th scope="col">{% trans "Code" %}</th><th scope="col">{% trans "People" %}</th></tr></thead>
+    <tbody>{% for row in codes.goals %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.list }}</td><td>{{ row.code }}</td><td>{{ row.people }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}

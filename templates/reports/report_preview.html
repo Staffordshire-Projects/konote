@@ -122,6 +122,10 @@
     {% include "reports/_report_people.html" %}
     <h3>{% trans "Results" %}</h3>
     {% include "reports/_report_results.html" %}
+    {% if program.codes %}
+    <h3>{% trans "Standard codes" %}</h3>
+    {% include "reports/_report_codes.html" with codes=program.codes %}
+    {% endif %}
 </section>
 {% endfor %}
 {% else %}

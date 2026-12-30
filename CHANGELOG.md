@@ -17,7 +17,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - KoNote removes known names and number patterns first, now also from goal and plan section names. **Other details that could identify someone can remain**, and the screens and guides now say so.
 - Each use is in the audit log, without the text. Summaries are not saved.
 - **If you used an earlier version:** check both AI switches on the Features page. If `OPENROUTER_API_KEY` is still in your `.env` file, metric rationales start working again.
-- Not brought back: the Goal Builder chat and four other tools that no page linked to, and matching to CIDS codes.
+- Not brought back: the Goal Builder chat and four other tools that no page linked to.
+
+**Matching to standard codes (CIDS) is back**
+- **Admin → Standard Codes** (or the Manage menu) matches programs, metrics and goals to six code lists of the Common Impact Data Standard, such as the UN Sustainable Development Goals and IRIS+. An administrator first presses **Get the code lists**.
+- KoNote can suggest codes. Nothing counts until a person approves it, and you can choose a code yourself.
+- Only program managers see goals here, and only those in their own programs. Administrators match programs and metrics.
+- For programs and metrics, suggestions use AI if "AI Tools" is on. For goals they use AI only if "AI on Participant Text" is on, because goals hold the person's own words. Otherwise KoNote matches words on your own server and sends nothing.
+- Approved codes are printed in the Standard Report and Build a Report. Goals are shown only as a number of people, with small numbers hidden.
+- Not brought back: the CIDS data file export, the coverage dashboard and the evaluation framework editor.
 
 ---
 

@@ -1,6 +1,6 @@
 # CIDS Batch Classification Workflow — Design Rationale Record
 
-> **No longer in effect.** The sector-standard features were removed from KoNote in December 2026. This record is kept in case they return as a separate add-on.
+> **Partly in effect.** Matching came back in December 2026 as the Standard Codes page (`apps/admin_settings/standard_codes.py`), in a simpler form: draft, approve, report. The review chat did not. Two rules changed: goals are matched only by a program manager of that program, and goal text goes only to the agency's own AI service, with names removed, when "AI on Participant Text" is on.
 
 Task ID: CIDS-CLASSIFY1
 Date: 2026-03-07

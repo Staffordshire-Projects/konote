@@ -308,19 +308,19 @@ class TaxonomyMapping(models.Model):
     metric_definition = models.ForeignKey(
         "plans.MetricDefinition",
         null=True, blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="taxonomy_mappings",
     )
     program = models.ForeignKey(
         "programs.Program",
         null=True, blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="taxonomy_mappings",
     )
     plan_target = models.ForeignKey(
         "plans.PlanTarget",
         null=True, blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="taxonomy_mappings",
     )
     taxonomy_system = models.CharField(

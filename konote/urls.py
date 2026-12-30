@@ -60,6 +60,7 @@ urlpatterns = [
     path("manage/event-types/", include("apps.events.manage_urls")),
     path("manage/sre-categories/", include("apps.events.sre_manage_urls")),
     path("manage/metrics/", include("apps.plans.metric_urls")),
+    path("manage/standard-codes/", include("apps.admin_settings.standard_codes_urls")),
     path("manage/users/", include("apps.auth_app.admin_urls")),
     path("manage/audit/", include("apps.audit.urls")),
     path("manage/suggestions/", include("apps.notes.suggestion_urls")),

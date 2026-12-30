@@ -27,8 +27,8 @@ KoNote is modular. Enable only the features your agency needs, and disable the r
 | **Groups** | Group sessions and attendance tracking | On |
 | **Quick Notes** | Lightweight contact logging (phone, text, email) | On |
 | **Analysis Charts** | Progress visualisation charts on participant files | On |
-| **AI Tools** | A note on why each metric is worth tracking (needs an OpenRouter key) | On |
-| **AI on Participant Text** | Goal drafts, feedback summaries and questions about suggestions. Sends what participants said to the AI service you set. Read the [AI Provider Guide](../ai-provider-guide.md) first | Off |
+| **AI Tools** | A note on why each metric is worth tracking, and suggested standard codes for programs and metrics (needs an OpenRouter key) | On |
+| **AI on Participant Text** | Goal drafts, suggested standard codes for goals, feedback summaries and questions about suggestions. Sends what participants said to the AI service you set. Read the [AI Provider Guide](../ai-provider-guide.md) first | Off |
 
 Features can be toggled at any time without losing data. Disabling a feature hides it from the interface but preserves all associated records.
 

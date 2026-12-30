@@ -70,9 +70,9 @@ For any proposal, **always check the relevant foundation first**, then drill int
 | `access-tiers.md` | Decided | Three permission tiers, PERM-P5/P6/P8, demographic visibility |
 | `ai-feature-toggles.md` | Decided | Two-tier AI split (tools-only vs. participant data) |
 | `bilingual-requirements.md` | Decided | EN/FR translation, legal obligations, tooling |
-| `cids-batch-classification-workflow.md` | No longer in effect | Admin-facing batch AI classification for reporting taxonomies |
-| `cids-metadata-assignment.md` | No longer in effect | When metadata gets assigned (creation vs. deferred) |
-| `cids-privacy-architecture.md` | No longer in effect | Three-layer compliance (metadata / aggregate / exemplar) |
+| `cids-batch-classification-workflow.md` | Partly in effect | Admin-facing batch AI classification for reporting taxonomies |
+| `cids-metadata-assignment.md` | Partly in effect | When metadata gets assigned (creation vs. deferred) |
+| `cids-privacy-architecture.md` | Partly in effect | Three-layer compliance (metadata / aggregate / exemplar) |
 | `circles-family-entity.md` | Decided | Family/network entity, 6+ anti-patterns |
 | `data-access-residency-policy.md` | Decided | Canadian residency by data access level |
 | `document-integration.md` | Decided | SharePoint + Google Drive integration |

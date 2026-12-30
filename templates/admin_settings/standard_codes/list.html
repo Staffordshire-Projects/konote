@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Standard Codes" %} — {{ site.product_name|default:"KoNote" }}{% endblock %}
+
+{% block content %}
+<hgroup>
+    <h1>{% trans "Standard Codes" %}</h1>
+    <p>{% trans "Match your work to the code lists of the Common Impact Data Standard (CIDS), so funders can compare it. Approved codes are printed in funder reports." %}</p>
+</hgroup>
+
+{% if not loaded %}
+<article>
+    <p>{% trans "First, get the code lists. KoNote downloads them from Common Approach, the Canadian group that publishes them. Nothing about your agency is sent." %}</p>
+    {% if user.is_admin %}
+    <form method="post" action="{% url 'standard_codes:load' %}">
+        {% csrf_token %}
+        <button type="submit">{% trans "Get the code lists" %}</button>
+    </form>
+    {% else %}
+    <p>{% trans "An administrator needs to do this." %}</p>
+    {% endif %}
+</article>
+{% else %}
+
+<nav aria-label="{% trans 'What to match' %}">
+    <ul>
+        {% for kind, label in kinds %}
+        <li><a href="?kind={{ kind }}"{% if kind == chosen.kind %} aria-current="page"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>
+
+<form method="get">
+    <input type="hidden" name="kind" value="{{ chosen.kind }}">
+    <label for="code-list">{% trans "Code list" %}</label>
+    <select name="list" id="code-list">
+        {% for name, label in lists %}<option value="{{ name }}"{% if name == chosen.list %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <label><input type="checkbox" name="uncoded"{% if chosen.uncoded %} checked{% endif %}> {% trans "Show only items with no code from this list" %}</label>
+    <button type="submit" class="secondary">{% trans "Show" %}</button>
+</form>
+
+{% if rows %}
+<form method="post" action="{% url 'standard_codes:suggest' %}">
+    {% include "admin_settings/standard_codes/_where.html" %}
+    <button type="submit">{% trans "Suggest codes for this page" %}</button>
+    <p><small>
+        {% if not ai_allowed %}
+        {% trans "Suggestions come from matching words on this server. Nothing is sent to AI. The lists are in English, so items written in French may get none." %}
+        {% elif is_goals %}
+        {% trans "The text of these goals, including the person's own words, is sent to your agency's AI service. KoNote removes known names first, but other identifying details can remain." %}
+        {% else %}
+        {% trans "Names and descriptions of these items are sent to OpenRouter. Nothing about participants is sent." %}
+        {% endif %}
+    </small></p>
+</form>
+
+<datalist id="codes">
+    {% for entry in entries %}<option value="{{ entry.code }}">{{ entry.label }}</option>{% endfor %}
+</datalist>
+
+{% for row in rows %}
+<article id="item-{{ row.item.pk }}">
+    <h2>{{ row.name }}</h2>
+    {% if row.program %}<p><small>{{ row.program }}</small></p>{% endif %}
+    {% if row.quote %}<blockquote>{{ row.quote|truncatewords:50 }}</blockquote>{% endif %}
+    {% if row.detail %}<p>{{ row.detail|truncatewords:40 }}</p>{% endif %}
+
+    {% for mapping in row.approved %}
+    <form method="post" action="{% url 'standard_codes:review' mapping.pk %}">
+        {% include "admin_settings/standard_codes/_where.html" %}
+        <p><span class="badge badge-success">{% trans "Approved" %}</span>
+            <strong>{{ mapping.taxonomy_label }}</strong> ({{ mapping.taxonomy_code }})</p>
+        <button type="submit" name="action" value="dismiss" class="outline secondary" aria-label="{% blocktrans with code=mapping.taxonomy_label item=row.name %}Remove {{ code }} from {{ item }}{% endblocktrans %}">{% trans "Remove" %}</button>
+    </form>
+    {% endfor %}
+
+    {% for mapping in row.drafts %}
+    <form method="post" action="{% url 'standard_codes:review' mapping.pk %}">
+        {% include "admin_settings/standard_codes/_where.html" %}
+        <p><span class="badge badge-neutral">{% if mapping.mapping_source == "ai_suggested" %}{% trans "Suggested by AI" %}{% else %}{% trans "Suggested by matching words" %}{% endif %}</span>
+            <strong>{{ mapping.taxonomy_label }}</strong> ({{ mapping.taxonomy_code }})
+            {% if mapping.rationale %}<br><small>{{ mapping.rationale }}</small>{% endif %}</p>
+        <div role="group">
+            <button type="submit" name="action" value="approve" aria-label="{% blocktrans with code=mapping.taxonomy_label item=row.name %}Approve {{ code }} for {{ item }}{% endblocktrans %}">{% trans "Approve" %}</button>
+            <button type="submit" name="action" value="dismiss" class="outline secondary" aria-label="{% blocktrans with code=mapping.taxonomy_label item=row.name %}Dismiss {{ code }} for {{ item }}{% endblocktrans %}">{% trans "Dismiss" %}</button>
+        </div>
+    </form>
+    {% endfor %}
+
+    <details>
+        <summary>{% trans "Choose a code yourself" %}</summary>
+        <form method="post" action="{% url 'standard_codes:pick' row.item.pk %}">
+            {% include "admin_settings/standard_codes/_where.html" %}
+            <label for="code-{{ row.item.pk }}">{% trans "Type a word or a code, then choose from the list" %}</label>
+            <input type="text" name="code" id="code-{{ row.item.pk }}" list="codes" autocomplete="off" required>
+            <button type="submit" class="secondary">{% trans "Add this code" %}</button>
+        </form>
+    </details>
+</article>
+{% endfor %}
+
+{% if page.has_other_pages %}
+<nav aria-label="{% trans 'Pages' %}">
+    <ul>
+        {% if page.has_previous %}<li><a href="?kind={{ chosen.kind }}&amp;list={{ chosen.list }}{% if chosen.uncoded %}&amp;uncoded=on{% endif %}&amp;page={{ page.previous_page_number }}">{% trans "Previous" %}</a></li>{% endif %}
+        <li>{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</li>
+        {% if page.has_next %}<li><a href="?kind={{ chosen.kind }}&amp;list={{ chosen.list }}{% if chosen.uncoded %}&amp;uncoded=on{% endif %}&amp;page={{ page.next_page_number }}">{% trans "Next" %}</a></li>{% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% else %}
+<p>{% trans "Nothing to show here." %}</p>
+{% endif %}
+
+{% if user.is_admin %}
+<hr>
+<form method="post" action="{% url 'standard_codes:load' %}">
+    {% csrf_token %}
+    <p><small>{% blocktrans with date=loaded.version_date|date:"Y-m-d" %}Code lists downloaded on {{ date }} from Common Approach.{% endblocktrans %}</small></p>
+    <button type="submit" class="outline secondary">{% trans "Get the latest lists" %}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

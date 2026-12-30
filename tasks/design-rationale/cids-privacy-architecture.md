@@ -1,6 +1,6 @@
 # CIDS Privacy Architecture — Design Rationale Record
 
-> **No longer in effect.** The sector-standard features were removed from KoNote in December 2026. This record is kept in case they return as a separate add-on. Small numbers are still hidden in every report; see `apps/reports/suppression.py`.
+> **Partly in effect.** Approved codes are printed in reports, and goals only as a number of people. The CIDS data file export, and so the rest of this record, is not in KoNote. Small numbers are still hidden in every report; see `apps/reports/suppression.py`.
 
 Date: 2026-03-07
 Revised: 2026-03-10

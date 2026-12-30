@@ -256,9 +256,9 @@ Current DRRs (all in `tasks/design-rationale/` — see `README.md` there for the
 - `access-tiers.md` — Three permission tiers, PERM-P5/P6/P8, demographic visibility
 - `ai-feature-toggles.md` — Two-tier AI split (tools-only vs. participant data)
 - `bilingual-requirements.md` — EN/FR translation, legal obligations
-- `cids-batch-classification-workflow.md` — No longer in effect; sector-standard features were removed
-- `cids-metadata-assignment.md` — No longer in effect; sector-standard features were removed
-- `cids-privacy-architecture.md` — No longer in effect; sector-standard features were removed
+- `cids-batch-classification-workflow.md` — Partly in effect; matching to codes is back, the data file export is not
+- `cids-metadata-assignment.md` — Partly in effect; matching to codes is back, the data file export is not
+- `cids-privacy-architecture.md` — Partly in effect; matching to codes is back, the data file export is not
 - `circles-family-entity.md` — Family/network entity, 6+ anti-patterns
 - `data-access-residency-policy.md` — Canadian residency by data access level
 - `document-integration.md` — SharePoint + Google Drive integration

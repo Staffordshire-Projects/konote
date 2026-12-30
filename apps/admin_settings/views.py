@@ -283,9 +283,10 @@ DEFAULT_FEATURES = {
     },
     "ai_assist_tools_only": {
         "label": _lazy("AI Tools"),
-        "description": _lazy("AI writes a short note on why a metric is worth tracking, in English and French. It is sent the metric's definition, not participant text."),
+        "description": _lazy("AI writes a short note on why a metric is worth tracking, and suggests standard codes for metrics and programs. It is sent their names and descriptions, not participant text."),
         "when_on": [
             _lazy("New metrics get a rationale written by AI, if an OpenRouter key is set"),
+            _lazy("AI suggests standard codes for metrics and programs"),
             _lazy("AI on participant text can be turned on separately"),
         ],
         "when_off": [
@@ -297,9 +298,10 @@ DEFAULT_FEATURES = {
     },
     "ai_assist_participant_data": {
         "label": _lazy("AI on Participant Text"),
-        "description": _lazy("AI drafts goals from a participant's own words, summarises participant feedback and answers questions about suggestions. The text is sent to the AI service your agency chose. Known names and number patterns are removed first, but other identifying details can remain."),
+        "description": _lazy("AI drafts goals from a participant's own words, suggests standard codes for goals, summarises participant feedback and answers questions about suggestions. The text is sent to the AI service your agency chose. Known names and number patterns are removed first, but other identifying details can remain."),
         "when_on": [
             _lazy("Staff can ask for a goal draft based on what the participant said"),
+            _lazy("AI suggests standard codes for goals"),
             _lazy("Outcome Insights can draft a summary of participant feedback"),
             _lazy("Managers can ask a question about participant suggestions"),
             _lazy("Participants' words are sent to your agency's AI service, and each use is in the audit log"),
@@ -376,7 +378,7 @@ def _build_ai_processing_summary(current_flags):
     participant_enabled = current_flags.get("ai_assist_participant_data", False)
 
     if ai.is_ai_available():
-        tools_detail = _("Metric definitions go to OpenRouter, model %(model)s.") % {
+        tools_detail = _("Metric and program descriptions go to OpenRouter, model %(model)s.") % {
             "model": django_settings.OPENROUTER_MODEL,
         }
     else:

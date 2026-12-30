@@ -1272,6 +1272,7 @@ Optional. What each feature sends, the switches and the settings are in the [AI 
 | Goal draft | `/ai/suggest-target/` | `suggest_target` | `INSIGHTS_API_BASE` |
 | Feedback summary | `/ai/outcome-insights/` | `generate_outcome_insights` | `INSIGHTS_API_BASE` |
 | Question about suggestions | `/manage/suggestions/themes/focused-analysis/` | `generate_focused_analysis` | `INSIGHTS_API_BASE` |
+| Standard codes | `/manage/standard-codes/suggest/` | `suggest_codes` | OpenRouter; `INSIGHTS_API_BASE` for goals |
 | Metric rationale | `/manage/metrics/<id>/rationale/generate/` | `generate_metric_rationale` | OpenRouter |
 
 Rules for new code:
@@ -1279,6 +1280,10 @@ Rules for new code:
 - Anything that can hold participant text goes through `_call_participant_ai()`, never `_call_openrouter()`. Goal names and plan section names count as participant text.
 - Check `_ai_participant_data_enabled()`, scrub every value with `scrub_pii()` and `get_program_known_names()`, and call `log_ai_use()` (all in `konote/ai_views.py`).
 - Do not store or log what was sent or returned as readable text.
+
+### Standard codes
+
+`apps/admin_settings/standard_codes.py` holds the rules. `CidsCodeList` stores the published lists, which `load_code_lists()` downloads from `codelist.commonapproach.org` as CSV. They are not in this repository because Common Approach states no licence for them. `TaxonomyMapping` links one program, metric or goal to one code. Reports print approved codes only, through `report_codes()`. Every view finds its item through `items_for()`, which applies program roles, blocks and access grants.
 
 ---
 

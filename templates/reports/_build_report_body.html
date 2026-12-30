@@ -18,3 +18,7 @@
 <h2>{% blocktrans with label=breakdown.label %}Results by {{ label }}{% endblocktrans %}</h2>
 {% include "reports/_report_outcomes.html" with outcomes=breakdown.rows group_label=breakdown.label %}
 {% endif %}{% endfor %}
+{% if codes %}
+<h2>{% trans "Standard codes" %}</h2>
+{% include "reports/_report_codes.html" %}
+{% endif %}
