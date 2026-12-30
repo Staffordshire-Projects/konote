@@ -12,7 +12,9 @@ from django.db.models import Count, Q
 
 from apps.auth_app.constants import ROLE_EXECUTIVE, ROLE_PROGRAM_MANAGER
 from apps.auth_app.decorators import requires_permission
-from apps.programs.access import get_client_or_403, get_visible_program_ids, in_programs
+from apps.programs.access import (
+    get_blocked_client_ids, get_client_or_403, get_visible_program_ids, in_programs,
+)
 from apps.programs.models import UserProgramRole
 from apps.notes.models import (
     ProgressNote, ProgressNoteTarget, SuggestionLink, SuggestionTheme,
@@ -225,6 +227,7 @@ def program_insights(request):
                 date_from=date_from,
                 date_to=date_to,
                 include_dates=False,  # Privacy: no dates at program level
+                exclude_client_ids=get_blocked_client_ids(request.user),
             )
 
         # Separate suggestions from other quotes so they display under their own heading
@@ -387,6 +390,9 @@ def program_insights(request):
             **expand_flags,
             **interp,
         })
+
+    from konote.ai_views import _ai_participant_data_enabled
+    context["ai_enabled"] = _ai_participant_data_enabled()
 
     if request.headers.get("HX-Request"):
         return render(request, "reports/_insights_basic.html", context)

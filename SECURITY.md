@@ -68,6 +68,12 @@ If no email server is configured, production settings use `konote.email_backends
 
 Individual (client-level) rows are only included for programs the person manages. Exports that contain client data can only be downloaded by the person who created them, while they are still a program manager. Administrators can manage and revoke all export links, and download aggregate exports, but not other people's client-level exports.
 
+### AI Features
+
+Goal drafts, feedback summaries and questions about suggestions send text about participants. They need the **AI on Participant Text** switch, which is off by default and which demo mode does not change, and a service in `INSIGHTS_API_BASE`. There is no fallback to another service, and redirects are refused. Known names and number patterns are removed first, but other identifying details can remain. Each use is in the audit log, without the text.
+
+Metric rationales send metric definitions to OpenRouter if a key is set. See the [AI Provider Guide](docs/ai-provider-guide.md).
+
 ### Audit Logging
 
 **Separate database:** Audit logs are stored in a dedicated PostgreSQL database. Set `AUDIT_APP_DB_PASSWORD` so the running app connects as a restricted account (`AUDIT_APP_DB_USER`, default `konote_audit_app`) that can only INSERT and SELECT. At startup, `lockdown_audit_db` runs as the database owner, creates or updates that account and applies the grants. Without `AUDIT_APP_DB_PASSWORD` the app connects as the owner, and the startup log warns that the audit log is not tamper-proof.

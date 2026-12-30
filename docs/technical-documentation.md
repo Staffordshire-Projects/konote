@@ -20,6 +20,7 @@ This document provides a comprehensive technical reference for developers, syste
 10. [Context Processors](#context-processors)
 11. [Forms & Validation](#forms--validation)
 12. [Frontend Stack](#frontend-stack)
+13. [AI Integration](#ai-integration)
 14. [Management Commands](#management-commands)
 15. [Configuration Reference](#configuration-reference)
 16. [Testing](#testing)
@@ -100,6 +101,7 @@ KoNote-web/
 │   ├── encryption.py          # Fernet encrypt/decrypt helpers
 │   ├── db_router.py           # AuditRouter for dual-database
 │   ├── context_processors.py  # Template context injection
+│   ├── ai.py                  # Calls to AI services
 │   ├── urls.py                # Root URL configuration
 │   └── wsgi.py                # WSGI application
 │
@@ -278,7 +280,7 @@ does not connect as `audit_reader`.
 | `ProgressNoteTemplate` | Reusable note structure |
 | `ProgressNoteTarget` | Note linked to specific target |
 | `MetricValue` | Individual metric measurement |
-| `SuggestionTheme` | Recurring theme identified from participant suggestions. Source: manual. Status workflow (open → in progress → addressed). |
+| `SuggestionTheme` | Recurring theme identified from participant suggestions. Source: manual or AI-generated. Status workflow (open → in progress → addressed). |
 | `SuggestionLink` | Links a progress note's suggestion to a theme. Tracks auto-linked vs. manual linking. |
 
 ### events
@@ -1094,6 +1096,8 @@ MIDDLEWARE = [
 ### HTMX Endpoints
 
 ```
+/ai/suggest-target/                                         POST    Goal draft
+/ai/outcome-insights/                                       POST    Feedback summary
 /participants/search/                                        GET     Participant search (partial)
 /notes/<id>/preview/                                        GET     Note preview (partial)
 /my/surveys/<assignment_id>/save/                           POST    Portal survey auto-save
@@ -1259,6 +1263,25 @@ document.body.addEventListener('htmx:sendError', function(event) {
 
 ---
 
+## AI Integration
+
+Optional. What each feature sends, the switches and the settings are in the [AI Provider Guide](ai-provider-guide.md).
+
+| Feature | Address | Function in `konote/ai.py` | Service |
+|---------|---------|----------------------------|---------|
+| Goal draft | `/ai/suggest-target/` | `suggest_target` | `INSIGHTS_API_BASE` |
+| Feedback summary | `/ai/outcome-insights/` | `generate_outcome_insights` | `INSIGHTS_API_BASE` |
+| Question about suggestions | `/manage/suggestions/themes/focused-analysis/` | `generate_focused_analysis` | `INSIGHTS_API_BASE` |
+| Metric rationale | `/manage/metrics/<id>/rationale/generate/` | `generate_metric_rationale` | OpenRouter |
+
+Rules for new code:
+
+- Anything that can hold participant text goes through `_call_participant_ai()`, never `_call_openrouter()`. Goal names and plan section names count as participant text.
+- Check `_ai_participant_data_enabled()`, scrub every value with `scrub_pii()` and `get_program_known_names()`, and call `log_ai_use()` (all in `konote/ai_views.py`).
+- Do not store or log what was sent or returned as readable text.
+
+---
+
 ## Management Commands
 
 KoNote includes several custom management commands for scheduled tasks, maintenance, and deployment. All commands support `--help` for full usage details.
@@ -1401,6 +1424,8 @@ A scheduled command starts in the main schema and sees one agency only. A task f
 | `AZURE_CLIENT_SECRET` | — | Azure AD client secret |
 | `AZURE_TENANT_ID` | — | Azure AD tenant ID |
 | `AZURE_REDIRECT_URI` | — | Azure AD callback URL |
+| `OPENROUTER_API_KEY` | — | AI metric rationales |
+| `INSIGHTS_API_BASE` | — | The only AI service that may receive participant text |
 | `DEMO_MODE` | `False` | Show quick-login buttons |
 
 ### Instance Settings (via admin UI)
@@ -1439,7 +1464,8 @@ tests/
 ├── test_permissions_enforcement.py  # Permission matrix enforcement
 ├── test_clients.py                  # Client CRUD, custom fields
 ├── test_plan_crud.py                # Plan/target/metric management
-├── test_goal_builder.py             # Goal Builder combined form
+├── test_ai.py                       # AI services: where text may go
+├── test_ai_endpoints.py             # AI endpoints: switches, names removed
 ├── test_notes.py                    # Progress notes, metric recording
 ├── test_programs.py                 # Program management
 ├── test_communications.py           # Communications, messaging
@@ -1468,6 +1494,7 @@ tests/
 ├── test_french_journey.py           # French language user journey
 ├── test_language_switching.py        # Language switcher
 ├── test_canadian_localisation.py    # Postal code, phone formats
+├── test_ai_endpoints.py             # AI suggestion endpoints
 ├── test_blocker_a11y.py             # Accessibility blocker tests
 ├── test_calendar_feed_settings.py   # Calendar feed integration
 ├── test_audit_views.py              # Audit log views

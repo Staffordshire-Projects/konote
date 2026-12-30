@@ -43,6 +43,14 @@ services:
       - EMAIL_USE_TLS=${EMAIL_USE_TLS:-True}
       - EMAIL_HOST_USER=${EMAIL_HOST_USER:-}
       - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-anthropic/claude-sonnet-5.6}
+      - OPENROUTER_SITE_URL=${OPENROUTER_SITE_URL:-https://konote.app}
+      # The only service that may receive text about participants. Blank = none.
+      - INSIGHTS_API_BASE=${INSIGHTS_API_BASE:-}
+      - INSIGHTS_API_KEY=${INSIGHTS_API_KEY:-}
+      - INSIGHTS_MODEL=${INSIGHTS_MODEL:-llama3}
+      - INSIGHTS_ALLOWED_HOSTS=${INSIGHTS_ALLOWED_HOSTS:-}
       - EMBED_ALLOWED_ORIGINS=${EMBED_ALLOWED_ORIGINS:-}
       # Optional settings, each explained in .env.example or docs/deploying-konote.md.
       # A setting that is not listed here never reaches KoNote from .env.

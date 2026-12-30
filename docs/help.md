@@ -460,6 +460,14 @@ You'll see:
 
 **Privacy protection:** At program level, participant quotes only appear when 15 or more participants have notes in the selected period. This prevents anyone from being identified from their words.
 
+#### AI Report Summaries (Optional)
+
+If your administrator has turned on AI for participant text, you can click **Draft report summary** to get a draft paragraph for reports.
+
+- Review and edit the draft before you use it. It is labelled "AI-Generated".
+- KoNote removes the names it knows, phone numbers and similar details before it sends anything. Other identifying details can remain.
+- The draft is not saved. Copy what you need before you leave the page.
+
 ### Client-Level Insights
 
 You can also see insights for an individual participant:

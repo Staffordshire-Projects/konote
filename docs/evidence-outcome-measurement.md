@@ -1,7 +1,5 @@
 # Evidence Base: Outcome Measurement in KoNote
 
-> KoNote's AI tools were removed in December 2026. Where this page mentions KoNote's AI, read it as advice for the person writing the target.
-
 This document explains the research foundations behind how KoNote designs targets, metrics, and outcome measurement. It complements the [Design Principles](design-principles.md) document, which covers the philosophy of collaborative documentation and participant engagement.
 
 ---

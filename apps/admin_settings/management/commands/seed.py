@@ -260,6 +260,8 @@ class Command(BaseCommand):
             ("alerts", True),
             ("quick_notes", True),
             ("analysis_charts", True),
+            ("ai_assist_tools_only", True),
+            ("ai_assist_participant_data", False),
             ("groups", True),
             ("participant_portal", False),
             ("messaging_sms", False),
@@ -298,6 +300,7 @@ class Command(BaseCommand):
             FeatureToggle.objects.filter(feature_key="portal_resources").update(
                 is_enabled=True
             )
+            # AI on participant text stays as the agency set it, also in demo mode
             self.stdout.write(
                 "  Demo mode: participant_portal, messaging_email, surveys, circles enabled."
             )

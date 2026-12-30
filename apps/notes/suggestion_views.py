@@ -10,6 +10,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+from django_ratelimit.decorators import ratelimit
 
 from apps.auth_app.constants import ROLE_PROGRAM_MANAGER
 from konote.utils import get_client_ip
@@ -17,14 +19,22 @@ from konote.utils import get_client_ip
 from apps.audit.models import AuditLog
 from apps.auth_app.decorators import requires_permission
 from apps.auth_app.models import User
-from apps.programs.access import get_accessible_programs
+from apps.programs.access import get_accessible_programs, get_blocked_client_ids
 from apps.programs.models import Program, UserProgramRole
+from apps.reports.insights import collect_quotes
+from apps.reports.pii_scrub import scrub_pii
 from apps.utils.dates import parse_date_safely
+from konote.ai import generate_focused_analysis
+from konote.ai_views import (
+    _ai_participant_data_enabled, ai_rate_limited_response, get_program_known_names,
+    log_ai_use,
+)
 
-from .forms import SuggestionThemeForm
+from .forms import FocusedAnalysisForm, SuggestionThemeForm
 from .models import (
     ProgressNote, SuggestionLink, SuggestionTheme, recalculate_theme_priority,
 )
+from .theme_engine import _check_privacy_gate
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +105,7 @@ def theme_list(request):
         "status_filter": status_filter,
         "program_filter": program_filter,
         "can_manage": can_manage,
+        "ai_enabled": can_manage and _ai_participant_data_enabled(),
         "status_choices": SuggestionTheme.STATUS_CHOICES,
         "breadcrumbs": [{"url": "", "label": _("Suggestion Themes")}],
     })
@@ -134,8 +145,17 @@ def theme_form(request, pk=None):
             )
             return redirect("suggestion_themes:theme_detail", pk=obj.pk)
     else:
+        initial = {}
+        if not editing:
+            # Support prefill from focused analysis "Create Theme from This"
+            if request.GET.get("prefill_name"):
+                initial["name"] = request.GET["prefill_name"][:200]
+            if request.GET.get("prefill_description"):
+                initial["description"] = request.GET["prefill_description"][:500]
+            if request.GET.get("prefill_program"):
+                initial["program"] = request.GET["prefill_program"]
         form = SuggestionThemeForm(
-            instance=theme, requesting_user=request.user,
+            instance=theme, requesting_user=request.user, initial=initial,
         )
 
     breadcrumbs = [
@@ -444,3 +464,67 @@ def theme_status_update(request, pk):
 
 
 # ── Focused Theme Analysis (AI-FOCUSED-THEME1) ──────────────────────
+
+@login_required
+@require_POST
+@requires_permission("suggestion_theme.manage", allow_admin=True)
+@ratelimit(key="user", rate="10/h", method="POST", block=False)
+def focused_analysis_view(request):
+    """HTMX POST: answer a question about a program's suggestions, using AI."""
+    template = "notes/suggestions/_focused_results.html"
+    if getattr(request, "limited", False):
+        return ai_rate_limited_response(request, template_name=template)
+
+    if not _ai_participant_data_enabled():
+        return HttpResponseForbidden(_("AI participant data features are not enabled."))
+
+    form = FocusedAnalysisForm(request.POST)
+    if not form.is_valid():
+        return render(request, template, {
+            "error": _("Please enter a question (max 500 characters)."),
+        })
+    question = form.cleaned_data["question"]
+
+    program = get_object_or_404(Program, pk=form.cleaned_data["program_id"])
+    accessible_ids = set(
+        get_accessible_programs(request.user).values_list("pk", flat=True)
+    )
+    if program.pk not in accessible_ids or not (
+        request.user.is_admin or program.pk in _get_pm_program_ids(request.user)
+    ):
+        return HttpResponseForbidden()
+
+    if not _check_privacy_gate(program):
+        return render(request, template, {
+            "error": _("This program has fewer than 15 participants, so its suggestions are not sent to AI."),
+        })
+
+    quotes = collect_quotes(
+        program=program,
+        include_dates=False,
+        program_ids=accessible_ids,
+        exclude_client_ids=get_blocked_client_ids(request.user),
+    )
+    # Use other quotes only if nobody made a suggestion
+    items = [q for q in quotes if q.get("source") == "suggestion"] or quotes
+    if not items:
+        return render(request, template, {
+            "error": _("No suggestions found for this program."),
+        })
+
+    known_names = get_program_known_names(program)
+    log_ai_use(request, "suggestion_question", program=program, items=len(items))
+    result = generate_focused_analysis(
+        scrub_pii(question, known_names),
+        [
+            {"text": scrub_pii(item["text"], known_names), "priority": item.get("priority", "")}
+            for item in items
+        ],
+        program.name,
+    )
+    if result is None:
+        return render(request, template, {
+            "error": _("AI analysis could not be completed. Please try again."),
+        })
+
+    return render(request, template, {"result": result, "program": program})

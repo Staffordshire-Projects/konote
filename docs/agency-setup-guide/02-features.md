@@ -72,6 +72,9 @@ KoNote is modular — you enable only the features your agency needs and disable
     - Default: Off
     - Note: Surveys work on their own, but if the participant portal is also enabled, participants can fill in surveys through the portal.
 
+14. **Do you want AI to help draft goals and summarise participant feedback?**
+    - Yes → set an AI service in `INSIGHTS_API_BASE` and enable "AI on Participant Text". It sends what participants said to that service. Names on file are removed first, but other identifying details can remain, so check with your privacy officer or board first. See the [AI Provider Guide](../ai-provider-guide.md)
+    - No → leave it off. Staff write goals themselves, and feedback is grouped by keywords
     - Default: Off
 
 ## Common Configurations
