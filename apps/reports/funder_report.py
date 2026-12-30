@@ -3,6 +3,7 @@ from django.utils.translation import get_language, gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.admin_settings.models import InstanceSetting
+from apps.admin_settings.standard_codes import report_codes
 
 from .demographics import breakdown_groups, group_clients_by_age
 from .outcomes import outcome_rows
@@ -79,8 +80,11 @@ def program_report(period, template=None, report_metrics=()):
     program = period.programs[0]
     threshold = template.suppression_threshold if template else 5
     outcomes = []
+    metrics = [report_metric.metric_definition for report_metric in report_metrics]
     if not report_metrics:
-        outcomes = outcome_rows(period.answers(), threshold)
+        answers = period.answers()
+        metrics = list(answers)
+        outcomes = outcome_rows(answers, threshold)
     return {
         "program_name": program.translated_name,
         "program_description": program.description or "",
@@ -91,4 +95,5 @@ def program_report(period, template=None, report_metrics=()):
         ],
         "breakdowns_withheld": period.confidential,
         "outcomes": outcomes,
+        "codes": report_codes(period, metrics, threshold),
     }

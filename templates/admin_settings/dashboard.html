@@ -207,6 +207,12 @@
         <footer><a href="{% url 'admin_settings:partner_list' %}" role="button" class="outline">{% trans "Manage Partners" %}</a></footer>
     </article>
 
+    <article>
+        <header>{% trans "Standard Codes" %}</header>
+        <p>{% trans "Match programs, metrics and goals to the Common Impact Data Standard (CIDS) for funder reports." %}</p>
+        <footer><a href="{% url 'standard_codes:list' %}" role="button" class="outline">{% trans "Match to Codes" %}</a></footer>
+    </article>
+
     {# ---- Oversight & Privacy ---- #}
     <h2>{% trans "Oversight & Privacy" %}</h2>
 

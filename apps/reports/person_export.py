@@ -165,11 +165,14 @@ def _plans(client, user, programs):
          ("in_their_words", _("In the participant's words")), ("description", _("Description")),
          ("action_steps", _("Action steps")), ("status", _("Status")),
          ("status_reason", _("Reason for status")), ("achievement", _("Achievement")),
-         ("target_date", _("Target date")), ("created", _("Created"))],
+         ("target_date", _("Target date")), ("created", _("Created")),
+         ("standard_codes", _("Standard codes"))],
         [(_program(section.program), section.name, goal.name, goal.client_goal, goal.description,
           goal.action_steps, goal.get_status_display(), goal.status_reason,
-          _choice(goal, "achievement_status"), goal.target_date, _day(goal.created_at))
-         for section in sections.prefetch_related("targets") for goal in section.targets.all()],
+          _choice(goal, "achievement_status"), goal.target_date, _day(goal.created_at),
+          "; ".join(f"{m.taxonomy_label} ({m.taxonomy_code})" for m in goal.taxonomy_mappings.all()
+                    if m.mapping_status == "approved"))
+         for section in sections.prefetch_related("targets__taxonomy_mappings") for goal in section.targets.all()],
     )
 
 

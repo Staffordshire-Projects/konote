@@ -75,6 +75,7 @@ class AuditLog(models.Model):
         "audit_log": _("Audit log"),
         "export": _("Export"),
         "ai_request": _("Text sent to AI"),
+        "standard_code": _("Standard code"),
         "consent": _("Consent"),
         "erasure": _("Erasure request"),
         "client_access_block": _("Block on a worker"),

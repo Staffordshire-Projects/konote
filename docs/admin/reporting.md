@@ -29,6 +29,21 @@ When executives export reports, they can select a report template to use custom 
 
 ---
 
+## Standard Codes
+
+Some funders ask how your work fits a shared standard. You can match programs, metrics and goals to the code lists of the Common Impact Data Standard (CIDS), and the codes are then printed in your reports.
+
+1. Click **Admin** -> **Standard Codes**. An administrator presses **Get the code lists** the first time. The server must be able to reach `codelist.commonapproach.org`.
+2. Choose **Programs**, **Metrics** or **Goals**, and a code list.
+3. Press **Suggest codes for this page**, or open **Choose a code yourself**.
+4. Press **Approve** or **Dismiss**. Only approved codes are printed.
+
+Only program managers see goals, and only those in their own programs. Reports show how many people have a goal with each code, never whose goal it is. Small numbers are hidden, and confidential programs' goals are left out. The lists are in English only.
+
+What is sent to AI, if anything, is in the [AI Provider Guide](../ai-provider-guide.md).
+
+---
+
 ## Weekly Export Summary Email
 
 KoNote can email administrators a weekly digest of all data export activity. This helps with privacy oversight and funder compliance.

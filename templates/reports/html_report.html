@@ -46,6 +46,9 @@ already hidden small groups. {% endcomment %}
     {% include "reports/_report_people.html" %}
     {% elif section.section_type == "chart" %}
     {% include "reports/_report_charts.html" %}
+    {% elif section.section_type == "standards_alignment" %}
+    {% if program.codes %}{% include "reports/_report_codes.html" with codes=program.codes %}
+    {% else %}<p>{% trans "No standard codes have been approved." %}</p>{% endif %}
     {% elif section.section_type == "narrative" %}
     {% if section.instructions %}<p>{{ section.instructions }}</p>{% endif %}
     <p><em>{% trans "[To be added during review]" %}</em></p>
@@ -61,6 +64,10 @@ already hidden small groups. {% endcomment %}
     <h3>{% trans "Results" %}</h3>
     {% include "reports/_report_results.html" %}
     {% include "reports/_report_charts.html" %}
+    {% if program.codes %}
+    <h3>{% trans "Standard codes" %}</h3>
+    {% include "reports/_report_codes.html" with codes=program.codes %}
+    {% endif %}
     {% endif %}
 </section>
 {% endfor %}

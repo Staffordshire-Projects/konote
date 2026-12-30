@@ -26359,3 +26359,216 @@ msgid ""
 msgstr ""
 "Le résumé de l'IA n'a pas pu être produit ou vérifié. Les données de cette "
 "page ne sont pas touchées."
+
+msgid "AI did not answer, so these come from matching words."
+msgstr ""
+"L'IA n'a pas répondu : ces suggestions viennent donc d'une comparaison des "
+"mots."
+
+msgid "Add this code"
+msgstr "Ajouter ce code"
+
+msgid "An administrator needs to do this."
+msgstr "Un administrateur doit le faire."
+
+msgid "Choose a code yourself"
+msgstr "Choisir un code vous-même"
+
+msgid "Code list"
+msgstr "Liste de codes"
+
+msgid ""
+"First, get the code lists. KoNote downloads them from Common Approach, the "
+"Canadian group that publishes them. Nothing about your agency is sent."
+msgstr ""
+"Commencez par obtenir les listes de codes. KoNote les télécharge auprès de "
+"l'Approche commune, le groupe canadien qui les publie. Rien au sujet de "
+"votre organisme n'est envoyé."
+
+msgid "Get the code lists"
+msgstr "Obtenir les listes de codes"
+
+msgid "Get the latest lists"
+msgstr "Obtenir les plus récentes listes"
+
+msgid "Goals about"
+msgstr "Objectifs portant sur"
+
+msgid "IRIS+ impact categories"
+msgstr "Catégories d'impact IRIS+"
+
+msgid "IRIS+ impact themes"
+msgstr "Thèmes d'impact IRIS+"
+
+msgid "IRIS+ metrics"
+msgstr "Mesures IRIS+"
+
+msgid ""
+"Match programs, metrics and goals to the Common Impact Data Standard (CIDS) "
+"for funder reports."
+msgstr ""
+"Associer les programmes, les mesures et les objectifs à la Norme commune des"
+" données d'impact (CIDS) pour les rapports aux bailleurs de fonds."
+
+msgid "Match to Codes"
+msgstr "Associer à des codes"
+
+msgid ""
+"Match your work to the code lists of the Common Impact Data Standard (CIDS),"
+" so funders can compare it. Approved codes are printed in funder reports."
+msgstr ""
+"Associez votre travail aux listes de codes de la Norme commune des données "
+"d'impact (CIDS) pour que les bailleurs de fonds puissent le comparer. Les "
+"codes approuvés figurent dans les rapports aux bailleurs de fonds."
+
+msgid "Metric and program descriptions go to OpenRouter, model %(model)s."
+msgstr ""
+"Les descriptions des mesures et des programmes sont envoyées à OpenRouter, "
+"modèle %(model)s."
+
+msgid ""
+"Names and descriptions of these items are sent to OpenRouter. Nothing about "
+"participants is sent."
+msgstr ""
+"Les noms et les descriptions de ces éléments sont envoyés à OpenRouter. Rien"
+" au sujet des participants n'est envoyé."
+
+msgid "No new suggestions. You can choose a code yourself."
+msgstr "Aucune nouvelle suggestion. Vous pouvez choisir un code vous-même."
+
+msgid "No standard codes have been approved."
+msgstr "Aucun code normalisé n'a été approuvé."
+
+msgid "Nonprofit sectors (ICNPO)"
+msgstr "Secteurs sans but lucratif (ICNPO)"
+
+msgid "Nothing to show here."
+msgstr "Rien à afficher ici."
+
+msgid "Populations served"
+msgstr "Populations servies"
+
+msgid "Program or measure"
+msgstr "Programme ou mesure"
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Show only items with no code from this list"
+msgstr "Afficher seulement les éléments sans code de cette liste"
+
+msgid "Standard Codes"
+msgstr "Codes normalisés"
+
+msgid "Standard code"
+msgstr "Code normalisé"
+
+msgid "Standard codes"
+msgstr "Codes normalisés"
+
+msgid "Suggest codes for this page"
+msgstr "Suggérer des codes pour cette page"
+
+msgid "Suggested by AI"
+msgstr "Suggéré par l'IA"
+
+msgid "Suggested by matching words"
+msgstr "Suggéré par comparaison des mots"
+
+msgid ""
+"Suggestions come from matching words on this server. Nothing is sent to AI. "
+"The lists are in English, so items written in French may get none."
+msgstr ""
+"Les suggestions viennent d'une comparaison des mots sur ce serveur. Rien "
+"n'est envoyé à l'IA. Les listes sont en anglais : les éléments rédigés en "
+"français pourraient donc n'en recevoir aucune."
+
+msgid "That code is not in this list."
+msgstr "Ce code ne figure pas dans cette liste."
+
+msgid "That code is not in this list. Choose one from the list as you type."
+msgstr ""
+"Ce code ne figure pas dans cette liste. Choisissez-en un dans la liste "
+"pendant la saisie."
+
+msgid "The code lists are up to date."
+msgstr "Les listes de codes sont à jour."
+
+msgid ""
+"The text of these goals, including the person's own words, is sent to your "
+"agency's AI service. KoNote removes known names first, but other identifying"
+" details can remain."
+msgstr ""
+"Le texte de ces objectifs, y compris les mots de la personne, est envoyé au "
+"service d'IA de votre organisme. KoNote retire d'abord les noms connus, mais"
+" d'autres détails qui pourraient identifier quelqu'un peuvent rester."
+
+msgid ""
+"These lists could not be loaded: %(lists)s. Try again later. If it keeps "
+"failing, ask whoever looks after the server whether it can reach "
+"codelist.commonapproach.org."
+msgstr ""
+"Ces listes n'ont pas pu être chargées : %(lists)s. Réessayez plus tard. Si "
+"le problème persiste, demandez à la personne responsable du serveur si "
+"celui-ci peut joindre codelist.commonapproach.org."
+
+msgid "Type a word or a code, then choose from the list"
+msgstr "Tapez un mot ou un code, puis choisissez dans la liste"
+
+msgid "UN Sustainable Development Goals"
+msgstr "Objectifs de développement durable de l'ONU"
+
+msgid "What to match"
+msgstr "Éléments à associer"
+
+msgid ""
+"AI writes a short note on why a metric is worth tracking, and suggests "
+"standard codes for metrics and programs. It is sent their names and "
+"descriptions, not participant text."
+msgstr ""
+"L'IA rédige une courte note expliquant pourquoi une mesure mérite d'être "
+"suivie et suggère des codes normalisés pour les mesures et les programmes. "
+"Elle reçoit leurs noms et leurs descriptions, pas les textes des "
+"participants."
+
+msgid ""
+"AI drafts goals from a participant's own words, suggests standard codes for "
+"goals, summarises participant feedback and answers questions about "
+"suggestions. The text is sent to the AI service your agency chose. Known "
+"names and number patterns are removed first, but other identifying details "
+"can remain."
+msgstr ""
+"L'IA rédige des ébauches d'objectifs à partir des mots du participant, "
+"suggère des codes normalisés pour les objectifs, résume les commentaires des"
+" participants et répond aux questions sur les suggestions. Le texte est "
+"envoyé au service d'IA choisi par votre organisme. Les noms connus et les "
+"suites de chiffres reconnaissables sont retirés d'abord, mais d'autres "
+"détails qui pourraient identifier quelqu'un peuvent rester."
+
+msgid "AI suggests standard codes for metrics and programs"
+msgstr "L'IA suggère des codes normalisés pour les mesures et les programmes"
+
+msgid "AI suggests standard codes for goals"
+msgstr "L'IA suggère des codes normalisés pour les objectifs"
+
+msgid "Remove %(code)s from %(item)s"
+msgstr "Retirer %(code)s de %(item)s"
+
+msgid "Approve %(code)s for %(item)s"
+msgstr "Approuver %(code)s pour %(item)s"
+
+msgid "Dismiss %(code)s for %(item)s"
+msgstr "Écarter %(code)s pour %(item)s"
+
+msgid "Page %(number)s of %(total)s"
+msgstr "Page %(number)s de %(total)s"
+
+msgid "Code lists downloaded on %(date)s from Common Approach."
+msgstr ""
+"Listes de codes téléchargées le %(date)s auprès de l'Approche commune."
+
+msgid "%(count)d code suggested. Check it before you approve it."
+msgid_plural ""
+"%(count)d codes suggested. Check each one before you approve it."
+msgstr[0] "%(count)d code suggéré. Vérifiez-le avant de l'approuver."
+msgstr[1] "%(count)d codes suggérés. Vérifiez chacun avant de l'approuver."

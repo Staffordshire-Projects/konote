@@ -9,6 +9,8 @@ KoNote works without AI. This guide says what each AI feature sends, where it go
 | Feature | What is sent | Switch | Service |
 |---|---|---|---|
 | **Metric rationale:** a note on why a metric is worth tracking, in English and French | The metric's name, definition, category, type and scale | AI Tools (on) | OpenRouter |
+| **Standard codes for programs and metrics:** suggests codes from a published list | Their names, descriptions and definitions | AI Tools (on) | OpenRouter |
+| **Standard codes for goals** | Goal names, descriptions and the participant's own words, up to 10 goals at a time | AI on Participant Text (**off**) | Yours, in `INSIGHTS_API_BASE` |
 | **Goal draft:** turns what a participant said into a measurable goal with metrics | The participant's words, program name, that person's plan section names, metric definitions | AI on Participant Text (**off**) | Yours, in `INSIGHTS_API_BASE` |
 | **Feedback summary** in Outcome Insights | Up to 30 participant quotes with their goal names, existing theme names, program trends and counts | AI on Participant Text (**off**) | Yours, in `INSIGHTS_API_BASE` |
 | **Ask a Question** on Suggestion Themes | The manager's question and up to 50 participant suggestions. If there are none, other participant quotes | AI on Participant Text (**off**) | Yours, in `INSIGHTS_API_BASE` |
@@ -32,7 +34,7 @@ Also:
 - The audit log records who used AI on participant text, when, for which program and which service. It does not record the text.
 - Feedback summaries are not saved. Theme names and descriptions made from them are.
 
-## Turn on metric rationales
+## Turn on metric rationales and codes for programs and metrics
 
 1. Put `OPENROUTER_API_KEY` in `.env`. To change the model, set `OPENROUTER_MODEL`.
 2. Run `docker compose up -d web`.
@@ -55,7 +57,7 @@ Also:
 
 The address must use `https`. Plain `http` works only for `localhost`, which in Docker means the KoNote container itself.
 
-**There is no fallback.** If the service is missing, wrong or down, the feature shows an error and nothing is sent anywhere else. To use OpenRouter for participant text, you must enter its address, `https://openrouter.ai/api/v1`, yourself.
+**There is no fallback.** If the service is missing, wrong or down, the feature shows an error and nothing is sent anywhere else. Standard codes are then suggested by matching words on your own server. To use OpenRouter for participant text, you must enter its address, `https://openrouter.ai/api/v1`, yourself.
 
 For running your own model server, see the [design record](../tasks/design-rationale/self-hosted-llm-infrastructure.md).
 

@@ -173,6 +173,7 @@ For the research basis behind these design choices, see [Design Principles](docs
 - **Goal drafts** — turn a participant's own words into a measurable goal with suggested metrics
 - **Feedback summaries** — draft a report summary from participant quotes and trends, or ask a question about suggestions
 - **Metric rationales** — a short note on why a metric is worth tracking, in English and French
+- **Standard codes** — suggest codes from the Common Impact Data Standard lists for programs, metrics and goals. Works without AI too, by matching words
 - AI on participant text is off until an administrator turns it on, and goes only to the service the agency sets. Known names and number patterns are removed first, but other identifying details can remain. See the [AI Provider Guide](docs/ai-provider-guide.md)
 
 ### Dashboard Roles

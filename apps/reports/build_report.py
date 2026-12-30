@@ -11,13 +11,14 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.admin_settings.standard_codes import report_codes
 from apps.notes.models import MetricValue
 from apps.programs.access import get_blocked_client_ids
 
 from .csv_utils import sanitise_csv_row
 from .demographics import breakdown_groups, parse_grouping_choice
 from .export_engine import (
-    definition_csv_rows, outcome_csv_rows, people_csv_rows, service_csv_rows,
+    code_csv_rows, definition_csv_rows, outcome_csv_rows, people_csv_rows, service_csv_rows,
 )
 from .funder_report import breakdown_table, protected_totals
 from .outcomes import definitions, hiding_note, outcome_rows, outcome_rows_by_group
@@ -69,6 +70,7 @@ def collect(form, programs, user, totals_only):
             for label, people in groups if answers
         ],
         "breakdowns_withheld": wants_groups and period.confidential,
+        "codes": report_codes(period, metrics, threshold),
         "rows": rows,
         "row_group_label": groups[0][0] if len(groups) == 1 else "",
         "definitions": definitions(),
@@ -128,6 +130,7 @@ def to_csv(report):
                     "broken down by age or any other characteristic.")], []]
     for breakdown in report["breakdowns"]:
         rows += outcome_csv_rows(breakdown["rows"], breakdown["label"]) + [[]]
+    rows += code_csv_rows(report["codes"])
     if report["rows"]:
         group = [report["row_group_label"]] if report["row_group_label"] else []
         rows.append(group + [

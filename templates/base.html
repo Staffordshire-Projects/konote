@@ -154,6 +154,7 @@
                         <li role="none"><a role="menuitem" href="{% url 'reports:team_meeting_view' %}">{% trans "Team Activity" %}</a></li>
                         <li role="none"><a role="menuitem" href="{% url 'suggestion_themes:theme_list' %}">{% trans "Suggestion Themes" %}</a></li>
                         <li role="none"><a role="menuitem" href="{% url 'metrics:metric_library' %}">{{ term.metric_plural|default:"Metrics" }}</a></li>
+                        <li role="none"><a role="menuitem" href="{% url 'standard_codes:list' %}">{% trans "Standard Codes" %}</a></li>
                         <li role="none"><a role="menuitem" href="{% url 'plan_templates:template_list' %}">{% trans "Plan Templates" %}</a></li>
                         <li role="none"><a role="menuitem" href="{% url 'note_templates:template_list' %}">{% trans "Note Templates" %}</a></li>
                         <li role="none"><a role="menuitem" href="{% url 'event_types:event_type_list' %}">{% trans "Event Types" %}</a></li>
@@ -220,6 +221,7 @@
                         {% endif %}
                         {% if can_manage_metrics %}
                         <li role="none"><a role="menuitem" href="{% url 'metrics:metric_library' %}">{{ term.metric_plural|default:"Metrics" }}</a></li>
+                        <li role="none"><a role="menuitem" href="{% url 'standard_codes:list' %}">{% trans "Standard Codes" %}</a></li>
                         {% endif %}
                         {% if can_manage_registration %}
                         <li role="none"><a role="menuitem" href="{% url 'registration:registration_link_list' %}">{% trans "Registration Links" %}</a></li>
